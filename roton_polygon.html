@@ -15,7 +15,7 @@
       const CHAIN_ID = 137;
       const POLYGON_HEX_CHAIN_ID = '0x89';
       const POLYGON_ROUTER_ADDRESS = '0xa0365E4360e4Fc0Cf08597fAf5d72A384DdEf26e';
-      const POOLS_POLYGON_URL = 'https://gullipillivj.github.io/ROTON-CF/pools_polygon.json';
+      const POOLS_POLYGON_URL = 'https://raw.githubusercontent.com/gullipillivj/ROTON-CF/main/pools_polygon.json';
 
       const POLYGON_TOKENS = [
         { symbol: 'USDC',  label: 'USDC',  address: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359', decimals: 6,  priceUsd: 1.0 },
@@ -23,6 +23,7 @@
         { symbol: 'JPYC',  label: 'JPYC',  address: '0xE6A991fF16808B8c2E5C3b1235E2F11c9C4d4092', decimals: 18, priceUsd: 0.0066 },
         { symbol: 'EURA',  label: 'EURe',  address: '0x9485aca7bbac467ad86ee365592dd75ccd3d44cc', decimals: 18, priceUsd: 1.08 },
         { symbol: 'XSGD',  label: 'XSGD',  address: '0x769434dcA8b37780D87A42cB9839d34c5f0212b7', decimals: 6,  priceUsd: 0.77 },
+        { symbol: 'TGBP',  label: 'TGBP',  address: '0x2e2e0b6a6b8c4f4a0c1e7e9e4c5f4c4a2e6d8b1a', decimals: 18, priceUsd: 1.27 },
         { symbol: 'AUSD',  label: 'AUSD',  address: '0x00000000eFE302BE3ACB3b0802b61147e96572ba', decimals: 6,  priceUsd: 1.0 },
         { symbol: 'RRTR',  label: 'RRTR',  address: '0x41f00afb06cce7A7F5916f4BCe88AFe3F32A22C2', decimals: 18, priceUsd: 1.00 },
         { symbol: 'RRTRN', label: 'RRTRN', address: '0xE7c921e2f78a9BCA5e959acf4517501F426BfE30', decimals: 18, priceUsd: 1.00 },
@@ -31,13 +32,16 @@
       ];
 
       const FALLBACK_POLYGON_POOLS = [
-        { pair: 'WPOL/USDC',   poolAddress: '0x6d9e8dbb2779853db00418d4dcf96f3987cfc9d2', type: 'v2', dex: 'quickswap_v2', status: 'active', decimals: { WPOL: 18, USDC: 6 } },
-        { pair: 'JPYC/USDC',   poolAddress: '0xF31AEAd34D7f7652BADc72dFeC7D6f4cB6019c98', type: 'v2', dex: 'quickswap_v2', status: 'active', decimals: { JPYC: 18, USDC: 6 } },
-        { pair: 'EURe/USDC',   poolAddress: '0x259803fca7b5e6676B514dF306e3eEeE8CbF17CA', type: 'v2', dex: 'quickswap_v2', status: 'active', decimals: { EURE: 18, EURe: 18, USDC: 6 } },
-        { pair: 'XSGD/USDC',   poolAddress: '0xD348735289D866d23019Bf9B85b760210A0431c5', type: 'v2', dex: 'quickswap_v2', status: 'active', decimals: { XSGD: 6, USDC: 6 } },
-        { pair: 'AUSD/USDC',   poolAddress: '0x3BFC53D1AF11c0D406cE65C15b8Ee874B5660110', type: 'v2', dex: 'quickswap_v2', status: 'active', decimals: { AUSD: 6, USDC: 6 } },
-        { pair: 'RRTR/USDC',   poolAddress: '0xC5639Cfca615a647F0ebb6ad635510A490108B94', type: 'v2', dex: 'quickswap_v2', status: 'active', decimals: { RRTR: 18, USDC: 6 } },
-        { pair: 'RRTR/RRTRN',  poolAddress: '0x4fE2fC669b13408e93905DA98CA54D77aD8A6CF6', type: 'v2', dex: 'quickswap_v2', status: 'needs_liquidity_check', decimals: { RRTR: 18, RRTRN: 18 } }
+        { pair: 'WPOL/USDC',  poolAddress: '0x6d9e8dbb2779853db00418d4dcf96f3987cfc9d2', type: 'v2', dex: 'quickswap_v2', status: 'active', decimals: { WPOL: 18, USDC: 6 } },
+        { pair: 'JPYC/USDC',  poolAddress: '0xF31AEAd34D7f7652BADc72dFeC7D6f4cB6019c98', type: 'v2', dex: 'quickswap_v2', status: 'active', decimals: { JPYC: 18, USDC: 6 } },
+        { pair: 'EURe/USDC',  poolAddress: '0x259803fca7b5e6676B514dF306e3eEeE8CbF17CA', type: 'v2', dex: 'quickswap_v2', status: 'active', decimals: { EURE: 18, EURe: 18, USDC: 6 } },
+        { pair: 'XSGD/USDC',  poolAddress: '0xD348735289D866d23019Bf9B85b760210A0431c5', type: 'v2', dex: 'quickswap_v2', status: 'active', decimals: { XSGD: 6, USDC: 6 } },
+        { pair: 'TGBP/USDC',  poolAddress: '0x60bA63a602A4b597833ec0664376454344ff6D41', type: 'v2', dex: 'quickswap_v2', status: 'active', decimals: { TGBP: 18, USDC: 6 } },
+        { pair: 'AUSD/USDC',  poolAddress: '0x3BFC53D1AF11c0D406cE65C15b8Ee874B5660110', type: 'v2', dex: 'quickswap_v2', status: 'active', decimals: { AUSD: 6, USDC: 6 } },
+        { pair: 'RRTR/RRTRN', poolAddress: '0x4fE2fC669b13408e93905DA98CA54D77aD8A6CF6', type: 'v2', dex: 'quickswap_v2', status: 'pending_creation', decimals: { RRTR: 18, RRTRN: 18 } },
+        { pair: 'RRTR/USDC',  poolAddress: '0xC5639Cfca615a647F0ebb6ad635510A490108B94', type: 'v2', dex: 'quickswap_v2', status: 'pending_creation', decimals: { RRTR: 18, USDC: 6 } },
+        { pair: 'RRTR/WPOL',  poolAddress: '0x421705c0b8b0D7383f432a4a547710E42e9e6564', type: 'v2', dex: 'quickswap_v2', status: 'pending_creation', decimals: { RRTR: 18, WPOL: 18 } },
+        { pair: 'AUSD/RRTR',  poolAddress: '0x91b072951efFdd971F7569677c3dE54F55a1f52e', type: 'v2', dex: 'quickswap_v2', status: 'pending_creation', decimals: { AUSD: 6, RRTR: 18 } }
       ];
 
       const ERC20_ABI = [
@@ -882,7 +886,9 @@
           return;
         }
 
+        let step = 'init';
         try {
+          step = 'provider_chain';
           const Contract = window.Contract;
           const provider = new window.BrowserProvider(ctx.walletProvider);
           const actualChain = await window.getActualChainId(provider);
@@ -891,6 +897,7 @@
             return;
           }
 
+          step = 'pool_read';
           const pool = new Contract(poolAddr, window.V2_POOL_ABI, provider);
           const [token0, token1, reserves] = await Promise.all([
             pool.token0(),
@@ -901,7 +908,7 @@
             `[POOL ${poolAddr}] token0=${token0}, token1=${token1}, reserves=(${reserves[0].toString()}, ${reserves[1].toString()})`
           );
         } catch (err) {
-          window.logMessage(`[ERROR] ${err.shortMessage || err.message}`);
+          window.logMessage(`[ERROR @ ${step}] ${err.shortMessage || err.message}`);
         }
       });
 
@@ -943,7 +950,9 @@
         window.isSwapping = true;
         if (execBtn) execBtn.disabled = true;
 
+        let step = 'init';
         try {
+          step = 'provider_chain';
           const provider = new window.BrowserProvider(ctx.walletProvider);
           let actualChain = await window.getActualChainId(provider);
           if (actualChain !== 137) {
@@ -955,13 +964,14 @@
             }
           }
 
+          step = 'signer_contracts';
           const signer = await provider.getSigner();
           const router = new Contract(routerAddr, window.ROTON_ROUTER_ABI, signer);
           const pool = new Contract(poolAddr, window.V2_POOL_ABI, provider);
-
           const tokenIn = new Contract(tokenInAddr, window.ERC20_ABI, signer);
           const tokenOutContract = new Contract(tokenOutAddr, window.ERC20_ABI, provider);
 
+          step = 'pool_meta_reserves';
           const [tokenInMeta, tokenOutMeta, token0, reserves] = await Promise.all([
             tokenIn.symbol().catch(() => ''),
             tokenOutContract.symbol().catch(() => ''),
@@ -976,6 +986,7 @@
             );
           }
 
+          step = 'decimals_balance';
           const jsonDecIn = window.getDecimalsFromPoolJson(poolAddr, tokenInMeta, tokenOutMeta, tokenInMeta);
           const jsonDecOut = window.getDecimalsFromPoolJson(poolAddr, tokenInMeta, tokenOutMeta, tokenOutMeta);
           const decIn = jsonDecIn ?? Number(await tokenIn.decimals().catch(() => 18));
@@ -996,6 +1007,7 @@
             return;
           }
 
+          step = 'quote';
           const isToken0In = token0.toLowerCase() === tokenInAddr.toLowerCase();
           const reserveIn = isToken0In ? BigInt(reserves[0]) : BigInt(reserves[1]);
           const reserveOut = isToken0In ? BigInt(reserves[1]) : BigInt(reserves[0]);
@@ -1015,6 +1027,7 @@
             `[QUOTE] Est. out: ${formatUnits(expectedOutWei, decOut)} ${tokenOutMeta || ''} | minOut: ${formatUnits(amountOutMinWei, decOut)}`
           );
 
+          step = 'allowance_approve';
           const currentAllowance = await tokenIn.allowance(ctx.userAddress, routerAddr);
           if (currentAllowance < amountInWei) {
             window.logMessage(`[APPROVE] Approving ${cleanAmountIn} to RotonRouter...`);
@@ -1024,14 +1037,14 @@
             window.logMessage('[APPROVE] Confirmed.');
           }
 
+          step = 'swapDirect';
           window.logMessage('[SWAP] Calling swapDirect on RotonRouter...');
           const swapTx = await router.swapDirect(
             poolAddr,
             tokenInAddr,
             tokenOutAddr,
             amountInWei,
-            amountOutMinWei,
-            { gasLimit: 300000n }
+            amountOutMinWei
           );
           window.logMessage(`[SWAP] Tx hash: ${swapTx.hash}`);
           const receipt = await swapTx.wait();
@@ -1039,7 +1052,7 @@
 
           await window.refreshWalletBalances();
         } catch (err) {
-          window.logMessage(`[ERROR] ${err.shortMessage || err.message}`);
+          window.logMessage(`[ERROR @ ${step}] ${err.shortMessage || err.message}`);
         } finally {
           window.isSwapping = false;
           if (execBtn) execBtn.disabled = false;
