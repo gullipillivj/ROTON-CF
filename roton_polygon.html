@@ -63,21 +63,26 @@
 
       let polygonPools = FALLBACK_POLYGON_POOLS;
       let lastLoggedAccountKey = '';
-      let isSwapping = false;
+      window.isSwapping = false;
 
-      const modal = createAppKit({
-        adapters: [new EthersAdapter()],
-        networks: [polygon],
-        defaultNetwork: polygon,
-        projectId,
-        metadata: {
-          name: 'Roton Router - Polygon V2 Direct Swap',
-          description: 'Polygon Mainnet (137) QuickSwap V2 swapDirect Interface',
-          url: window.location.origin,
-          icons: []
-        },
-        features: { analytics: false }
-      });
+      let modal = null;
+      try {
+        modal = createAppKit({
+          adapters: [new EthersAdapter()],
+          networks: [polygon],
+          defaultNetwork: polygon,
+          projectId,
+          metadata: {
+            name: 'Roton Router - Polygon V2 Direct Swap',
+            description: 'Polygon Mainnet (137) QuickSwap V2 swapDirect Interface',
+            url: window.location.origin,
+            icons: []
+          },
+          features: { analytics: false }
+        });
+      } catch (err) {
+        setTimeout(() => window.logMessage(`[INIT ERROR] AppKit: ${err?.message || err}`), 0);
+      }
 
       window.appKitModal = modal;
       window.BrowserProvider = BrowserProvider;
@@ -106,7 +111,7 @@
       }
 
       window.getActualChainId = async function (provider) {
-        const walletProvider = window.appKitModal?.getWalletProvider();
+        const walletProvider = window.appKitModal?.getWalletProvider?.();
         if (walletProvider && typeof walletProvider.request === 'function') {
           try {
             const hexId = await walletProvider.request({ method: 'eth_chainId' });
@@ -390,9 +395,9 @@
         const inBalEl = document.getElementById('tokenInBalLabel');
         const outBalEl = document.getElementById('tokenOutBalLabel');
         const nativeUsdEl = document.getElementById('nativePolUsdLabel');
-        const modal = window.appKitModal;
-        const walletProvider = modal?.getWalletProvider();
-        const userAddr = window.userAddress || modal?.getAddress();
+        const activeModal = window.appKitModal;
+        const walletProvider = activeModal?.getWalletProvider?.();
+        const userAddr = window.userAddress || activeModal?.getAddress?.();
 
         if (!walletProvider || !userAddr) {
           window.latestTokenInBalance = 0;
@@ -471,7 +476,7 @@
       }
 
       window.forceSwitchToPolygon = async function () {
-        const walletProvider = window.appKitModal?.getWalletProvider();
+        const walletProvider = window.appKitModal?.getWalletProvider?.();
         try {
           if (walletProvider && typeof walletProvider.request === 'function') {
             await walletProvider.request({
@@ -517,10 +522,10 @@
 
         if (connectBtn) {
           connectBtn.hidden = false;
-          connectBtn.addEventListener('click', () => modal.open());
+          connectBtn.addEventListener('click', () => modal?.open?.());
         }
         if (disconnectBtn) {
-          disconnectBtn.addEventListener('click', async () => modal.disconnect());
+          disconnectBtn.addEventListener('click', async () => modal?.disconnect?.());
         }
         if (switchPolygonBtn) {
           switchPolygonBtn.addEventListener('click', async () => window.forceSwitchToPolygon());
@@ -562,7 +567,7 @@
         reloadPoolsBtn.addEventListener('click', () => fetchPolygonPoolsJson(true));
       });
 
-      modal.subscribeAccount(async (state) => {
+      modal?.subscribeAccount?.(async (state) => {
         const connectBtn = document.getElementById('connect-wallet');
         const disconnectBtn = document.getElementById('disconnect-wallet');
         const switchBtn = document.getElementById('switch-polygon-btn');
@@ -582,7 +587,7 @@
             addressEl.hidden = false;
           }
 
-          const provider = modal.getWalletProvider() ? new BrowserProvider(modal.getWalletProvider()) : null;
+          const provider = modal.getWalletProvider?.() ? new BrowserProvider(modal.getWalletProvider()) : null;
           const actualChain = (await window.getActualChainId(provider)) ?? parseChainIdValue(state.chainId);
           setNetworkUiState(actualChain);
 
@@ -615,7 +620,7 @@
         }
       });
 
-      modal.subscribeNetwork((networkState) => {
+      modal?.subscribeNetwork?.((networkState) => {
         const parsedId = parseChainIdValue(networkState?.chainId);
         if (parsedId !== null) {
           setNetworkUiState(parsedId);
@@ -847,16 +852,14 @@
     </div>
 
     <script type="module">
-      import { Contract, parseUnits, formatUnits } from 'https://esm.sh/ethers@6.13.0';
-
       function getWalletContext() {
-        const modal = window.appKitModal;
-        const walletProvider = modal?.getWalletProvider();
-        const rawAddr = window.userAddress || modal?.getAddress();
+        const activeModal = window.appKitModal;
+        const walletProvider = activeModal?.getWalletProvider?.();
+        const rawAddr = window.userAddress || activeModal?.getAddress?.();
         const userAddress = window.to20Byte(rawAddr);
         if (!walletProvider || !userAddress) {
           window.logMessage('[WARN] Please connect your wallet first.');
-          if (modal) modal.open();
+          if (activeModal?.open) activeModal.open();
           return null;
         }
         return { walletProvider, userAddress };
@@ -868,7 +871,8 @@
         return (amountInWithFee * reserveOut) / (reserveIn * 1000n + amountInWithFee);
       }
 
-      document.getElementById('inspectPoolBtn').addEventListener('click', async () => {
+      document.getElementById('inspectPoolBtn')?.addEventListener('click', async () => {
+        window.logMessage('[CLICK] Inspect V2 Pool button tapped');
         const ctx = getWalletContext();
         if (!ctx) return;
 
@@ -879,6 +883,7 @@
         }
 
         try {
+          const Contract = window.Contract;
           const provider = new window.BrowserProvider(ctx.walletProvider);
           const actualChain = await window.getActualChainId(provider);
           if (actualChain !== 137) {
@@ -900,8 +905,9 @@
         }
       });
 
-      document.getElementById('execBtn').addEventListener('click', async () => {
-        if (isSwapping) {
+      document.getElementById('execBtn')?.addEventListener('click', async () => {
+        window.logMessage('[CLICK] Swap button tapped');
+        if (window.isSwapping) {
           window.logMessage('[WARN] Swap already in progress.');
           return;
         }
@@ -910,6 +916,10 @@
         if (!ctx) return;
 
         const execBtn = document.getElementById('execBtn');
+        const Contract = window.Contract;
+        const parseUnits = window.parseUnits;
+        const formatUnits = window.formatUnits;
+
         const routerAddr = window.to20Byte(document.getElementById('routerAddr')?.value);
         const tokenInAddr = window.to20Byte(document.getElementById('tokenInAddr')?.value);
         const tokenOutAddr = window.to20Byte(document.getElementById('tokenOutAddr')?.value);
@@ -930,7 +940,7 @@
           return;
         }
 
-        isSwapping = true;
+        window.isSwapping = true;
         if (execBtn) execBtn.disabled = true;
 
         try {
@@ -1031,7 +1041,7 @@
         } catch (err) {
           window.logMessage(`[ERROR] ${err.shortMessage || err.message}`);
         } finally {
-          isSwapping = false;
+          window.isSwapping = false;
           if (execBtn) execBtn.disabled = false;
         }
       });
