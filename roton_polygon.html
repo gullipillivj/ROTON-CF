@@ -23,25 +23,21 @@
         { symbol: 'JPYC',  label: 'JPYC',  address: '0xE6A991fF16808B8c2E5C3b1235E2F11c9C4d4092', decimals: 18, priceUsd: 0.0066 },
         { symbol: 'EURA',  label: 'EURe',  address: '0x9485aca7bbac467ad86ee365592dd75ccd3d44cc', decimals: 18, priceUsd: 1.08 },
         { symbol: 'XSGD',  label: 'XSGD',  address: '0x769434dcA8b37780D87A42cB9839d34c5f0212b7', decimals: 6,  priceUsd: 0.77 },
-        { symbol: 'TGBP',  label: 'TGBP',  address: '0x385986a0182D605568239162757e26F357c14A38', decimals: 18, priceUsd: 1.27 },
         { symbol: 'AUSD',  label: 'AUSD',  address: '0x00000000eFE302BE3ACB3b0802b61147e96572ba', decimals: 6,  priceUsd: 1.0 },
-        { symbol: 'WETH',  label: 'WETH',  address: '0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619', decimals: 18, priceUsd: 1679.43 },
-        { symbol: 'AUDD',  label: 'AUDD',  address: '0x2d00449A5181C392e954f6224eE812a87A3C0709', decimals: 6,  priceUsd: 0.65 },
         { symbol: 'RRTR',  label: 'RRTR',  address: '0x41f00afb06cce7A7F5916f4BCe88AFe3F32A22C2', decimals: 18, priceUsd: 1.00 },
-        { symbol: 'RRTRN', label: 'RRTRN', address: '0xE7c921e2f78a9BCA5e959acf4517501F426BfE30', decimals: 18, priceUsd: 1.00 }
+        { symbol: 'RRTRN', label: 'RRTRN', address: '0xE7c921e2f78a9BCA5e959acf4517501F426BfE30', decimals: 18, priceUsd: 1.00 },
+        { symbol: 'WETH',  label: 'WETH',  address: '0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619', decimals: 18, priceUsd: 1679.43 },
+        { symbol: 'AUDD',  label: 'AUDD',  address: '0x2d00449A5181C392e954f6224eE812a87A3C0709', decimals: 6,  priceUsd: 0.65 }
       ];
 
       const FALLBACK_POLYGON_POOLS = [
-        { pair: 'WPOL/USDC', poolAddress: '0x6d9e8dbb2779853db00418d4dcf96f3987cfc9d2', type: 'v2', dex: 'quickswap_v2', status: 'active', decimals: { WPOL: 18, USDC: 6 } },
-        { pair: 'JPYC/USDC', poolAddress: '0xF31AEAd34D7f7652BADc72dFeC7D6f4cB6019c98', type: 'v2', dex: 'quickswap_v2', status: 'active', decimals: { JPYC: 18, USDC: 6 } },
-        { pair: 'EURe/USDC', poolAddress: '0x259803fca7b5e6676B514dF306e3eEeE8CbF17CA', type: 'v2', dex: 'quickswap_v2', status: 'active', decimals: { EURE: 18, EURe: 18, USDC: 6 } },
-        { pair: 'XSGD/USDC', poolAddress: '0xD348735289D866d23019Bf9B85b760210A0431c5', type: 'v2', dex: 'quickswap_v2', status: 'active', decimals: { XSGD: 6, USDC: 6 } },
-        { pair: 'TGBP/USDC', poolAddress: '0x60bA63a602A4b597833ec0664376454344ff6D41', type: 'v2', dex: 'quickswap_v2', status: 'active', decimals: { TGBP: 18, USDC: 6 } },
-        { pair: 'AUSD/USDC', poolAddress: '0x3BFC53D1AF11c0D406cE65C15b8Ee874B5660110', type: 'v2', dex: 'quickswap_v2', status: 'active', decimals: { AUSD: 6, USDC: 6 } },
-        { pair: 'RRTR/RRTRN', poolAddress: '0x4444b60b02493Bc615238ae58d366FD33a271B64', type: 'v2', dex: 'quickswap_v2', status: 'pending_creation', decimals: { RRTR: 18, RRTRN: 18 } },
-        { pair: 'RRTR/USDC', poolAddress: '0x98f4980e9bA408867FE8C46831ec7D9211b6D07A', type: 'v2', dex: 'quickswap_v2', status: 'pending_creation', decimals: { RRTR: 18, USDC: 6 } },
-        { pair: 'RRTR/WPOL', poolAddress: '0x421705c0b8b0D7383f432a4a547710E42e9e6564', type: 'v2', dex: 'quickswap_v2', status: 'pending_creation', decimals: { RRTR: 18, WPOL: 18 } },
-        { pair: 'AUSD/RRTR', poolAddress: '0x91b072951efFdd971F7569677c3dE54F55a1f52e', type: 'v2', dex: 'quickswap_v2', status: 'pending_creation', decimals: { AUSD: 6, RRTR: 18 } }
+        { pair: 'WPOL/USDC',   poolAddress: '0x6d9e8dbb2779853db00418d4dcf96f3987cfc9d2', type: 'v2', dex: 'quickswap_v2', status: 'active', decimals: { WPOL: 18, USDC: 6 } },
+        { pair: 'JPYC/USDC',   poolAddress: '0xF31AEAd34D7f7652BADc72dFeC7D6f4cB6019c98', type: 'v2', dex: 'quickswap_v2', status: 'active', decimals: { JPYC: 18, USDC: 6 } },
+        { pair: 'EURe/USDC',   poolAddress: '0x259803fca7b5e6676B514dF306e3eEeE8CbF17CA', type: 'v2', dex: 'quickswap_v2', status: 'active', decimals: { EURE: 18, EURe: 18, USDC: 6 } },
+        { pair: 'XSGD/USDC',   poolAddress: '0xD348735289D866d23019Bf9B85b760210A0431c5', type: 'v2', dex: 'quickswap_v2', status: 'active', decimals: { XSGD: 6, USDC: 6 } },
+        { pair: 'AUSD/USDC',   poolAddress: '0x3BFC53D1AF11c0D406cE65C15b8Ee874B5660110', type: 'v2', dex: 'quickswap_v2', status: 'active', decimals: { AUSD: 6, USDC: 6 } },
+        { pair: 'RRTR/USDC',   poolAddress: '0xC5639Cfca615a647F0ebb6ad635510A490108B94', type: 'v2', dex: 'quickswap_v2', status: 'active', decimals: { RRTR: 18, USDC: 6 } },
+        { pair: 'RRTR/RRTRN',  poolAddress: '0x4fE2fC669b13408e93905DA98CA54D77aD8A6CF6', type: 'v2', dex: 'quickswap_v2', status: 'needs_liquidity_check', decimals: { RRTR: 18, RRTRN: 18 } }
       ];
 
       const ERC20_ABI = [
@@ -67,6 +63,7 @@
 
       let polygonPools = FALLBACK_POLYGON_POOLS;
       let lastLoggedAccountKey = '';
+      let isSwapping = false;
 
       const modal = createAppKit({
         adapters: [new EthersAdapter()],
@@ -147,17 +144,30 @@
         return POLYGON_TOKENS.find((t) => t.address.toLowerCase() === norm) || null;
       }
 
+      function pairsMatch(pairStr, symIn, symOut) {
+        if (!pairStr || !symIn || !symOut) return false;
+        const parts = pairStr.split('/').map((s) => s.replace(/\(.*\)/g, '').trim().toUpperCase());
+        if (parts.length !== 2) return false;
+        const [a, b] = parts;
+
+        const norm = (s) => {
+          if (s === 'POL' || s === 'WPOL' || s === 'MATIC' || s === 'WMATIC') return 'POL_GROUP';
+          if (s === 'EURA' || s === 'EURE' || s === 'EURC') return 'EUR_STABLE';
+          return s;
+        };
+
+        const nIn = norm(symIn);
+        const nOut = norm(symOut);
+        const nA = norm(a);
+        const nB = norm(b);
+        return (nA === nIn && nB === nOut) || (nA === nOut && nB === nIn);
+      }
+
       window.getPoolEntry = function (poolAddr, symIn, symOut) {
         const normPool = (poolAddr || '').toLowerCase();
         return (polygonPools || []).find((p) => {
           if (normPool && (p.poolAddress || '').toLowerCase() === normPool) return true;
-          const parts = String(p.pair || '').split('/').map((s) => s.replace(/\(.*\)/g, '').trim().toUpperCase());
-          if (parts.length !== 2 || !symIn || !symOut) return false;
-          const a = parts[0] === 'EURE' ? 'EURA' : parts[0];
-          const b = parts[1] === 'EURE' ? 'EURA' : parts[1];
-          const inS = symIn.toUpperCase() === 'EURE' ? 'EURA' : symIn.toUpperCase();
-          const outS = symOut.toUpperCase() === 'EURE' ? 'EURA' : symOut.toUpperCase();
-          return (a === inS && b === outS) || (a === outS && b === inS);
+          return pairsMatch(p.pair, symIn, symOut);
         }) || null;
       };
 
@@ -172,7 +182,7 @@
           for (const [key, val] of Object.entries(entry.decimals)) {
             if (key.toUpperCase() === upper) return val;
           }
-          if (upper === 'EURA' && entry.decimals.EURe !== undefined) return entry.decimals.EURe;
+          if ((upper === 'EURA' || upper === 'EURC') && entry.decimals.EURe !== undefined) return entry.decimals.EURe;
           if (upper === 'EURE' && entry.decimals.EURA !== undefined) return entry.decimals.EURA;
           return undefined;
         };
@@ -259,8 +269,8 @@
           return;
         }
 
-        if (entry.status === 'pending_creation') {
-          statusEl.textContent = `${entry.pair} [PENDING V2 POOL CREATION] -> ${entry.poolAddress}`;
+        if (entry.status && entry.status !== 'active') {
+          statusEl.textContent = `${entry.pair} [${entry.status.toUpperCase()}] -> ${entry.poolAddress}`;
           statusEl.className = 'text-xs font-mono text-amber-400';
         } else {
           statusEl.textContent = `${entry.pair} (${entry.dex || 'v2'}) -> ${entry.poolAddress}`;
@@ -284,8 +294,8 @@
           const opt = document.createElement('option');
           opt.value = entry.poolAddress;
           const shortId = `${entry.poolAddress.slice(0, 8)}...${entry.poolAddress.slice(-6)}`;
-          const pendingTag = entry.status === 'pending_creation' ? ' [PENDING]' : '';
-          opt.textContent = `${entry.pair} [${entry.dex || 'v2'}${pendingTag}] (${shortId})`;
+          const tag = entry.status && entry.status !== 'active' ? ` [${entry.status}]` : '';
+          opt.textContent = `${entry.pair} [${entry.dex || 'v2'}${tag}] (${shortId})`;
           poolSelect.appendChild(opt);
         });
 
@@ -295,25 +305,6 @@
           poolSelect.value = polygonPools[0].poolAddress;
           refreshPoolStatusLabel();
         }
-      }
-
-      function pairsMatch(pairStr, symIn, symOut) {
-        if (!pairStr || !symIn || !symOut) return false;
-        const parts = pairStr.split('/').map((s) => s.replace(/\(.*\)/g, '').trim().toUpperCase());
-        if (parts.length !== 2) return false;
-        const [a, b] = parts;
-
-        const norm = (s) => {
-          if (s === 'POL' || s === 'WPOL' || s === 'MATIC' || s === 'WMATIC') return 'POL_GROUP';
-          if (s === 'EURA' || s === 'EURE') return 'EUR_STABLE';
-          return s;
-        };
-
-        const nIn = norm(symIn);
-        const nOut = norm(symOut);
-        const nA = norm(a);
-        const nB = norm(b);
-        return (nA === nIn && nB === nOut) || (nA === nOut && nB === nIn);
       }
 
       function matchPoolFromSelectedTokens(overwriteInput = true) {
@@ -568,7 +559,6 @@
         });
 
         poolAddr.addEventListener('input', () => refreshPoolStatusLabel());
-
         reloadPoolsBtn.addEventListener('click', () => fetchPolygonPoolsJson(true));
       });
 
@@ -639,7 +629,7 @@
       <header class="flex flex-wrap items-center justify-between gap-4 bg-slate-900 border border-slate-800 rounded-2xl p-5">
         <div>
           <h1 class="text-xl font-bold text-white">Roton Router — Polygon V2 Direct Swap</h1>
-          <p class="text-sm text-slate-400">Polygon Mainnet (Chain ID 137) · swapDirect (V2 Pools)</p>
+          <p class="text-sm text-slate-400">Polygon Mainnet (Chain ID 137) · swapDirect (QuickSwap V2)</p>
           <p id="wallet-address" hidden class="text-xs font-mono text-emerald-400 mt-1"></p>
           <p id="status-msg" class="text-xs font-mono text-slate-400 mt-1"></p>
         </div>
@@ -911,9 +901,15 @@
       });
 
       document.getElementById('execBtn').addEventListener('click', async () => {
+        if (isSwapping) {
+          window.logMessage('[WARN] Swap already in progress.');
+          return;
+        }
+
         const ctx = getWalletContext();
         if (!ctx) return;
 
+        const execBtn = document.getElementById('execBtn');
         const routerAddr = window.to20Byte(document.getElementById('routerAddr')?.value);
         const tokenInAddr = window.to20Byte(document.getElementById('tokenInAddr')?.value);
         const tokenOutAddr = window.to20Byte(document.getElementById('tokenOutAddr')?.value);
@@ -933,6 +929,9 @@
           window.logMessage('[WARN] Enter a positive amount to swap.');
           return;
         }
+
+        isSwapping = true;
+        if (execBtn) execBtn.disabled = true;
 
         try {
           const provider = new window.BrowserProvider(ctx.walletProvider);
@@ -961,9 +960,9 @@
           ]);
 
           const poolEntry = window.getPoolEntry(poolAddr, tokenInMeta, tokenOutMeta);
-          if (poolEntry?.status === 'pending_creation') {
+          if (poolEntry?.status && poolEntry.status !== 'active') {
             window.logMessage(
-              `[WARN] Pool ${poolEntry.pair} (${poolAddr}) is marked pending_creation — confirm on-chain V2 reserves before executing.`
+              `[WARN] Pool ${poolEntry.pair} (${poolAddr}) has status "${poolEntry.status}" — verify reserves before swapping.`
             );
           }
 
@@ -974,6 +973,10 @@
 
           const cleanAmountIn = window.clampDecimals(humanAmountIn, decIn);
           const amountInWei = parseUnits(cleanAmountIn, decIn);
+          if (amountInWei <= 0n) {
+            window.logMessage('[WARN] Amount in smallest units is 0 — increase Amount to Swap.');
+            return;
+          }
 
           const walletBalWei = await tokenIn.balanceOf(ctx.userAddress);
           if (walletBalWei < amountInWei) {
@@ -1005,7 +1008,7 @@
           const currentAllowance = await tokenIn.allowance(ctx.userAddress, routerAddr);
           if (currentAllowance < amountInWei) {
             window.logMessage(`[APPROVE] Approving ${cleanAmountIn} to RotonRouter...`);
-            const approveTx = await tokenIn.approve(routerAddr, amountInWei, { gasLimit: 100000n });
+            const approveTx = await tokenIn.approve(routerAddr, amountInWei);
             window.logMessage(`[APPROVE] Sent: ${approveTx.hash}`);
             await approveTx.wait();
             window.logMessage('[APPROVE] Confirmed.');
@@ -1027,6 +1030,9 @@
           await window.refreshWalletBalances();
         } catch (err) {
           window.logMessage(`[ERROR] ${err.shortMessage || err.message}`);
+        } finally {
+          isSwapping = false;
+          if (execBtn) execBtn.disabled = false;
         }
       });
     </script>
