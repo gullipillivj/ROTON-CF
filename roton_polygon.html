@@ -9,28 +9,33 @@
       import { createAppKit } from 'https://esm.sh/@reown/appkit';
       import { EthersAdapter } from 'https://esm.sh/@reown/appkit-adapter-ethers';
       import { polygon } from 'https://esm.sh/@reown/appkit/networks';
-      import { BrowserProvider, Contract, parseUnits, formatUnits } from 'https://esm.sh/ethers@6.13.0';
+      import { BrowserProvider, Contract, JsonRpcProvider, parseUnits, formatUnits } from 'https://esm.sh/ethers@6.13.0';
 
       const projectId = 'db6af3372f722385b2e4c5df24341c63';
       const CHAIN_ID = 137;
+      const POLYGON_HEX_CHAIN_ID = '0x89';
+      const POLYGON_RPCS = [
+        'https://polygon-bor-rpc.publicnode.com',
+        'https://polygon.drpc.org',
+        'https://rpc-mainnet.matic.quiknode.pro'
+      ];
       const POLYGON_ROUTER_ADDRESS = '0xa0365E4360e4Fc0Cf08597fAf5d72A384DdEf26e';
       const POOLS_POLYGON_URL = 'https://raw.githubusercontent.com/gullipillivj/ROTON-CF/main/pools_polygon.json';
 
       const POLYGON_TOKENS = [
-        { symbol: 'USDC',  label: 'USDC (Polygon Gas / Base)', address: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359', decimals: 6,  priceUsd: 1.0 },
-        { symbol: 'WPOL',  label: 'WPOL',                      address: '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270', decimals: 18, priceUsd: 0.0763 },
-        { symbol: 'JPYC',  label: 'JPYC',                      address: '0xE6A991fF16808B8c2E5C3b1235E2F11c9C4d4092', decimals: 18, priceUsd: 0.0066 },
-        { symbol: 'EURA',  label: 'EURe',                      address: '0x9485aca7bbac467ad86ee365592dd75ccd3d44cc', decimals: 18, priceUsd: 1.08 },
-        { symbol: 'XSGD',  label: 'XSGD',                      address: '0x769434dcA8b37780D87A42cB9839d34c5f0212b7', decimals: 6,  priceUsd: 0.77 },
-        { symbol: 'TGBP',  label: 'TGBP',                      address: '0x2e2e0b6a6b8c4f4a0c1e7e9e4c5f4c4a2e6d8b1a', decimals: 18, priceUsd: 1.27 },
-        { symbol: 'AUSD',  label: 'AUSD',                      address: '0x00000000eFE302BE3ACB3b0802b61147e96572ba', decimals: 6,  priceUsd: 1.0 },
-        { symbol: 'RRTR',  label: 'RRTR',                      address: '0x41f00afb06cce7A7F5916f4BCe88AFe3F32A22C2', decimals: 18, priceUsd: 1.00 },
-        { symbol: 'RRTRN', label: 'RRTRN',                     address: '0xE7c921e2f78a9BCA5e959acf4517501F426BfE30', decimals: 18, priceUsd: 1.00 },
-        { symbol: 'WETH',  label: 'WETH',                      address: '0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619', decimals: 18, priceUsd: 1679.43 },
-        { symbol: 'AUDD',  label: 'AUDD',                      address: '0x2d00449A5181C392e954f6224eE812a87A3C0709', decimals: 6,  priceUsd: 0.65 }
+        { symbol: 'USDC',  label: 'USDC',  address: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359', decimals: 6,  priceUsd: 1.0 },
+        { symbol: 'XSGD',  label: 'XSGD',  address: '0x769434dcA8b37780D87A42cB9839d34c5f0212b7', decimals: 6,  priceUsd: 0.7743 },
+        { symbol: 'AUSD',  label: 'AUSD',  address: '0x00000000eFE302BE3ACB3b0802b61147e96572ba', decimals: 6,  priceUsd: 0.9992 },
+        { symbol: 'EURC',  label: 'EURC',  address: '0x259803fca7b5e6676B514dF306e3eEeE8CbF17CA', decimals: 6,  priceUsd: 1.09 },
+        { symbol: 'EURA',  label: 'EURe',  address: '0x9485aca7bbac467ad86ee365592dd75ccd3d44cc', decimals: 18, priceUsd: 1.09 },
+        { symbol: 'WPOL',  label: 'WPOL',  address: '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270', decimals: 18, priceUsd: 0.0762 },
+        { symbol: 'JPYC',  label: 'JPYC',  address: '0xE6A991fF16808B8c2E5C3b1235E2F11c9C4d4092', decimals: 18, priceUsd: 0.0066 },
+        { symbol: 'TGBP',  label: 'TGBP',  address: '0x2e2e0b6a6b8c4f4a0c1e7e9e4c5f4c4a2e6d8b1a', decimals: 18, priceUsd: 1.27 },
+        { symbol: 'RRTR',  label: 'RRTR',  address: '0x41f00afb06cce7A7F5916f4BCe88AFe3F32A22C2', decimals: 18, priceUsd: 1.00 },
+        { symbol: 'RRTRN', label: 'RRTRN', address: '0xE7c921e2f78a9BCA5e959acf4517501F426BfE30', decimals: 18, priceUsd: 1.00 },
+        { symbol: 'WETH',  label: 'WETH',  address: '0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619', decimals: 18, priceUsd: 1679.43 },
+        { symbol: 'AUDD',  label: 'AUDD',  address: '0x2d00449A5181C392e954f6224eE812a87A3C0709', decimals: 6,  priceUsd: 0.65 }
       ];
-
-      const DEFAULT_POLYGON_POOL = '0x6d9e8dbb2779853db00418d4dcf96f3987cfc9d2';
 
       const FALLBACK_POLYGON_POOLS = [
         { pair: 'WPOL/USDC',  poolAddress: '0x6d9e8dbb2779853db00418d4dcf96f3987cfc9d2', type: 'v2', dex: 'quickswap_v2', status: 'active', decimals: { WPOL: 18, USDC: 6 } },
@@ -46,25 +51,24 @@
       ];
 
       const ERC20_ABI = [
-        'function symbol() view returns (string)',
-        'function decimals() view returns (uint8)',
         'function balanceOf(address account) view returns (uint256)',
         'function allowance(address owner, address spender) view returns (uint256)',
         'function approve(address spender, uint256 amount) returns (bool)'
-      ];
-
-      const V2_POOL_ABI = [
-        'function token0() view returns (address)',
-        'function token1() view returns (address)',
-        'function getReserves() view returns (uint112 reserve0, uint112 reserve1, uint32 blockTimestampLast)'
       ];
 
       const ROTON_ROUTER_ABI = [
         'function swapDirect(address poolAddress, address tokenIn, address tokenOut, uint256 amountIn, uint256 amountOutMin) external returns (uint256 amountOut)'
       ];
 
+      const V2_POOL_ABI = [
+        'function getReserves() view returns (uint112 reserve0, uint112 reserve1, uint32 blockTimestampLast)',
+        'function token0() view returns (address)',
+        'function token1() view returns (address)'
+      ];
+
       let polygonPools = FALLBACK_POLYGON_POOLS;
       let lastLoggedAccountKey = '';
+      window.isSwapping = false;
 
       const modal = createAppKit({
         adapters: [new EthersAdapter()],
@@ -77,27 +81,26 @@
           url: window.location.origin,
           icons: []
         },
-        features: {
-          analytics: false
-        }
+        features: { analytics: false }
       });
 
       window.appKitModal = modal;
       window.BrowserProvider = BrowserProvider;
+      window.JsonRpcProvider = JsonRpcProvider;
       window.Contract = Contract;
       window.parseUnits = parseUnits;
       window.formatUnits = formatUnits;
       window.ERC20_ABI = ERC20_ABI;
-      window.V2_POOL_ABI = V2_POOL_ABI;
       window.ROTON_ROUTER_ABI = ROTON_ROUTER_ABI;
-      window.DEFAULT_POLYGON_POOL = DEFAULT_POLYGON_POOL;
+      window.V2_POOL_ABI = V2_POOL_ABI;
+      window.latestTokenInBalance = 0;
 
       window.to20Byte = function (addr) {
         if (!addr) return null;
         const trimmed = String(addr).trim();
         const hex = trimmed.startsWith('0x') || trimmed.startsWith('0X') ? trimmed.slice(2) : trimmed;
-        if (hex.length < 40) return null;
-        return '0x' + hex.slice(-40);
+        if (!/^[0-9a-fA-F]{40,}$/.test(hex)) return null;
+        return '0x' + hex.slice(-40).toLowerCase();
       };
 
       window.logMessage = function (msg) {
@@ -109,37 +112,122 @@
         el.scrollTop = el.scrollHeight;
       };
 
+      window.getWorkingRpcProvider = async function () {
+        for (const url of POLYGON_RPCS) {
+          try {
+            const p = new JsonRpcProvider(url, CHAIN_ID);
+            await p.getBlockNumber();
+            return p;
+          } catch (_) {}
+        }
+        return new JsonRpcProvider(POLYGON_RPCS[0], CHAIN_ID);
+      };
+
       function getTokenMetaByAddress(addr) {
-        if (!addr) return null;
-        const lower = addr.trim().toLowerCase();
-        return POLYGON_TOKENS.find((t) => t.address.toLowerCase() === lower) || null;
+        const norm = window.to20Byte(addr);
+        if (!norm) return null;
+        return POLYGON_TOKENS.find((t) => t.address.toLowerCase() === norm) || null;
       }
 
-      window.getUsdComputedAmountInWei = function (decimals = 18) {
-        const usdInput = document.getElementById('usdAmount');
-        const tokenInAddr = document.getElementById('tokenInAddr')?.value?.trim();
-        const usdVal = parseFloat(usdInput?.value ?? '0.01');
-        const safeUsd = Number.isNaN(usdVal) || usdVal <= 0 ? 0.01 : usdVal;
-        const meta = getTokenMetaByAddress(tokenInAddr);
-        const priceUsd = meta && meta.priceUsd ? Number(meta.priceUsd) : 1.0;
-        const qty = safeUsd / priceUsd;
-        const dec = Number(decimals || meta?.decimals || 18);
-        const weiBigInt = BigInt(Math.max(1, Math.round(qty * Math.pow(10, dec))));
-        return { usdVal: safeUsd, priceUsd, qty, dec, weiBigInt };
+      window.getTokenDecimals = function (addr) {
+        const meta = getTokenMetaByAddress(addr);
+        return meta ? Number(meta.decimals) : 6;
       };
 
-      window.applyUsdAmount = function () {
-        const amountInInput = document.getElementById('amountIn');
-        const tokenInAddr = document.getElementById('tokenInAddr')?.value?.trim();
-        if (!amountInInput) return;
-        const meta = getTokenMetaByAddress(tokenInAddr);
-        const { qty } = window.getUsdComputedAmountInWei(meta?.decimals || 18);
-        amountInInput.value = qty.toFixed(6);
+      function formatQty(num) {
+        if (!Number.isFinite(num) || num <= 0) return '0';
+        return Number(num.toPrecision(6)).toString();
+      }
 
-        if (typeof window.recalculateMinOut === 'function') {
-          window.recalculateMinOut();
+      function pairsMatch(pairStr, symIn, symOut) {
+        if (!pairStr || !symIn || !symOut) return false;
+        const parts = pairStr.split('/').map((s) => s.replace(/\(.*\)/g, '').trim().toUpperCase());
+        if (parts.length !== 2) return false;
+        const [a, b] = parts;
+        const norm = (s) => {
+          if (s === 'POL' || s === 'WPOL' || s === 'MATIC' || s === 'WMATIC') return 'POL_GROUP';
+          if (s === 'EURA' || s === 'EURE' || s === 'EURC') return 'EUR_STABLE';
+          return s;
+        };
+        const nIn = norm(symIn);
+        const nOut = norm(symOut);
+        const nA = norm(a);
+        const nB = norm(b);
+        return (nA === nIn && nB === nOut) || (nA === nOut && nB === nIn);
+      }
+
+      function updateBalanceHint() {
+        const hintEl = document.getElementById('amountInHint');
+        const amountInput = document.getElementById('amountIn');
+        if (!hintEl || !amountInput) return;
+
+        const bal = Number(window.latestTokenInBalance || 0);
+        const meta = getTokenMetaByAddress(document.getElementById('tokenInAddr')?.value);
+        const price = meta?.priceUsd || 1;
+        const balUsd = bal * price;
+        const entered = Number(amountInput.value);
+
+        if (Number.isFinite(entered) && entered > bal && bal > 0) {
+          hintEl.textContent = `Held: ${formatQty(bal)} ${meta?.symbol || ''} ($${balUsd.toFixed(2)}) — exceeds input`;
+          hintEl.className = 'text-[11px] font-mono text-rose-400 mt-1';
+        } else {
+          hintEl.textContent = `Held: ${formatQty(bal)} ${meta?.symbol || ''} ($${balUsd.toFixed(2)})`;
+          hintEl.className = 'text-[11px] font-mono text-slate-400 mt-1';
         }
+      }
+
+      window.setAmountInFraction = function (fraction) {
+        const amountInput = document.getElementById('amountIn');
+        if (!amountInput) return;
+        const bal = Number(window.latestTokenInBalance || 0);
+        if (!Number.isFinite(bal) || bal <= 0) {
+          window.logMessage('[WARN] No balance found for selected From Token.');
+          return;
+        }
+        amountInput.value = formatQty(bal * fraction);
+        updateBalanceHint();
       };
+
+      window.applyUsdToAmountIn = function () {
+        const usdInput = document.getElementById('usdAmount');
+        const amountInput = document.getElementById('amountIn');
+        const meta = getTokenMetaByAddress(document.getElementById('tokenInAddr')?.value);
+        if (!usdInput || !amountInput) return;
+
+        const usdVal = Number(usdInput.value);
+        if (!Number.isFinite(usdVal) || usdVal <= 0) {
+          window.logMessage('[WARN] Enter a positive USD amount.');
+          return;
+        }
+        amountInput.value = formatQty(usdVal / (meta?.priceUsd || 1));
+        updateBalanceHint();
+      };
+
+      function refreshPoolStatusLabel() {
+        const statusEl = document.getElementById('poolJsonStatus');
+        const poolAddr = (document.getElementById('poolAddr')?.value || '').trim().toLowerCase();
+        const metaIn = getTokenMetaByAddress(document.getElementById('tokenInAddr')?.value);
+        const metaOut = getTokenMetaByAddress(document.getElementById('tokenOutAddr')?.value);
+        const symIn = metaIn ? metaIn.symbol.toUpperCase() : '';
+        const symOut = metaOut ? metaOut.symbol.toUpperCase() : '';
+
+        if (!statusEl) return;
+        const entry =
+          polygonPools.find((p) => (p.poolAddress || '').toLowerCase() === poolAddr) ||
+          polygonPools.find((p) => pairsMatch(p.pair, symIn, symOut));
+
+        if (!entry) {
+          statusEl.textContent = `No JSON V2 pool entry for ${symIn || 'FROM'}/${symOut || 'TO'}`;
+          statusEl.className = 'text-xs font-mono text-amber-400';
+          return;
+        }
+
+        statusEl.textContent = `${entry.pair} [${entry.status || 'active'}] -> ${entry.poolAddress}`;
+        statusEl.className =
+          entry.status && entry.status !== 'active'
+            ? 'text-xs font-mono text-amber-400'
+            : 'text-xs font-mono text-emerald-400';
+      }
 
       function populatePoolDropdown() {
         const poolSelect = document.getElementById('poolPresetSelect');
@@ -147,97 +235,42 @@
         if (!poolSelect) return;
 
         poolSelect.innerHTML = '';
-
         const customOpt = document.createElement('option');
         customOpt.value = '';
-        customOpt.textContent = 'Custom / Manual 20-Byte V2 Pool Address';
+        customOpt.textContent = 'Custom / Manual V2 Pool Address';
         poolSelect.appendChild(customOpt);
 
         polygonPools.forEach((entry) => {
           if (!entry.poolAddress) return;
-          const v2Addr = window.to20Byte(entry.poolAddress);
-          const isV2 = entry.type === 'v2' && v2Addr && entry.poolAddress.length === 42;
           const opt = document.createElement('option');
           opt.value = entry.poolAddress;
           const shortId = `${entry.poolAddress.slice(0, 8)}...${entry.poolAddress.slice(-6)}`;
-          const statusTag = entry.status && entry.status !== 'active' ? ` [${entry.status}]` : '';
-          opt.textContent = isV2
-            ? `${entry.pair} [V2 - swapDirect${statusTag}] (${shortId})`
-            : `${entry.pair} [${entry.type} - ${entry.poolAddress.length} chars] (${shortId})`;
+          opt.textContent = `${entry.pair} [${entry.status || 'active'}] (${shortId})`;
           poolSelect.appendChild(opt);
         });
 
-        const firstV2 = polygonPools.find((e) => e.type === 'v2' && e.status === 'active' && e.poolAddress && e.poolAddress.length === 42)
-          || polygonPools.find((e) => e.type === 'v2' && e.poolAddress && e.poolAddress.length === 42);
-        if (firstV2 && poolInput) {
-          poolSelect.value = firstV2.poolAddress;
-          poolInput.value = firstV2.poolAddress;
+        matchPoolFromSelectedTokens(true);
+        if (poolInput && !poolInput.value && polygonPools[0]?.poolAddress) {
+          poolInput.value = polygonPools[0].poolAddress;
+          poolSelect.value = polygonPools[0].poolAddress;
+          refreshPoolStatusLabel();
         }
-
-        matchPoolFromSelectedTokens(false);
-      }
-
-      function pairsMatch(pairStr, symIn, symOut) {
-        if (!pairStr || !symIn || !symOut) return false;
-        const parts = pairStr.split('/').map((s) => s.trim().toUpperCase());
-        if (parts.length !== 2) return false;
-        const [a, b] = parts;
-
-        const norm = (s) => {
-          if (s === 'POL' || s === 'WPOL' || s === 'MATIC' || s === 'WMATIC') return 'POL_GROUP';
-          if (s === 'EURC' || s === 'EURE' || s === 'EURA') return 'EUR_GROUP';
-          return s;
-        };
-
-        const nIn = norm(symIn);
-        const nOut = norm(symOut);
-        const nA = norm(a);
-        const nB = norm(b);
-
-        return (nA === nIn && nB === nOut) || (nA === nOut && nB === nIn);
       }
 
       function matchPoolFromSelectedTokens(overwriteInput = true) {
-        const tokenInAddr = document.getElementById('tokenInAddr').value.trim();
-        const tokenOutAddr = document.getElementById('tokenOutAddr').value.trim();
-        const poolSelect = document.getElementById('poolPresetSelect');
-        const poolInput = document.getElementById('poolAddr');
-        const statusEl = document.getElementById('poolJsonStatus');
-
-        const metaIn = getTokenMetaByAddress(tokenInAddr);
-        const metaOut = getTokenMetaByAddress(tokenOutAddr);
+        const metaIn = getTokenMetaByAddress(document.getElementById('tokenInAddr')?.value);
+        const metaOut = getTokenMetaByAddress(document.getElementById('tokenOutAddr')?.value);
         const symIn = metaIn ? metaIn.symbol.toUpperCase() : '';
         const symOut = metaOut ? metaOut.symbol.toUpperCase() : '';
+        const poolSelect = document.getElementById('poolPresetSelect');
+        const poolInput = document.getElementById('poolAddr');
 
         const matched = polygonPools.find((entry) => pairsMatch(entry.pair, symIn, symOut));
-
         if (matched && matched.poolAddress) {
-          if (overwriteInput && poolInput) {
-            poolInput.value = matched.poolAddress;
-          }
-          if (poolSelect) {
-            poolSelect.value = matched.poolAddress;
-          }
-          if (matched.type === 'v2' && matched.poolAddress.length === 42) {
-            if (statusEl) {
-              const statusNote = matched.status && matched.status !== 'active' ? ` [status: ${matched.status}]` : ' [Ready for swapDirect]';
-              statusEl.textContent = `pools_polygon.json: ${matched.pair} (${matched.dex || 'v2'}) -> ${matched.poolAddress}${statusNote}`;
-              statusEl.className = matched.status && matched.status !== 'active'
-                ? 'text-xs font-mono text-amber-400'
-                : 'text-xs font-mono text-emerald-400';
-            }
-          } else if (statusEl) {
-            statusEl.textContent = `pools_polygon.json: ${matched.pair} is ${matched.type} (${matched.poolAddress.length} chars, ${matched.dex || 'non-v2'}) — swapDirect requires a 42-char V2 pool.`;
-            statusEl.className = 'text-xs font-mono text-amber-400';
-          }
-        } else if (statusEl) {
-          statusEl.textContent = `No exact pair in pools_polygon.json for ${symIn || 'Token In'}/${symOut || 'Token Out'}. Fallback pool ${DEFAULT_POLYGON_POOL.slice(0, 10)}... or enter a 20-byte V2 pool address.`;
-          statusEl.className = 'text-xs font-mono text-slate-400';
+          if (overwriteInput && poolInput) poolInput.value = matched.poolAddress;
+          if (poolSelect) poolSelect.value = matched.poolAddress;
         }
-
-        if (typeof window.recalculateMinOut === 'function') {
-          window.recalculateMinOut();
-        }
+        refreshPoolStatusLabel();
       }
 
       async function fetchPolygonPoolsJson(logResult = false) {
@@ -255,15 +288,15 @@
           if (Array.isArray(list) && list.length > 0) {
             polygonPools = list;
             populatePoolDropdown();
-            if (logResult) window.logMessage('[POOLS] Loaded pools_polygon.json from GitHub.');
+            if (logResult) window.logMessage('[POOLS] Loaded pools_polygon.json.');
           } else {
-            throw new Error('Unexpected pools_polygon.json format');
+            throw new Error('Unexpected JSON format');
           }
         } catch (err) {
           polygonPools = FALLBACK_POLYGON_POOLS;
           populatePoolDropdown();
           if (statusEl) {
-            statusEl.textContent = `Using fallback Polygon pools (${err.message})`;
+            statusEl.textContent = `Using fallback V2 pools (${err.message})`;
             statusEl.className = 'text-xs font-mono text-amber-400';
           }
           if (logResult) window.logMessage(`[POOLS] Fallback active (${err.message}).`);
@@ -275,91 +308,117 @@
         const tokenOutSelect = document.getElementById('tokenOutSelect');
         const tokenInAddr = document.getElementById('tokenInAddr');
         const tokenOutAddr = document.getElementById('tokenOutAddr');
-
         if (!tokenInSelect || !tokenOutSelect) return;
 
         tokenInSelect.innerHTML = '';
         tokenOutSelect.innerHTML = '';
 
         POLYGON_TOKENS.forEach((t) => {
-          const label = `${t.label} (~$${t.priceUsd})`;
           const optIn = document.createElement('option');
           optIn.value = t.address;
-          optIn.textContent = label;
+          optIn.textContent = `${t.label} (${t.decimals}d)`;
           tokenInSelect.appendChild(optIn);
 
           const optOut = document.createElement('option');
           optOut.value = t.address;
-          optOut.textContent = label;
+          optOut.textContent = `${t.label} (${t.decimals}d)`;
           tokenOutSelect.appendChild(optOut);
         });
 
-        tokenInSelect.selectedIndex = 0; // USDC
-        tokenOutSelect.selectedIndex = 1; // WPOL
-
-        if (tokenInAddr) tokenInAddr.value = POLYGON_TOKENS[0].address;
-        if (tokenOutAddr) tokenOutAddr.value = POLYGON_TOKENS[1].address;
+        tokenInSelect.selectedIndex = 1; // XSGD
+        tokenOutSelect.selectedIndex = 0; // USDC
+        if (tokenInAddr) tokenInAddr.value = POLYGON_TOKENS[1].address;
+        if (tokenOutAddr) tokenOutAddr.value = POLYGON_TOKENS[0].address;
       }
 
-      window.refreshWalletBalances = async function () {
+      window.refreshWalletBalances = async function (logErr = false) {
         const inBalEl = document.getElementById('tokenInBalLabel');
         const outBalEl = document.getElementById('tokenOutBalLabel');
-        const nativeEl = document.getElementById('nativePolBalLabel');
-        const modal = window.appKitModal;
-        const walletProvider = modal?.getWalletProvider();
-        const userAddr = window.userAddress || modal?.getAddress();
+        const nativeUsdEl = document.getElementById('nativePolUsdLabel');
+        const activeModal = window.appKitModal;
+        const userAddr = window.userAddress || activeModal?.getAddress?.();
 
-        if (!walletProvider || !userAddr) {
-          if (inBalEl) inBalEl.textContent = 'Bal: --';
-          if (outBalEl) outBalEl.textContent = 'Bal: --';
-          if (nativeEl) nativeEl.textContent = 'Native POL: --';
+        if (!userAddr) {
+          window.latestTokenInBalance = 0;
+          if (inBalEl) inBalEl.textContent = '0';
+          if (outBalEl) outBalEl.textContent = '0';
+          if (nativeUsdEl) nativeUsdEl.textContent = 'POL Held: 0 ($0.00)';
+          updateBalanceHint();
           return;
         }
 
         try {
-          const provider = new BrowserProvider(walletProvider);
+          const normUser = window.to20Byte(userAddr);
+          const readProvider = await window.getWorkingRpcProvider();
           const tokenInAddr = window.to20Byte(document.getElementById('tokenInAddr')?.value?.trim());
           const tokenOutAddr = window.to20Byte(document.getElementById('tokenOutAddr')?.value?.trim());
+          const metaIn = getTokenMetaByAddress(tokenInAddr);
+          const metaOut = getTokenMetaByAddress(tokenOutAddr);
 
-          const nativeWei = await provider.getBalance(userAddr);
-          const nativeFormatted = Number(formatUnits(nativeWei, 18)).toFixed(6);
-          if (nativeEl) nativeEl.textContent = `Native POL: ${nativeFormatted} POL`;
+          const nativeWei = await readProvider.getBalance(normUser);
+          const nativeQty = Number(formatUnits(nativeWei, 18));
+          if (nativeUsdEl) {
+            nativeUsdEl.textContent = `POL Held: ${formatQty(nativeQty)} ($${(nativeQty * 0.0762).toFixed(2)})`;
+          }
 
           if (tokenInAddr && inBalEl) {
-            const cIn = new Contract(tokenInAddr, ERC20_ABI, provider);
-            const [rawIn, decIn] = await Promise.all([
-              cIn.balanceOf(userAddr),
-              cIn.decimals().catch(() => 6)
-            ]);
-            const fmtIn = Number(formatUnits(rawIn, Number(decIn))).toFixed(6);
-            inBalEl.textContent = `Bal: ${fmtIn}`;
+            const decIn = window.getTokenDecimals(tokenInAddr);
+            const cIn = new Contract(tokenInAddr, ERC20_ABI, readProvider);
+            const rawIn = await cIn.balanceOf(normUser);
+            const qtyIn = Number(formatUnits(rawIn, decIn));
+            window.latestTokenInBalance = qtyIn;
+            inBalEl.textContent = `${formatQty(qtyIn)} ${metaIn?.symbol || ''} ($${(qtyIn * (metaIn?.priceUsd || 1)).toFixed(2)})`;
           }
 
           if (tokenOutAddr && outBalEl) {
-            const cOut = new Contract(tokenOutAddr, ERC20_ABI, provider);
-            const [rawOut, decOut] = await Promise.all([
-              cOut.balanceOf(userAddr),
-              cOut.decimals().catch(() => 18)
-            ]);
-            const fmtOut = Number(formatUnits(rawOut, Number(decOut))).toFixed(6);
-            outBalEl.textContent = `Bal: ${fmtOut}`;
+            const decOut = window.getTokenDecimals(tokenOutAddr);
+            const cOut = new Contract(tokenOutAddr, ERC20_ABI, readProvider);
+            const rawOut = await cOut.balanceOf(normUser);
+            const qtyOut = Number(formatUnits(rawOut, decOut));
+            outBalEl.textContent = `${formatQty(qtyOut)} ${metaOut?.symbol || ''} ($${(qtyOut * (metaOut?.priceUsd || 1)).toFixed(2)})`;
           }
-        } catch (_) {}
+
+          updateBalanceHint();
+        } catch (err) {
+          if (logErr) window.logMessage(`[BAL ERR] ${err?.shortMessage || err?.message || err}`);
+        }
       };
 
-      window.ensurePolygonNetwork = async () => {
+      function setNetworkUiState(chainId) {
         const statusEl = document.getElementById('status-msg');
-        try {
-          await modal.switchNetwork(polygon);
+        const switchBtn = document.getElementById('switch-polygon-btn');
+        if (chainId === CHAIN_ID) {
+          if (switchBtn) switchBtn.hidden = true;
           if (statusEl) {
-            statusEl.textContent = 'Connected to Polygon Mainnet (137)';
+            statusEl.textContent = 'Network: Polygon Mainnet (137)';
             statusEl.className = 'text-xs font-mono text-emerald-400';
           }
-        } catch (err) {
+        } else if (chainId !== null && chainId !== undefined) {
+          if (switchBtn) switchBtn.hidden = false;
           if (statusEl) {
-            statusEl.textContent = `Network switch notice: ${err.shortMessage || err.message}`;
+            statusEl.textContent = `Wrong chain (${chainId}) — switch to Polygon (137)`;
             statusEl.className = 'text-xs font-mono text-amber-400';
           }
+        }
+      }
+
+      window.forceSwitchToPolygon = async function () {
+        const walletProvider = window.appKitModal?.getWalletProvider?.();
+        try {
+          if (walletProvider && typeof walletProvider.request === 'function') {
+            await walletProvider.request({
+              method: 'wallet_switchEthereumChain',
+              params: [{ chainId: POLYGON_HEX_CHAIN_ID }]
+            });
+          } else if (window.appKitModal?.switchNetwork) {
+            await window.appKitModal.switchNetwork(polygon);
+          }
+          setNetworkUiState(CHAIN_ID);
+          await window.refreshWalletBalances(true);
+          return true;
+        } catch (err) {
+          window.logMessage(`[WARN] Switch failed: ${err?.shortMessage || err?.message || err}`);
+          return false;
         }
       };
 
@@ -367,138 +426,110 @@
         document.getElementById('routerAddr').value = POLYGON_ROUTER_ADDRESS;
         populateTokenSelectors();
         populatePoolDropdown();
-        window.applyUsdAmount();
+        updateBalanceHint();
         await fetchPolygonPoolsJson(false);
 
         const connectBtn = document.getElementById('connect-wallet');
         const disconnectBtn = document.getElementById('disconnect-wallet');
+        const switchPolygonBtn = document.getElementById('switch-polygon-btn');
         const tokenInSelect = document.getElementById('tokenInSelect');
         const tokenOutSelect = document.getElementById('tokenOutSelect');
         const tokenInAddr = document.getElementById('tokenInAddr');
         const tokenOutAddr = document.getElementById('tokenOutAddr');
         const poolPresetSelect = document.getElementById('poolPresetSelect');
         const poolAddr = document.getElementById('poolAddr');
-        const usdAmount = document.getElementById('usdAmount');
         const applyUsdBtn = document.getElementById('applyUsdBtn');
         const amountIn = document.getElementById('amountIn');
-        const slippagePct = document.getElementById('slippagePct');
         const reloadPoolsBtn = document.getElementById('reloadPoolsBtn');
 
         if (connectBtn) {
           connectBtn.hidden = false;
-          connectBtn.addEventListener('click', () => modal.open());
+          connectBtn.addEventListener('click', () => modal?.open?.());
         }
-
         if (disconnectBtn) {
-          disconnectBtn.addEventListener('click', async () => {
-            await modal.disconnect();
-          });
+          disconnectBtn.addEventListener('click', async () => modal?.disconnect?.());
+        }
+        if (switchPolygonBtn) {
+          switchPolygonBtn.addEventListener('click', async () => window.forceSwitchToPolygon());
         }
 
         tokenInSelect.addEventListener('change', (e) => {
           tokenInAddr.value = e.target.value;
           matchPoolFromSelectedTokens(true);
-          window.applyUsdAmount();
-          window.refreshWalletBalances();
+          window.refreshWalletBalances(true);
         });
 
         tokenOutSelect.addEventListener('change', (e) => {
           tokenOutAddr.value = e.target.value;
           matchPoolFromSelectedTokens(true);
-          window.refreshWalletBalances();
+          window.refreshWalletBalances(true);
         });
 
         tokenInAddr.addEventListener('input', () => {
           matchPoolFromSelectedTokens(false);
-          window.applyUsdAmount();
-          window.refreshWalletBalances();
+          window.refreshWalletBalances(false);
         });
 
         tokenOutAddr.addEventListener('input', () => {
           matchPoolFromSelectedTokens(false);
-          window.refreshWalletBalances();
+          window.refreshWalletBalances(false);
         });
 
-        if (usdAmount) {
-          usdAmount.addEventListener('input', () => window.applyUsdAmount());
-        }
-        if (applyUsdBtn) {
-          applyUsdBtn.addEventListener('click', () => window.applyUsdAmount());
-        }
+        if (applyUsdBtn) applyUsdBtn.addEventListener('click', () => window.applyUsdToAmountIn());
+        if (amountIn) amountIn.addEventListener('input', () => updateBalanceHint());
 
         poolPresetSelect.addEventListener('change', (e) => {
           if (e.target.value) {
             poolAddr.value = e.target.value;
-            if (typeof window.recalculateMinOut === 'function') window.recalculateMinOut();
-            if (typeof window.refreshWalletBalances === 'function') window.refreshWalletBalances();
+            refreshPoolStatusLabel();
           }
         });
 
-        poolAddr.addEventListener('input', () => {
-          if (typeof window.recalculateMinOut === 'function') window.recalculateMinOut();
-        });
-
-        amountIn.addEventListener('input', () => {
-          if (typeof window.recalculateMinOut === 'function') window.recalculateMinOut();
-        });
-
-        slippagePct.addEventListener('change', () => {
-          if (typeof window.recalculateMinOut === 'function') window.recalculateMinOut();
-        });
-
+        poolAddr.addEventListener('input', () => refreshPoolStatusLabel());
         reloadPoolsBtn.addEventListener('click', () => fetchPolygonPoolsJson(true));
       });
 
-      modal.subscribeAccount((state) => {
+      modal?.subscribeAccount?.(async (state) => {
         const connectBtn = document.getElementById('connect-wallet');
         const disconnectBtn = document.getElementById('disconnect-wallet');
         const addressEl = document.getElementById('wallet-address');
         const statusEl = document.getElementById('status-msg');
 
         if (state.isConnected && state.address) {
-          window.userAddress = state.address;
-
+          window.userAddress = window.to20Byte(state.address) || state.address;
           if (connectBtn) {
             connectBtn.textContent = `${state.address.slice(0, 6)}...${state.address.slice(-4)}`;
             connectBtn.className =
               'px-5 py-2.5 rounded-xl font-semibold bg-slate-800 text-emerald-400 border border-slate-700 cursor-pointer transition';
           }
-
           if (disconnectBtn) disconnectBtn.hidden = false;
-
           if (addressEl) {
             addressEl.textContent = `Connected: ${state.address}`;
             addressEl.hidden = false;
           }
+          setNetworkUiState(state.chainId ? Number(state.chainId) : CHAIN_ID);
 
           const accountKey = `${state.address.toLowerCase()}:${state.chainId || ''}`;
           if (accountKey !== lastLoggedAccountKey) {
             lastLoggedAccountKey = accountKey;
             window.logMessage(`[WALLET] Connected: ${state.address}`);
-            if (state.chainId && Number(state.chainId) !== CHAIN_ID) {
-              window.logMessage(`[WARN] Wallet is on Chain ${state.chainId}; expected Polygon (137).`);
-            }
-            if (typeof window.recalculateMinOut === 'function') window.recalculateMinOut();
-            if (typeof window.refreshWalletBalances === 'function') window.refreshWalletBalances();
+            await window.refreshWalletBalances(true);
           }
         } else {
           window.userAddress = null;
-
+          window.latestTokenInBalance = 0;
           if (connectBtn) {
             connectBtn.textContent = 'Connect Wallet';
             connectBtn.className =
               'px-5 py-2.5 rounded-xl font-semibold bg-white text-slate-950 hover:bg-slate-200 cursor-pointer transition';
           }
-
           if (disconnectBtn) disconnectBtn.hidden = true;
-
           if (addressEl) {
             addressEl.textContent = '';
             addressEl.hidden = true;
           }
-
           if (statusEl) statusEl.textContent = '';
-
+          updateBalanceHint();
           if (lastLoggedAccountKey !== '') {
             lastLoggedAccountKey = '';
             window.logMessage('[WALLET] Disconnected.');
@@ -506,18 +537,10 @@
         }
       });
 
-      modal.subscribeNetwork((networkState) => {
-        const statusEl = document.getElementById('status-msg');
-        if (networkState?.chainId) {
-          if (Number(networkState.chainId) === CHAIN_ID) {
-            if (statusEl) {
-              statusEl.textContent = 'Network: Polygon Mainnet (137)';
-              statusEl.className = 'text-xs font-mono text-emerald-400';
-            }
-          } else if (statusEl) {
-            statusEl.textContent = `Wrong chain (${networkState.chainId}) — switch to Polygon (137)`;
-            statusEl.className = 'text-xs font-mono text-amber-400';
-          }
+      modal?.subscribeNetwork?.((networkState) => {
+        if (networkState?.chainId !== undefined && networkState?.chainId !== null) {
+          setNetworkUiState(Number(networkState.chainId));
+          window.refreshWalletBalances(false);
         }
       });
     </script>
@@ -526,13 +549,22 @@
     <div class="max-w-3xl mx-auto space-y-6">
       <header class="flex flex-wrap items-center justify-between gap-4 bg-slate-900 border border-slate-800 rounded-2xl p-5">
         <div>
-          <h1 class="text-xl font-bold text-white">Roton Router — Polygon Testbench</h1>
-          <p class="text-sm text-slate-400">Polygon Mainnet (Chain ID 137) · Direct ERC-20 V2 Swaps</p>
+          <h1 class="text-xl font-bold text-white">Roton Router — Polygon V2 Direct Swap</h1>
+          <p class="text-sm text-slate-400">Polygon Mainnet (Chain ID 137) · swapDirect (QuickSwap V2)</p>
           <p id="wallet-address" hidden class="text-xs font-mono text-emerald-400 mt-1"></p>
           <p id="status-msg" class="text-xs font-mono text-slate-400 mt-1"></p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5">
+          <button
+            id="switch-polygon-btn"
+            type="button"
+            class="px-3.5 py-2.5 rounded-xl font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/40 hover:bg-amber-500/25 cursor-pointer transition text-sm"
+            hidden
+          >
+            Switch to Polygon (137)
+          </button>
+
           <button
             id="connect-wallet"
             type="button"
@@ -555,61 +587,30 @@
 
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-lg font-semibold text-white">Polygon <code class="text-amber-400">swapDirect</code> Execution</h2>
+          <h2 class="text-lg font-semibold text-white">Direct V2 Pool Swap (`swapDirect`)</h2>
           <div class="flex flex-wrap items-center gap-2">
             <button
               id="reloadPoolsBtn"
               type="button"
               class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer transition"
             >
-              Reload pools_polygon.json
+              Reload Pools
             </button>
             <button
               id="inspectPoolBtn"
               type="button"
               class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 cursor-pointer transition"
             >
-              Inspect V2 Pool & Quote
+              Inspect V2 Pool
             </button>
           </div>
         </div>
 
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Polygon Router Address (Chain 137)</label>
-          <input
-            type="text"
-            id="routerAddr"
-            value="0xa0365E4360e4Fc0Cf08597fAf5d72A384DdEf26e"
-            class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-mono text-slate-100"
-          />
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">pools_polygon.json Entry</label>
-            <select
-              id="poolPresetSelect"
-              class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-mono text-slate-100"
-            ></select>
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Pool Address (20-Byte V2 Pair Only)</label>
-            <input
-              type="text"
-              id="poolAddr"
-              value=""
-              placeholder="0x... (42 chars)"
-              class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-mono text-slate-100"
-            />
-          </div>
-        </div>
-        <p id="poolJsonStatus" class="text-xs font-mono text-slate-400">Loading pools_polygon.json...</p>
-
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <div class="flex items-center justify-between mb-1">
-              <label class="block text-xs text-slate-400">FROM Token (Polygon ERC-20)</label>
-              <span id="tokenInBalLabel" class="text-xs font-mono text-emerald-400">Bal: --</span>
+              <label class="block text-xs text-slate-400">From Token</label>
+              <span id="tokenInBalLabel" class="text-xs font-mono text-emerald-400">0</span>
             </div>
             <select
               id="tokenInSelect"
@@ -621,13 +622,13 @@
               placeholder="0x..."
               class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs font-mono text-slate-300"
             />
-            <p id="nativePolBalLabel" class="text-[11px] font-mono text-slate-400 mt-1">Native POL: --</p>
+            <p id="nativePolUsdLabel" class="text-[11px] font-mono text-slate-400 mt-1">POL Held: 0 ($0.00)</p>
           </div>
 
           <div>
             <div class="flex items-center justify-between mb-1">
-              <label class="block text-xs text-slate-400">TO Token (Polygon ERC-20)</label>
-              <span id="tokenOutBalLabel" class="text-xs font-mono text-slate-300">Bal: --</span>
+              <label class="block text-xs text-slate-400">To Token</label>
+              <span id="tokenOutBalLabel" class="text-xs font-mono text-slate-300">0</span>
             </div>
             <select
               id="tokenOutSelect"
@@ -642,9 +643,9 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label class="block text-xs text-slate-400 mb-1">FROM Amount in USD (Reference)</label>
+            <label for="usdAmount" class="block text-xs text-slate-400 mb-1">Amount in USD ($)</label>
             <div class="flex gap-2">
               <input
                 type="number"
@@ -659,27 +660,38 @@
                 type="button"
                 class="px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 cursor-pointer transition whitespace-nowrap"
               >
-                Calc Qty
+                Use $
               </button>
             </div>
           </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Gas Limit Override (Optional, Default ~220000)</label>
-            <input
-              type="number"
-              id="gasLimitInput"
-              value="220000"
-              min="60000"
-              max="1500000"
-              step="5000"
-              class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-mono text-slate-100"
-            />
-          </div>
-        </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Amount In (Token Units)</label>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <label for="amountIn" class="text-xs text-slate-400">Amount to Swap</label>
+              <div class="flex items-center gap-1">
+                <button
+                  type="button"
+                  onclick="window.setAmountInFraction(0.25)"
+                  class="px-2 py-0.5 text-[11px] font-mono rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer"
+                >
+                  25%
+                </button>
+                <button
+                  type="button"
+                  onclick="window.setAmountInFraction(0.5)"
+                  class="px-2 py-0.5 text-[11px] font-mono rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer"
+                >
+                  50%
+                </button>
+                <button
+                  type="button"
+                  onclick="window.setAmountInFraction(1)"
+                  class="px-2 py-0.5 text-[11px] font-mono rounded bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 cursor-pointer"
+                >
+                  Max
+                </button>
+              </div>
+            </div>
             <input
               type="number"
               id="amountIn"
@@ -687,39 +699,59 @@
               step="any"
               class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-mono text-slate-100"
             />
+            <p id="amountInHint" class="text-[11px] font-mono text-slate-400 mt-1">Held: 0 ($0.00)</p>
           </div>
+
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Slippage Tolerance</label>
-            <select
-              id="slippagePct"
-              class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-mono text-slate-100"
-            >
-              <option value="1">1% Slippage (100 bps)</option>
-              <option value="2">2% Slippage (200 bps)</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Min Amount Out (Auto Wei)</label>
+            <label for="amountOutMinInput" class="block text-xs text-slate-400 mb-1">Min Output (`amountOutMin`)</label>
             <input
-              type="text"
-              id="minAmountOut"
+              type="number"
+              id="amountOutMinInput"
               value="0"
-              readonly
-              class="w-full bg-slate-950/70 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-mono text-emerald-400"
+              step="any"
+              min="0"
+              class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-mono text-slate-100"
             />
           </div>
         </div>
 
-        <p id="quoteSummary" class="text-xs font-mono text-slate-400">
-          Connect wallet & select a 20-byte V2 pool to calculate expected output and minAmountOut.
-        </p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">V2 Pool Preset</label>
+            <select
+              id="poolPresetSelect"
+              class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-mono text-slate-100"
+            ></select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">V2 Pool Address (`poolAddress`)</label>
+            <input
+              type="text"
+              id="poolAddr"
+              value=""
+              placeholder="0x..."
+              class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-mono text-slate-100"
+            />
+          </div>
+        </div>
+        <p id="poolJsonStatus" class="text-xs font-mono text-slate-400">Loading pools...</p>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Roton Router Address</label>
+          <input
+            type="text"
+            id="routerAddr"
+            value="0xa0365E4360e4Fc0Cf08597fAf5d72A384DdEf26e"
+            class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs font-mono text-slate-200"
+          />
+        </div>
 
         <button
           id="execBtn"
           type="button"
           class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-3.5 rounded-xl transition cursor-pointer text-sm"
         >
-          Approve & Execute Swap Direct (Polygon)
+          Approve & Swap Direct via V2 Pool
         </button>
       </div>
 
@@ -727,305 +759,148 @@
         <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Console Log</h3>
         <div
           id="consoleLog"
-          class="bg-slate-950 border border-slate-800 rounded-xl p-4 font-mono text-xs text-emerald-400 min-h-[160px] max-h-[300px] overflow-y-auto space-y-1"
+          class="bg-slate-950 border border-slate-800 rounded-xl p-4 font-mono text-xs text-emerald-400 min-h-[150px] max-h-[280px] overflow-y-auto space-y-1"
         >
-          <div>[SYSTEM] Polygon (137) testbench ready. Connect wallet to begin...</div>
+          <div>[SYSTEM] Polygon (137) V2 swapDirect bench ready. Connect wallet to begin...</div>
         </div>
       </div>
     </div>
 
     <script type="module">
-      import { Contract, parseUnits, formatUnits } from 'https://esm.sh/ethers@6.13.0';
-
       function getWalletContext() {
-        const modal = window.appKitModal;
-        const walletProvider = modal?.getWalletProvider();
-        const userAddress = window.userAddress || modal?.getAddress();
+        const activeModal = window.appKitModal;
+        const walletProvider = activeModal?.getWalletProvider?.();
+        const rawAddr = window.userAddress || activeModal?.getAddress?.();
+        const userAddress = window.to20Byte(rawAddr);
         if (!walletProvider || !userAddress) {
           window.logMessage('[WARN] Please connect your wallet first.');
-          if (modal) modal.open();
+          if (activeModal?.open) activeModal.open();
           return null;
         }
         return { walletProvider, userAddress };
       }
 
-      async function computeSlippageQuote(provider, poolAddr, tokenInAddr, tokenOutAddr, humanAmountIn, slippageVal) {
-        const v2PoolAddr = window.to20Byte(poolAddr);
-        if (!v2PoolAddr || poolAddr.length !== 42) {
-          throw new Error('Pool address must be a 20-byte V2 contract address (42 chars).');
-        }
-        if (!tokenInAddr || !tokenOutAddr) {
-          throw new Error('Select valid ERC-20 token addresses.');
-        }
-        if (!humanAmountIn || Number(humanAmountIn) <= 0) {
-          throw new Error('Enter a valid positive Amount In.');
-        }
-
-        const code = await provider.getCode(v2PoolAddr);
-        if (!code || code === '0x') {
-          throw new Error('No contract bytecode found at Pool Address on Polygon.');
-        }
-
-        const tokenInContract = new Contract(tokenInAddr, window.ERC20_ABI, provider);
-        const tokenOutContract = new Contract(tokenOutAddr, window.ERC20_ABI, provider);
-        const pool = new Contract(v2PoolAddr, window.V2_POOL_ABI, provider);
-
-        const [decIn, decOut, t0, t1, reserves] = await Promise.all([
-          tokenInContract.decimals().catch(() => 6),
-          tokenOutContract.decimals().catch(() => 18),
-          pool.token0(),
-          pool.token1(),
-          pool.getReserves()
-        ]);
-
-        const decInNum = Number(decIn);
-        const decOutNum = Number(decOut);
-        const usdCalc = window.getUsdComputedAmountInWei(decInNum);
-        const amountInWei =
-          humanAmountIn && Number(humanAmountIn) > 0 && Math.abs(Number(humanAmountIn) - usdCalc.qty) > 1e-9
-            ? parseUnits(String(humanAmountIn), decInNum)
-            : usdCalc.weiBigInt;
-        const amountToSwap = amountInWei - (amountInWei * 5n) / 10000n;
-
-        const inLower = tokenInAddr.toLowerCase();
-        const outLower = tokenOutAddr.toLowerCase();
-        const t0Lower = t0.toLowerCase();
-        const t1Lower = t1.toLowerCase();
-
-        if (inLower !== t0Lower && inLower !== t1Lower) {
-          throw new Error(`Pool token0/token1 (${t0.slice(0, 6)}... / ${t1.slice(0, 6)}...) do not include Token In.`);
-        }
-        if (outLower !== t0Lower && outLower !== t1Lower) {
-          throw new Error(`Pool token0/token1 (${t0.slice(0, 6)}... / ${t1.slice(0, 6)}...) do not include Token Out.`);
-        }
-        if (inLower === outLower) {
-          throw new Error('Token In and Token Out must be different.');
-        }
-
-        const isToken0 = inLower === t0Lower;
-        const reserveIn = BigInt(isToken0 ? reserves[0] : reserves[1]);
-        const reserveOut = BigInt(isToken0 ? reserves[1] : reserves[0]);
-
-        if (reserveIn === 0n || reserveOut === 0n) {
-          throw new Error('Pool has zero liquidity in one of the reserves.');
-        }
-
-        const amountInWithFee = amountToSwap * 997n;
-        const expectedOutWei =
-          (amountInWithFee * reserveOut) / (reserveIn * 1000n + amountInWithFee);
-
-        const bps = Number(slippageVal) === 2 ? 200n : 100n;
-        const minAmountOutWei = (expectedOutWei * (10000n - bps)) / 10000n;
-
-        return {
-          amountInWei,
-          amountInHuman: formatUnits(amountInWei, decInNum),
-          expectedOutWei,
-          minAmountOutWei,
-          expectedOutFormatted: formatUnits(expectedOutWei, decOutNum),
-          minAmountOutFormatted: formatUnits(minAmountOutWei, decOutNum),
-          slippagePct: Number(slippageVal) === 2 ? 2 : 1
-        };
-      }
-
-      window.recalculateMinOut = async function () {
-        const minOutInput = document.getElementById('minAmountOut');
-        const summaryEl = document.getElementById('quoteSummary');
-        const modal = window.appKitModal;
-        const walletProvider = modal?.getWalletProvider();
-
-        const poolAddr = document.getElementById('poolAddr').value.trim();
-        const tokenInAddr = document.getElementById('tokenInAddr').value.trim();
-        const tokenOutAddr = document.getElementById('tokenOutAddr').value.trim();
-        const humanAmountIn = document.getElementById('amountIn').value.trim();
-        const slippageVal = document.getElementById('slippagePct').value;
-
-        if (!walletProvider || !poolAddr || poolAddr.length !== 42) {
+      document.getElementById('inspectPoolBtn')?.addEventListener('click', async () => {
+        window.logMessage('[CLICK] Inspect V2 Pool button tapped');
+        const poolAddr = window.to20Byte(document.getElementById('poolAddr')?.value);
+        if (!poolAddr) {
+          window.logMessage('[WARN] Enter or select a V2 pool address first.');
           return;
         }
 
         try {
-          const provider = new window.BrowserProvider(walletProvider);
-          const quote = await computeSlippageQuote(
-            provider,
-            poolAddr,
-            tokenInAddr,
-            tokenOutAddr,
-            humanAmountIn,
-            slippageVal
-          );
-          minOutInput.value = quote.minAmountOutWei.toString();
-          summaryEl.textContent = `Est. Out: ${Number(quote.expectedOutFormatted).toFixed(6)} | Min Out (${quote.slippagePct}%): ${Number(quote.minAmountOutFormatted).toFixed(6)} (${quote.minAmountOutWei.toString()} wei)`;
-          summaryEl.className = 'text-xs font-mono text-emerald-400';
-        } catch (err) {
-          summaryEl.textContent = `Quote info: ${err.shortMessage || err.message}`;
-          summaryEl.className = 'text-xs font-mono text-amber-400';
-        }
-      };
-
-      document.getElementById('inspectPoolBtn').addEventListener('click', async () => {
-        const ctx = getWalletContext();
-        if (!ctx) return;
-        const poolAddr = document.getElementById('poolAddr').value.trim();
-        const tokenInAddr = document.getElementById('tokenInAddr').value.trim();
-
-        if (!poolAddr || poolAddr.length !== 42) {
-          window.logMessage('[WARN] Enter a valid 20-byte V2 pool address (42 chars) to inspect.');
-          return;
-        }
-
-        try {
-          const provider = new window.BrowserProvider(ctx.walletProvider);
-          const pool = new Contract(poolAddr, window.V2_POOL_ABI, provider);
-          const [t0, t1, reserves] = await Promise.all([
+          const readProvider = await window.getWorkingRpcProvider();
+          const pool = new window.Contract(poolAddr, window.V2_POOL_ABI, readProvider);
+          const [token0, token1, reserves] = await Promise.all([
             pool.token0(),
             pool.token1(),
             pool.getReserves()
           ]);
-          const c0 = new Contract(t0, ['function symbol() view returns (string)'], provider);
-          const c1 = new Contract(t1, ['function symbol() view returns (string)'], provider);
-          const [s0, s1] = await Promise.all([
-            c0.symbol().catch(() => t0.slice(0, 8)),
-            c1.symbol().catch(() => t1.slice(0, 8))
-          ]);
-
-          window.logMessage(`[POOL] token0: ${s0} (${t0}) | token1: ${s1} (${t1})`);
-          window.logMessage(`[POOL] reserves: r0=${reserves[0].toString()} | r1=${reserves[1].toString()}`);
-
-          if (tokenInAddr) {
-            const match =
-              t0.toLowerCase() === tokenInAddr.toLowerCase() ||
-              t1.toLowerCase() === tokenInAddr.toLowerCase();
-            window.logMessage(
-              match
-                ? '[POOL] Selected Token In matches one of the pool tokens.'
-                : '[WARN] Selected Token In is NOT token0 or token1 of this pool!'
-            );
-          }
-
-          await window.recalculateMinOut();
+          window.logMessage(
+            `[POOL ${poolAddr}] token0=${token0}, token1=${token1}, reserves=(${reserves[0].toString()}, ${reserves[1].toString()})`
+          );
         } catch (err) {
-          window.logMessage(`[ERROR] Pool inspection failed: ${err.shortMessage || err.message}`);
+          window.logMessage(`[ERROR @ inspect] ${err.shortMessage || err.message}`);
         }
       });
 
-      document.getElementById('execBtn').addEventListener('click', async () => {
+      document.getElementById('execBtn')?.addEventListener('click', async () => {
+        window.logMessage('[CLICK] Swap button tapped');
+        if (window.isSwapping) {
+          window.logMessage('[WARN] Swap already in progress.');
+          return;
+        }
+
         const ctx = getWalletContext();
         if (!ctx) return;
 
-        const routerAddr = window.to20Byte(document.getElementById('routerAddr').value.trim());
-        const poolAddr = document.getElementById('poolAddr').value.trim();
-        const tokenInAddr = window.to20Byte(document.getElementById('tokenInAddr').value.trim());
-        const tokenOutAddr = window.to20Byte(document.getElementById('tokenOutAddr').value.trim());
-        const humanAmountIn = document.getElementById('amountIn').value.trim();
-        const slippageVal = document.getElementById('slippagePct').value;
-        const gasLimitRaw = document.getElementById('gasLimitInput')?.value?.trim();
-        const customGasLimit = gasLimitRaw && Number(gasLimitRaw) > 0 ? BigInt(Number(gasLimitRaw)) : null;
+        const execBtn = document.getElementById('execBtn');
+        const Contract = window.Contract;
+        const parseUnits = window.parseUnits;
 
-        if (!routerAddr || !tokenInAddr || !tokenOutAddr) {
-          window.logMessage('[WARN] Check Router, Token In, and Token Out addresses.');
+        const routerAddr = window.to20Byte(document.getElementById('routerAddr')?.value);
+        const tokenInAddr = window.to20Byte(document.getElementById('tokenInAddr')?.value);
+        const tokenOutAddr = window.to20Byte(document.getElementById('tokenOutAddr')?.value);
+        const poolAddr = window.to20Byte(document.getElementById('poolAddr')?.value);
+        const humanAmountIn = (document.getElementById('amountIn')?.value || '').trim();
+        const humanAmountOutMin = (document.getElementById('amountOutMinInput')?.value || '0').trim();
+
+        if (!routerAddr || !poolAddr || !tokenInAddr || !tokenOutAddr) {
+          window.logMessage('[WARN] Check Roton Router, V2 Pool, From Token, and To Token addresses.');
+          return;
+        }
+        if (tokenInAddr === tokenOutAddr) {
+          window.logMessage('[WARN] From Token and To Token must be different.');
+          return;
+        }
+        if (!humanAmountIn || Number(humanAmountIn) <= 0) {
+          window.logMessage('[WARN] Enter a positive amount to swap.');
           return;
         }
 
-        if (tokenInAddr.toLowerCase() === tokenOutAddr.toLowerCase()) {
-          window.logMessage('[WARN] FROM and TO token addresses are identical; pick a different TO token.');
-          return;
-        }
+        window.isSwapping = true;
+        if (execBtn) execBtn.disabled = true;
 
-        if (!poolAddr || poolAddr.length !== 42) {
-          window.logMessage(
-            '[WARN] swapDirect requires a 20-byte V2 pool address (42 chars).'
-          );
-          return;
-        }
-
+        let step = 'init';
         try {
-          const provider = new window.BrowserProvider(ctx.walletProvider);
-          const signer = await provider.getSigner();
-          const network = await provider.getNetwork();
-          if (Number(network.chainId) !== 137) {
-            window.logMessage(`[WARN] Current network is Chain ${network.chainId.toString()}; please switch to Polygon (137).`);
+          step = 'encode_params';
+          const decIn = window.getTokenDecimals(tokenInAddr);
+          const decOut = window.getTokenDecimals(tokenOutAddr);
+          const amountInWei = parseUnits(Number(humanAmountIn).toFixed(decIn), decIn);
+          if (amountInWei <= 0n) {
+            window.logMessage('[WARN] Amount in raw units is 0.');
             return;
           }
+          const amountOutMinWei =
+            Number(humanAmountOutMin) > 0
+              ? parseUnits(Number(humanAmountOutMin).toFixed(decOut), decOut)
+              : 0n;
 
-          window.logMessage(`[NET] Chain ID: ${network.chainId.toString()} | Router: ${routerAddr}`);
-
-          const quote = await computeSlippageQuote(
-            provider,
-            poolAddr,
-            tokenInAddr,
-            tokenOutAddr,
-            humanAmountIn,
-            slippageVal
-          );
-
-          document.getElementById('minAmountOut').value = quote.minAmountOutWei.toString();
           window.logMessage(
-            `[QUOTE] Est. Out: ${quote.expectedOutFormatted} | Min Out (${quote.slippagePct}%): ${quote.minAmountOutFormatted} (${quote.minAmountOutWei.toString()} wei)`
+            `[PARAMS] pool=${poolAddr} | tokenIn=${tokenInAddr} | tokenOut=${tokenOutAddr} | amountIn=${amountInWei.toString()} | amountOutMin=${amountOutMinWei.toString()}`
           );
 
-          const tokenIn = new Contract(tokenInAddr, window.ERC20_ABI, signer);
-          let decimals = 6;
-          try {
-            decimals = await tokenIn.decimals();
-          } catch (_) {
-            window.logMessage('[INFO] Could not read decimals(), defaulting to 6.');
-          }
+          step = 'signer_setup';
+          const provider = new window.BrowserProvider(ctx.walletProvider);
+          const signer = await provider.getSigner();
 
-          const amountInWei = quote.amountInWei;
-          const amountInDisplay = quote.amountInHuman || formatUnits(amountInWei, decimals);
-          const bal = await tokenIn.balanceOf(ctx.userAddress);
-          if (bal < amountInWei) {
-            window.logMessage(
-              `[WARN] Token In balance (${formatUnits(bal, decimals)}) is less than amountIn (${amountInDisplay}).`
-            );
-          }
+          step = 'allowance_check';
+          const readProvider = await window.getWorkingRpcProvider();
+          const tokenInRead = new Contract(tokenInAddr, window.ERC20_ABI, readProvider);
+          const currentAllowance = await tokenInRead.allowance(ctx.userAddress, routerAddr).catch(() => 0n);
 
-          const currentAllowance = await tokenIn.allowance(ctx.userAddress, routerAddr);
           if (currentAllowance < amountInWei) {
-            window.logMessage(`[APPROVE] Approving ${amountInDisplay} (${amountInWei.toString()} wei) for Router ${routerAddr}...`);
-            const approveTx = await tokenIn.approve(routerAddr, amountInWei, { gasLimit: 120000n });
-            window.logMessage(`[APPROVE] Tx sent: ${approveTx.hash}`);
+            step = 'approve_sign_send';
+            const tokenInWrite = new Contract(tokenInAddr, window.ERC20_ABI, signer);
+            window.logMessage(`[APPROVE] Requesting wallet signature for ${amountInWei.toString()} units...`);
+            const approveTx = await tokenInWrite.approve(routerAddr, amountInWei);
+            window.logMessage(`[APPROVE] Broadcast: ${approveTx.hash}`);
             await approveTx.wait();
             window.logMessage('[APPROVE] Confirmed.');
           } else {
-            window.logMessage('[APPROVE] Sufficient allowance already exists.');
+            window.logMessage(`[APPROVE] Allowance already set (${currentAllowance.toString()}).`);
           }
 
+          step = 'swapDirect_sign_send';
           const router = new Contract(routerAddr, window.ROTON_ROUTER_ABI, signer);
-          const txOverrides = {};
-          if (customGasLimit) {
-            txOverrides.gasLimit = customGasLimit;
-          } else {
-            try {
-              const estGas = await router.swapDirect.estimateGas(
-                poolAddr,
-                tokenInAddr,
-                tokenOutAddr,
-                amountInWei,
-                quote.minAmountOutWei
-              );
-              txOverrides.gasLimit = (estGas * 120n) / 100n;
-            } catch (_) {
-              txOverrides.gasLimit = 220000n;
-            }
-          }
-
-          window.logMessage(`[SWAP] Calling swapDirect on pool ${poolAddr} (gasLimit=${txOverrides.gasLimit.toString()})...`);
+          window.logMessage('[SWAP] Requesting wallet signature for swapDirect...');
           const swapTx = await router.swapDirect(
             poolAddr,
             tokenInAddr,
             tokenOutAddr,
             amountInWei,
-            quote.minAmountOutWei,
-            txOverrides
+            amountOutMinWei
           );
-          window.logMessage(`[SWAP] Tx broadcast: ${swapTx.hash}`);
+          window.logMessage(`[SWAP] Broadcast: ${swapTx.hash}`);
           const receipt = await swapTx.wait();
-          window.logMessage(`[SUCCESS] Swap confirmed in block ${receipt.blockNumber}!`);
-          if (typeof window.refreshWalletBalances === 'function') window.refreshWalletBalances();
+          window.logMessage(`[SUCCESS] Confirmed in block ${receipt.blockNumber}!`);
+
+          await window.refreshWalletBalances(true);
         } catch (err) {
-          window.logMessage(`[ERROR] ${err.shortMessage || err.message}`);
+          window.logMessage(`[ERROR @ ${step}] ${err.shortMessage || err.message}`);
+        } finally {
+          window.isSwapping = false;
+          if (execBtn) execBtn.disabled = false;
         }
       });
     </script>
