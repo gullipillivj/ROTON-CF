@@ -71,7 +71,7 @@
     },
     {
       "pair": "RRTR/RRTRN",
-      "poolAddress": "0x4444b60b02493Bc615238ae58d366FD33a271B64",
+      "poolAddress": "0x4fE2fC669b13408e93905DA98CA54D77aD8A6CF6",
       "type": "v2",
       "dex": "quickswap_v2",
       "status": "pending_creation",
@@ -82,7 +82,7 @@
     },
     {
       "pair": "RRTR/USDC",
-      "poolAddress": "0x98f4980e9bA408867FE8C46831ec7D9211b6D07A",
+      "poolAddress": "0xC5639Cfca615a647F0ebb6ad635510A490108B94",
       "type": "v2",
       "dex": "quickswap_v2",
       "status": "pending_creation",
