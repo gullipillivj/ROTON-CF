@@ -3,29 +3,28 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Roton Router - Polygon Non-V2 Swap</title>
+    <title>Roton Router - Polygon V2 Direct Swap</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script type="module">
       import { createAppKit } from 'https://esm.sh/@reown/appkit';
       import { EthersAdapter } from 'https://esm.sh/@reown/appkit-adapter-ethers';
       import { polygon } from 'https://esm.sh/@reown/appkit/networks';
-      import { BrowserProvider, Contract, Interface, parseUnits, formatUnits } from 'https://esm.sh/ethers@6.13.0';
+      import { BrowserProvider, Contract, parseUnits, formatUnits } from 'https://esm.sh/ethers@6.13.0';
 
       const projectId = 'db6af3372f722385b2e4c5df24341c63';
       const CHAIN_ID = 137;
       const POLYGON_HEX_CHAIN_ID = '0x89';
       const POLYGON_ROUTER_ADDRESS = '0xa0365E4360e4Fc0Cf08597fAf5d72A384DdEf26e';
-      const DEFAULT_TARGET_ROUTER = '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45'; // Uniswap V3 SwapRouter02 on Polygon
       const POOLS_POLYGON_URL = 'https://gullipillivj.github.io/ROTON-CF/pools_polygon.json';
 
       const POLYGON_TOKENS = [
         { symbol: 'USDC',  label: 'USDC',  address: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359', decimals: 6,  priceUsd: 1.0 },
-        { symbol: 'XSGD',  label: 'XSGD',  address: '0x769434dcA8b37780D87A42cB9839d34c5f0212b7', decimals: 6,  priceUsd: 0.77 },
-        { symbol: 'AUSD',  label: 'AUSD',  address: '0x00000000eFE302BE3ACB3b0802b61147e96572ba', decimals: 6,  priceUsd: 1.0 },
-        { symbol: 'TGBP',  label: 'TGBP',  address: '0x385986a0182D605568239162757e26F357c14A38', decimals: 18, priceUsd: 1.27 },
+        { symbol: 'WPOL',  label: 'WPOL',  address: '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270', decimals: 18, priceUsd: 0.0763 },
         { symbol: 'JPYC',  label: 'JPYC',  address: '0xE6A991fF16808B8c2E5C3b1235E2F11c9C4d4092', decimals: 18, priceUsd: 0.0066 },
         { symbol: 'EURA',  label: 'EURe',  address: '0x9485aca7bbac467ad86ee365592dd75ccd3d44cc', decimals: 18, priceUsd: 1.08 },
-        { symbol: 'WPOL',  label: 'WPOL',  address: '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270', decimals: 18, priceUsd: 0.0763 },
+        { symbol: 'XSGD',  label: 'XSGD',  address: '0x769434dcA8b37780D87A42cB9839d34c5f0212b7', decimals: 6,  priceUsd: 0.77 },
+        { symbol: 'TGBP',  label: 'TGBP',  address: '0x385986a0182D605568239162757e26F357c14A38', decimals: 18, priceUsd: 1.27 },
+        { symbol: 'AUSD',  label: 'AUSD',  address: '0x00000000eFE302BE3ACB3b0802b61147e96572ba', decimals: 6,  priceUsd: 1.0 },
         { symbol: 'WETH',  label: 'WETH',  address: '0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619', decimals: 18, priceUsd: 1679.43 },
         { symbol: 'AUDD',  label: 'AUDD',  address: '0x2d00449A5181C392e954f6224eE812a87A3C0709', decimals: 6,  priceUsd: 0.65 },
         { symbol: 'RRTR',  label: 'RRTR',  address: '0x41f00afb06cce7A7F5916f4BCe88AFe3F32A22C2', decimals: 18, priceUsd: 1.00 },
@@ -33,11 +32,16 @@
       ];
 
       const FALLBACK_POLYGON_POOLS = [
-        { pair: 'XSGD/USDC', poolAddress: '0x1f6082db7c8f4b199e17090cd5c8831a1dad1997', type: 'non_v2', dex: 'uniswap_v3', decimals: { XSGD: 6, USDC: 6 } },
-        { pair: 'AUSD/RRTR', poolAddress: '0x91b072951efFdd971F7569677c3dE54F55a1f52e', type: 'non_v2', dex: 'router', decimals: { AUSD: 6, RRTR: 18 } },
-        { pair: 'RRTR/USDC', poolAddress: '0x98f4980e9bA408867FE8C46831ec7D9211b6D07A', type: 'non_v2', dex: 'router', decimals: { RRTR: 18, USDC: 6 } },
-        { pair: 'JPYC/USDC', poolAddress: '0xF31AEAd34D7f7652BADc72dFeC7D6f4cB6019c98', type: 'non_v2', dex: 'router', decimals: { JPYC: 18, USDC: 6 } },
-        { pair: 'EURe/USDC', poolAddress: '0x2BF35dF24f2b5A5B103A86416506d4ACA3B0519b', type: 'non_v2', dex: 'router', decimals: { EURe: 18, EURA: 18, USDC: 6 } }
+        { pair: 'WPOL/USDC', poolAddress: '0x6d9e8dbb2779853db00418d4dcf96f3987cfc9d2', type: 'v2', dex: 'quickswap_v2', status: 'active', decimals: { WPOL: 18, USDC: 6 } },
+        { pair: 'JPYC/USDC', poolAddress: '0xF31AEAd34D7f7652BADc72dFeC7D6f4cB6019c98', type: 'v2', dex: 'quickswap_v2', status: 'active', decimals: { JPYC: 18, USDC: 6 } },
+        { pair: 'EURe/USDC', poolAddress: '0x259803fca7b5e6676B514dF306e3eEeE8CbF17CA', type: 'v2', dex: 'quickswap_v2', status: 'active', decimals: { EURE: 18, EURe: 18, USDC: 6 } },
+        { pair: 'XSGD/USDC', poolAddress: '0xD348735289D866d23019Bf9B85b760210A0431c5', type: 'v2', dex: 'quickswap_v2', status: 'active', decimals: { XSGD: 6, USDC: 6 } },
+        { pair: 'TGBP/USDC', poolAddress: '0x60bA63a602A4b597833ec0664376454344ff6D41', type: 'v2', dex: 'quickswap_v2', status: 'active', decimals: { TGBP: 18, USDC: 6 } },
+        { pair: 'AUSD/USDC', poolAddress: '0x3BFC53D1AF11c0D406cE65C15b8Ee874B5660110', type: 'v2', dex: 'quickswap_v2', status: 'active', decimals: { AUSD: 6, USDC: 6 } },
+        { pair: 'RRTR/RRTRN', poolAddress: '0x4444b60b02493Bc615238ae58d366FD33a271B64', type: 'v2', dex: 'quickswap_v2', status: 'pending_creation', decimals: { RRTR: 18, RRTRN: 18 } },
+        { pair: 'RRTR/USDC', poolAddress: '0x98f4980e9bA408867FE8C46831ec7D9211b6D07A', type: 'v2', dex: 'quickswap_v2', status: 'pending_creation', decimals: { RRTR: 18, USDC: 6 } },
+        { pair: 'RRTR/WPOL', poolAddress: '0x421705c0b8b0D7383f432a4a547710E42e9e6564', type: 'v2', dex: 'quickswap_v2', status: 'pending_creation', decimals: { RRTR: 18, WPOL: 18 } },
+        { pair: 'AUSD/RRTR', poolAddress: '0x91b072951efFdd971F7569677c3dE54F55a1f52e', type: 'v2', dex: 'quickswap_v2', status: 'pending_creation', decimals: { AUSD: 6, RRTR: 18 } }
       ];
 
       const ERC20_ABI = [
@@ -49,12 +53,16 @@
       ];
 
       const ROTON_ROUTER_ABI = [
-        'function allowedRouters(address router) view returns (bool)',
-        'function swapViaRouter(address targetRouter, address tokenIn, address tokenOut, uint256 amountIn, uint256 amountOutMin, bytes calldata routerCalldata) external returns (uint256 amountOut)'
+        'function COMMISSION_BPS() view returns (uint256)',
+        'function BPS_DENOMINATOR() view returns (uint256)',
+        'function feeRecipient() view returns (address)',
+        'function swapDirect(address poolAddress, address tokenIn, address tokenOut, uint256 amountIn, uint256 amountOutMin) external returns (uint256 amountOut)'
       ];
 
-      const SWAP_ROUTER_02_ABI = [
-        'function exactInputSingle((address tokenIn, address tokenOut, uint24 fee, address recipient, uint256 amountIn, uint256 amountOutMinimum, uint160 sqrtPriceLimitX96) params) payable returns (uint256 amountOut)'
+      const V2_POOL_ABI = [
+        'function getReserves() view returns (uint112 reserve0, uint112 reserve1, uint32 blockTimestampLast)',
+        'function token0() view returns (address)',
+        'function token1() view returns (address)'
       ];
 
       let polygonPools = FALLBACK_POLYGON_POOLS;
@@ -66,8 +74,8 @@
         defaultNetwork: polygon,
         projectId,
         metadata: {
-          name: 'Roton Router - Polygon Non-V2 Swap',
-          description: 'Polygon Mainnet (137) Non-V2 Router Swap Interface',
+          name: 'Roton Router - Polygon V2 Direct Swap',
+          description: 'Polygon Mainnet (137) QuickSwap V2 swapDirect Interface',
           url: window.location.origin,
           icons: []
         },
@@ -77,12 +85,11 @@
       window.appKitModal = modal;
       window.BrowserProvider = BrowserProvider;
       window.Contract = Contract;
-      window.Interface = Interface;
       window.parseUnits = parseUnits;
       window.formatUnits = formatUnits;
       window.ERC20_ABI = ERC20_ABI;
       window.ROTON_ROUTER_ABI = ROTON_ROUTER_ABI;
-      window.SWAP_ROUTER_02_ABI = SWAP_ROUTER_02_ABI;
+      window.V2_POOL_ABI = V2_POOL_ABI;
       window.latestTokenInBalance = 0;
 
       window.clampDecimals = function (valStr, decimals) {
@@ -140,9 +147,9 @@
         return POLYGON_TOKENS.find((t) => t.address.toLowerCase() === norm) || null;
       }
 
-      window.getDecimalsFromPoolJson = function (poolAddr, symIn, symOut, targetSym) {
+      window.getPoolEntry = function (poolAddr, symIn, symOut) {
         const normPool = (poolAddr || '').toLowerCase();
-        const entry = (polygonPools || []).find((p) => {
+        return (polygonPools || []).find((p) => {
           if (normPool && (p.poolAddress || '').toLowerCase() === normPool) return true;
           const parts = String(p.pair || '').split('/').map((s) => s.replace(/\(.*\)/g, '').trim().toUpperCase());
           if (parts.length !== 2 || !symIn || !symOut) return false;
@@ -151,8 +158,11 @@
           const inS = symIn.toUpperCase() === 'EURE' ? 'EURA' : symIn.toUpperCase();
           const outS = symOut.toUpperCase() === 'EURE' ? 'EURA' : symOut.toUpperCase();
           return (a === inS && b === outS) || (a === outS && b === inS);
-        });
+        }) || null;
+      };
 
+      window.getDecimalsFromPoolJson = function (poolAddr, symIn, symOut, targetSym) {
+        const entry = window.getPoolEntry(poolAddr, symIn, symOut);
         if (!entry || !entry.decimals) return null;
 
         const lookup = (k) => {
@@ -227,6 +237,37 @@
         updateBalanceHint();
       };
 
+      function refreshPoolStatusLabel() {
+        const statusEl = document.getElementById('poolJsonStatus');
+        const poolAddr = (document.getElementById('poolAddr')?.value || '').trim().toLowerCase();
+        const tokenInAddr = document.getElementById('tokenInAddr')?.value?.trim();
+        const tokenOutAddr = document.getElementById('tokenOutAddr')?.value?.trim();
+        const metaIn = getTokenMetaByAddress(tokenInAddr);
+        const metaOut = getTokenMetaByAddress(tokenOutAddr);
+        const symIn = metaIn ? metaIn.symbol.toUpperCase() : '';
+        const symOut = metaOut ? metaOut.symbol.toUpperCase() : '';
+
+        if (!statusEl) return;
+
+        const entry =
+          polygonPools.find((p) => (p.poolAddress || '').toLowerCase() === poolAddr) ||
+          polygonPools.find((p) => pairsMatch(p.pair, symIn, symOut));
+
+        if (!entry) {
+          statusEl.textContent = `No JSON V2 pool entry for ${symIn || 'FROM'}/${symOut || 'TO'} — enter a V2 pool address manually.`;
+          statusEl.className = 'text-xs font-mono text-amber-400';
+          return;
+        }
+
+        if (entry.status === 'pending_creation') {
+          statusEl.textContent = `${entry.pair} [PENDING V2 POOL CREATION] -> ${entry.poolAddress}`;
+          statusEl.className = 'text-xs font-mono text-amber-400';
+        } else {
+          statusEl.textContent = `${entry.pair} (${entry.dex || 'v2'}) -> ${entry.poolAddress}`;
+          statusEl.className = 'text-xs font-mono text-emerald-400';
+        }
+      }
+
       function populatePoolDropdown() {
         const poolSelect = document.getElementById('poolPresetSelect');
         const poolInput = document.getElementById('poolAddr');
@@ -235,7 +276,7 @@
         poolSelect.innerHTML = '';
         const customOpt = document.createElement('option');
         customOpt.value = '';
-        customOpt.textContent = 'Custom / Manual Pool Reference';
+        customOpt.textContent = 'Custom / Manual V2 Pool Address';
         poolSelect.appendChild(customOpt);
 
         polygonPools.forEach((entry) => {
@@ -243,13 +284,16 @@
           const opt = document.createElement('option');
           opt.value = entry.poolAddress;
           const shortId = `${entry.poolAddress.slice(0, 8)}...${entry.poolAddress.slice(-6)}`;
-          opt.textContent = `${entry.pair} [${entry.dex || 'non_v2'}] (${shortId})`;
+          const pendingTag = entry.status === 'pending_creation' ? ' [PENDING]' : '';
+          opt.textContent = `${entry.pair} [${entry.dex || 'v2'}${pendingTag}] (${shortId})`;
           poolSelect.appendChild(opt);
         });
 
         matchPoolFromSelectedTokens(true);
         if (poolInput && !poolInput.value && polygonPools[0]?.poolAddress) {
           poolInput.value = polygonPools[0].poolAddress;
+          poolSelect.value = polygonPools[0].poolAddress;
+          refreshPoolStatusLabel();
         }
       }
 
@@ -277,7 +321,6 @@
         const tokenOutAddr = document.getElementById('tokenOutAddr').value.trim();
         const poolSelect = document.getElementById('poolPresetSelect');
         const poolInput = document.getElementById('poolAddr');
-        const statusEl = document.getElementById('poolJsonStatus');
 
         const metaIn = getTokenMetaByAddress(tokenInAddr);
         const metaOut = getTokenMetaByAddress(tokenOutAddr);
@@ -288,14 +331,8 @@
         if (matched && matched.poolAddress) {
           if (overwriteInput && poolInput) poolInput.value = matched.poolAddress;
           if (poolSelect) poolSelect.value = matched.poolAddress;
-          if (statusEl) {
-            statusEl.textContent = `${matched.pair} (${matched.dex || 'non_v2'}) -> ${matched.poolAddress}`;
-            statusEl.className = 'text-xs font-mono text-emerald-400';
-          }
-        } else if (statusEl) {
-          statusEl.textContent = `No JSON pool entry for ${symIn || 'FROM'}/${symOut || 'TO'} — swapViaRouter can still route via Target Router + Calldata.`;
-          statusEl.className = 'text-xs font-mono text-slate-400';
         }
+        refreshPoolStatusLabel();
       }
 
       async function fetchPolygonPoolsJson(logResult = false) {
@@ -321,7 +358,7 @@
           polygonPools = FALLBACK_POLYGON_POOLS;
           populatePoolDropdown();
           if (statusEl) {
-            statusEl.textContent = `Using fallback pools (${err.message})`;
+            statusEl.textContent = `Using fallback V2 pools (${err.message})`;
             statusEl.className = 'text-xs font-mono text-amber-400';
           }
           if (logResult) window.logMessage(`[POOLS] Fallback active (${err.message}).`);
@@ -353,7 +390,7 @@
         });
 
         tokenInSelect.selectedIndex = 0; // USDC
-        tokenOutSelect.selectedIndex = 1; // XSGD
+        tokenOutSelect.selectedIndex = 1; // WPOL
         if (tokenInAddr) tokenInAddr.value = POLYGON_TOKENS[0].address;
         if (tokenOutAddr) tokenOutAddr.value = POLYGON_TOKENS[1].address;
       }
@@ -467,60 +504,8 @@
         }
       };
 
-      window.buildV3SwapCalldata = async function () {
-        const walletProvider = window.appKitModal?.getWalletProvider();
-        const rawAddr = window.userAddress || window.appKitModal?.getAddress();
-        const userAddress = window.to20Byte(rawAddr);
-        if (!walletProvider || !userAddress) {
-          window.logMessage('[WARN] Connect wallet first so recipient address is known.');
-          return;
-        }
-
-        const tokenInAddr = window.to20Byte(document.getElementById('tokenInAddr')?.value);
-        const tokenOutAddr = window.to20Byte(document.getElementById('tokenOutAddr')?.value);
-        const poolAddr = window.to20Byte(document.getElementById('poolAddr')?.value);
-        const humanAmountIn = (document.getElementById('amountIn')?.value || '').trim();
-        const feeTier = Number(document.getElementById('v3FeeTier')?.value || 500);
-        const calldataInput = document.getElementById('routerCalldataInput');
-
-        if (!tokenInAddr || !tokenOutAddr || !humanAmountIn || Number(humanAmountIn) <= 0) {
-          window.logMessage('[WARN] Enter valid From Token, To Token, and positive Amount to Swap first.');
-          return;
-        }
-
-        try {
-          const provider = new BrowserProvider(walletProvider);
-          const tokenIn = new Contract(tokenInAddr, ERC20_ABI, provider);
-          const metaIn = getTokenMetaByAddress(tokenInAddr);
-          const metaOut = getTokenMetaByAddress(tokenOutAddr);
-          const jsonDecIn = window.getDecimalsFromPoolJson(poolAddr, metaIn?.symbol, metaOut?.symbol, metaIn?.symbol);
-          const decimals = jsonDecIn ?? Number(await tokenIn.decimals().catch(() => 18));
-
-          const cleanAmountIn = window.clampDecimals(humanAmountIn, decimals);
-          const amountInWei = parseUnits(cleanAmountIn, decimals);
-          const amountToSwapWei = amountInWei - (amountInWei * 5n) / 10000n;
-
-          const iface = new Interface(SWAP_ROUTER_02_ABI);
-          const encoded = iface.encodeFunctionData('exactInputSingle', [{
-            tokenIn: tokenInAddr,
-            tokenOut: tokenOutAddr,
-            fee: feeTier,
-            recipient: userAddress,
-            amountIn: amountToSwapWei,
-            amountOutMinimum: 1n,
-            sqrtPriceLimitX96: 0n
-          }]);
-
-          if (calldataInput) calldataInput.value = encoded;
-          window.logMessage(`[CALLDATA] Built SwapRouter02 exactInputSingle calldata (fee=${feeTier}, netAmountIn=${amountToSwapWei.toString()}).`);
-        } catch (err) {
-          window.logMessage(`[ERROR] Calldata build failed: ${err.shortMessage || err.message}`);
-        }
-      };
-
       window.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('routerAddr').value = POLYGON_ROUTER_ADDRESS;
-        document.getElementById('targetRouterAddr').value = DEFAULT_TARGET_ROUTER;
         populateTokenSelectors();
         populatePoolDropdown();
         updateBalanceHint();
@@ -538,7 +523,6 @@
         const applyUsdBtn = document.getElementById('applyUsdBtn');
         const amountIn = document.getElementById('amountIn');
         const reloadPoolsBtn = document.getElementById('reloadPoolsBtn');
-        const buildCalldataBtn = document.getElementById('buildCalldataBtn');
 
         if (connectBtn) {
           connectBtn.hidden = false;
@@ -549,9 +533,6 @@
         }
         if (switchPolygonBtn) {
           switchPolygonBtn.addEventListener('click', async () => window.forceSwitchToPolygon());
-        }
-        if (buildCalldataBtn) {
-          buildCalldataBtn.addEventListener('click', async () => window.buildV3SwapCalldata());
         }
 
         tokenInSelect.addEventListener('change', (e) => {
@@ -580,8 +561,13 @@
         if (amountIn) amountIn.addEventListener('input', () => updateBalanceHint());
 
         poolPresetSelect.addEventListener('change', (e) => {
-          if (e.target.value) poolAddr.value = e.target.value;
+          if (e.target.value) {
+            poolAddr.value = e.target.value;
+            refreshPoolStatusLabel();
+          }
         });
+
+        poolAddr.addEventListener('input', () => refreshPoolStatusLabel());
 
         reloadPoolsBtn.addEventListener('click', () => fetchPolygonPoolsJson(true));
       });
@@ -652,8 +638,8 @@
     <div class="max-w-3xl mx-auto space-y-6">
       <header class="flex flex-wrap items-center justify-between gap-4 bg-slate-900 border border-slate-800 rounded-2xl p-5">
         <div>
-          <h1 class="text-xl font-bold text-white">Roton Router — Polygon Non-V2 Swap</h1>
-          <p class="text-sm text-slate-400">Polygon Mainnet (Chain ID 137) · swapViaRouter Only</p>
+          <h1 class="text-xl font-bold text-white">Roton Router — Polygon V2 Direct Swap</h1>
+          <p class="text-sm text-slate-400">Polygon Mainnet (Chain ID 137) · swapDirect (V2 Pools)</p>
           <p id="wallet-address" hidden class="text-xs font-mono text-emerald-400 mt-1"></p>
           <p id="status-msg" class="text-xs font-mono text-slate-400 mt-1"></p>
         </div>
@@ -690,7 +676,7 @@
 
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-lg font-semibold text-white">Swap (swapViaRouter)</h2>
+          <h2 class="text-lg font-semibold text-white">Direct V2 Pool Swap (`swapDirect`)</h2>
           <div class="flex flex-wrap items-center gap-2">
             <button
               id="reloadPoolsBtn"
@@ -704,7 +690,7 @@
               type="button"
               class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 cursor-pointer transition"
             >
-              Check Allowlist
+              Inspect V2 Pool
             </button>
           </div>
         </div>
@@ -746,7 +732,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
             <label for="usdAmount" class="block text-xs text-slate-400 mb-1">Amount in USD ($)</label>
             <div class="flex gap-2">
@@ -804,18 +790,31 @@
             />
             <p id="amountInHint" class="text-[11px] font-mono text-slate-400 mt-1">Available: $0.00</p>
           </div>
+
+          <div>
+            <label for="slippageBps" class="block text-xs text-slate-400 mb-1">Slippage Tolerance (bps)</label>
+            <select
+              id="slippageBps"
+              class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-mono text-slate-100"
+            >
+              <option value="25">25 bps (0.25%)</option>
+              <option value="50" selected>50 bps (0.50%)</option>
+              <option value="100">100 bps (1.00%)</option>
+              <option value="250">250 bps (2.50%)</option>
+            </select>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Pool Preset (Decimals &amp; Pair Reference)</label>
+            <label class="block text-xs text-slate-400 mb-1">V2 Pool Preset</label>
             <select
               id="poolPresetSelect"
               class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-mono text-slate-100"
             ></select>
           </div>
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Pool Address / ID</label>
+            <label class="block text-xs text-slate-400 mb-1">V2 Pool Address (`poolAddress`)</label>
             <input
               type="text"
               id="poolAddr"
@@ -827,61 +826,14 @@
         </div>
         <p id="poolJsonStatus" class="text-xs font-mono text-slate-400">Loading pools...</p>
 
-        <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3.5 space-y-3">
-          <div class="text-xs font-semibold text-slate-300">Non-V2 Router Execution (`swapViaRouter`)</div>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Roton Router</label>
-              <input
-                type="text"
-                id="routerAddr"
-                value="0x7f1Aa65d88b3D62Ed5d782F7217c6FD6B036e781"
-                class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-slate-200"
-              />
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Allowlisted Target Router</label>
-              <input
-                type="text"
-                id="targetRouterAddr"
-                value="0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45"
-                placeholder="0x..."
-                class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-slate-200"
-              />
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">V3 Fee Tier (for Auto-Build)</label>
-              <select
-                id="v3FeeTier"
-                class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-slate-200"
-              >
-                <option value="100">100 (0.01% Stable/FX)</option>
-                <option value="500" selected>500 (0.05%)</option>
-                <option value="3000">3000 (0.30%)</option>
-                <option value="10000">10000 (1.00%)</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <div class="flex items-center justify-between mb-1">
-              <label class="block text-xs text-slate-400">Router Calldata (`routerCalldata`)</label>
-              <button
-                id="buildCalldataBtn"
-                type="button"
-                class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 cursor-pointer transition"
-              >
-                Auto-Build V3 Calldata
-              </button>
-            </div>
-            <input
-              type="text"
-              id="routerCalldataInput"
-              value=""
-              placeholder="Click Auto-Build V3 Calldata or paste 0x... router calldata"
-              class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-slate-200"
-            />
-          </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Roton Router Address</label>
+          <input
+            type="text"
+            id="routerAddr"
+            value="0xa0365E4360e4Fc0Cf08597fAf5d72A384DdEf26e"
+            class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs font-mono text-slate-200"
+          />
         </div>
 
         <button
@@ -889,7 +841,7 @@
           type="button"
           class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-3.5 rounded-xl transition cursor-pointer text-sm"
         >
-          Swap via Router
+          Swap Direct via V2 Pool
         </button>
       </div>
 
@@ -899,7 +851,7 @@
           id="consoleLog"
           class="bg-slate-950 border border-slate-800 rounded-xl p-4 font-mono text-xs text-emerald-400 min-h-[150px] max-h-[280px] overflow-y-auto space-y-1"
         >
-          <div>[SYSTEM] Polygon (137) non-V2 testbench ready. Connect wallet to begin...</div>
+          <div>[SYSTEM] Polygon (137) V2 swapDirect bench ready. Connect wallet to begin...</div>
         </div>
       </div>
     </div>
@@ -920,12 +872,21 @@
         return { walletProvider, userAddress };
       }
 
+      function computeV2AmountOut(amountInWei, reserveIn, reserveOut) {
+        if (amountInWei <= 0n || reserveIn <= 0n || reserveOut <= 0n) return 0n;
+        const amountInWithFee = amountInWei * 997n;
+        return (amountInWithFee * reserveOut) / (reserveIn * 1000n + amountInWithFee);
+      }
+
       document.getElementById('inspectPoolBtn').addEventListener('click', async () => {
         const ctx = getWalletContext();
         if (!ctx) return;
 
-        const routerAddr = window.to20Byte(document.getElementById('routerAddr')?.value);
-        const targetRouterAddr = window.to20Byte(document.getElementById('targetRouterAddr')?.value);
+        const poolAddr = window.to20Byte(document.getElementById('poolAddr')?.value);
+        if (!poolAddr) {
+          window.logMessage('[WARN] Enter or select a V2 pool address first.');
+          return;
+        }
 
         try {
           const provider = new window.BrowserProvider(ctx.walletProvider);
@@ -935,14 +896,15 @@
             return;
           }
 
-          if (!routerAddr || !targetRouterAddr) {
-            window.logMessage('[WARN] Enter Roton Router and Target Router addresses first.');
-            return;
-          }
-
-          const router = new Contract(routerAddr, window.ROTON_ROUTER_ABI, provider);
-          const allowed = await router.allowedRouters(targetRouterAddr).catch(() => false);
-          window.logMessage(`[ALLOWLIST] allowedRouters(${targetRouterAddr}) = ${allowed}`);
+          const pool = new Contract(poolAddr, window.V2_POOL_ABI, provider);
+          const [token0, token1, reserves] = await Promise.all([
+            pool.token0(),
+            pool.token1(),
+            pool.getReserves()
+          ]);
+          window.logMessage(
+            `[POOL ${poolAddr}] token0=${token0}, token1=${token1}, reserves=(${reserves[0].toString()}, ${reserves[1].toString()})`
+          );
         } catch (err) {
           window.logMessage(`[ERROR] ${err.shortMessage || err.message}`);
         }
@@ -956,20 +918,15 @@
         const tokenInAddr = window.to20Byte(document.getElementById('tokenInAddr')?.value);
         const tokenOutAddr = window.to20Byte(document.getElementById('tokenOutAddr')?.value);
         const poolAddr = window.to20Byte(document.getElementById('poolAddr')?.value);
-        const targetRouterAddr = window.to20Byte(document.getElementById('targetRouterAddr')?.value);
-        let routerCalldata = (document.getElementById('routerCalldataInput')?.value || '').trim();
         const humanAmountIn = (document.getElementById('amountIn')?.value || '').trim();
+        const slippageBps = BigInt(document.getElementById('slippageBps')?.value || '50');
 
-        if (!routerAddr || !tokenInAddr || !tokenOutAddr) {
-          window.logMessage('[WARN] Check Roton Router, From Token, and To Token addresses.');
+        if (!routerAddr || !poolAddr || !tokenInAddr || !tokenOutAddr) {
+          window.logMessage('[WARN] Check Roton Router, V2 Pool, From Token, and To Token addresses.');
           return;
         }
         if (tokenInAddr === tokenOutAddr) {
           window.logMessage('[WARN] From Token and To Token must be different.');
-          return;
-        }
-        if (!targetRouterAddr || targetRouterAddr === routerAddr) {
-          window.logMessage('[WARN] Enter a valid external DEX Target Router (not RotonRouter itself).');
           return;
         }
         if (!humanAmountIn || Number(humanAmountIn) <= 0) {
@@ -991,58 +948,77 @@
 
           const signer = await provider.getSigner();
           const router = new Contract(routerAddr, window.ROTON_ROUTER_ABI, signer);
-
-          const isAllowed = await router.allowedRouters(targetRouterAddr).catch(() => false);
-          if (!isAllowed) {
-            window.logMessage(`[WARN] Target Router ${targetRouterAddr} is not allowlisted on RotonRouter (call setAllowedRouter first).`);
-            return;
-          }
-
-          if (!routerCalldata || !routerCalldata.startsWith('0x') || routerCalldata.length < 10) {
-            await window.buildV3SwapCalldata();
-            routerCalldata = (document.getElementById('routerCalldataInput')?.value || '').trim();
-          }
-          if (!routerCalldata || !routerCalldata.startsWith('0x') || routerCalldata.length < 10) {
-            window.logMessage('[WARN] Enter or auto-build valid hex Router Calldata (0x...).');
-            return;
-          }
+          const pool = new Contract(poolAddr, window.V2_POOL_ABI, provider);
 
           const tokenIn = new Contract(tokenInAddr, window.ERC20_ABI, signer);
-          const tokenInMeta = (await tokenIn.symbol().catch(() => '')).toUpperCase();
           const tokenOutContract = new Contract(tokenOutAddr, window.ERC20_ABI, provider);
-          const tokenOutMeta = (await tokenOutContract.symbol().catch(() => '')).toUpperCase();
+
+          const [tokenInMeta, tokenOutMeta, token0, reserves] = await Promise.all([
+            tokenIn.symbol().catch(() => ''),
+            tokenOutContract.symbol().catch(() => ''),
+            pool.token0(),
+            pool.getReserves()
+          ]);
+
+          const poolEntry = window.getPoolEntry(poolAddr, tokenInMeta, tokenOutMeta);
+          if (poolEntry?.status === 'pending_creation') {
+            window.logMessage(
+              `[WARN] Pool ${poolEntry.pair} (${poolAddr}) is marked pending_creation — confirm on-chain V2 reserves before executing.`
+            );
+          }
 
           const jsonDecIn = window.getDecimalsFromPoolJson(poolAddr, tokenInMeta, tokenOutMeta, tokenInMeta);
-          const decimals = jsonDecIn ?? Number(await tokenIn.decimals().catch(() => 18));
-          const cleanAmountIn = window.clampDecimals(humanAmountIn, decimals);
-          const amountInWei = parseUnits(cleanAmountIn, decimals);
+          const jsonDecOut = window.getDecimalsFromPoolJson(poolAddr, tokenInMeta, tokenOutMeta, tokenOutMeta);
+          const decIn = jsonDecIn ?? Number(await tokenIn.decimals().catch(() => 18));
+          const decOut = jsonDecOut ?? Number(await tokenOutContract.decimals().catch(() => 18));
+
+          const cleanAmountIn = window.clampDecimals(humanAmountIn, decIn);
+          const amountInWei = parseUnits(cleanAmountIn, decIn);
 
           const walletBalWei = await tokenIn.balanceOf(ctx.userAddress);
           if (walletBalWei < amountInWei) {
             window.logMessage(
-              `[WARN] Balance (${formatUnits(walletBalWei, decimals)}) is lower than ${cleanAmountIn}.`
+              `[WARN] Balance (${formatUnits(walletBalWei, decIn)}) is lower than ${cleanAmountIn}.`
             );
             return;
           }
 
+          const isToken0In = token0.toLowerCase() === tokenInAddr.toLowerCase();
+          const reserveIn = isToken0In ? BigInt(reserves[0]) : BigInt(reserves[1]);
+          const reserveOut = isToken0In ? BigInt(reserves[1]) : BigInt(reserves[0]);
+
+          const commissionBps = await router.COMMISSION_BPS().catch(() => 5n);
+          const bpsDenom = await router.BPS_DENOMINATOR().catch(() => 10000n);
+          const amountToSwap = amountInWei - (amountInWei * commissionBps) / bpsDenom;
+
+          const expectedOutWei = computeV2AmountOut(amountToSwap, reserveIn, reserveOut);
+          if (expectedOutWei <= 0n) {
+            window.logMessage('[WARN] Computed output is 0 — check pool reserves and input amount.');
+            return;
+          }
+          const amountOutMinWei = (expectedOutWei * (bpsDenom - slippageBps)) / bpsDenom;
+
+          window.logMessage(
+            `[QUOTE] Est. out: ${formatUnits(expectedOutWei, decOut)} ${tokenOutMeta || ''} | minOut: ${formatUnits(amountOutMinWei, decOut)}`
+          );
+
           const currentAllowance = await tokenIn.allowance(ctx.userAddress, routerAddr);
           if (currentAllowance < amountInWei) {
-            window.logMessage(`[APPROVE] Approving ${cleanAmountIn}...`);
+            window.logMessage(`[APPROVE] Approving ${cleanAmountIn} to RotonRouter...`);
             const approveTx = await tokenIn.approve(routerAddr, amountInWei, { gasLimit: 100000n });
             window.logMessage(`[APPROVE] Sent: ${approveTx.hash}`);
             await approveTx.wait();
             window.logMessage('[APPROVE] Confirmed.');
           }
 
-          window.logMessage('[SWAP] Sending swapViaRouter to wallet...');
-          const swapTx = await router.swapViaRouter(
-            targetRouterAddr,
+          window.logMessage('[SWAP] Calling swapDirect on RotonRouter...');
+          const swapTx = await router.swapDirect(
+            poolAddr,
             tokenInAddr,
             tokenOutAddr,
             amountInWei,
-            1n,
-            routerCalldata,
-            { gasLimit: 350000n }
+            amountOutMinWei,
+            { gasLimit: 300000n }
           );
           window.logMessage(`[SWAP] Tx hash: ${swapTx.hash}`);
           const receipt = await swapTx.wait();
