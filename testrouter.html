@@ -33,7 +33,6 @@
   <body class="min-h-screen bg-slate-950 text-slate-100 font-sans antialiased">
     <div class="pointer-events-none fixed inset-0 bg-grid opacity-60"></div>
 
-    <!-- Header -->
     <header class="relative border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md">
       <div class="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-4">
         <div class="font-display text-xl font-bold tracking-tight">
@@ -65,12 +64,9 @@
       </div>
     </header>
 
-    <!-- Toast Container -->
     <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
 
-    <!-- Main Content -->
     <main class="relative mx-auto max-w-5xl px-4 py-8">
-      <!-- Chain Switcher Tabs -->
       <div class="mb-6 flex flex-wrap gap-2">
         <button
           id="tab-polygon"
@@ -89,25 +85,7 @@
       </div>
 
       <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <!-- Left Column -->
         <div class="space-y-6">
-          <!-- Wrong Network Banner -->
-          <div
-            id="wrong-chain-banner"
-            hidden
-            class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/50 bg-rose-500/10 p-4 text-sm"
-          >
-            <span id="wrong-chain-text" class="text-rose-200">Your wallet is on another network.</span>
-            <button
-              id="btn-switch-chain"
-              type="button"
-              class="rounded-lg bg-rose-600 px-3 py-1.5 font-semibold text-white hover:bg-rose-500 transition cursor-pointer"
-            >
-              Switch Network
-            </button>
-          </div>
-
-          <!-- Swap Card -->
           <section class="rounded-xl border border-slate-800 bg-slate-900/80 p-6 backdrop-blur-sm">
             <div class="mb-6 flex items-center justify-between gap-3">
               <h1 class="font-display text-2xl font-bold">Swap</h1>
@@ -169,7 +147,6 @@
                 />
               </div>
 
-              <!-- Direct Pool Mode -->
               <div id="direct-fields" class="space-y-2">
                 <label class="text-xs uppercase tracking-widest text-slate-400">Pool</label>
                 <select
@@ -179,12 +156,12 @@
                 <input
                   id="swap-pool-manual"
                   type="text"
+                  value="0xD348735289D866d23019Bf9B85b760210A0431c5"
                   placeholder="Or paste V2 pool address (0x…)"
                   class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-slate-300 focus:border-emerald-500 focus:outline-none"
                 />
               </div>
 
-              <!-- Router Mode -->
               <div id="router-fields" hidden class="space-y-4">
                 <div>
                   <label class="text-xs uppercase tracking-widest text-slate-400">Router address</label>
@@ -207,41 +184,26 @@
               </div>
 
               <p id="swap-commission-info" class="text-sm text-slate-400"></p>
-              <p id="swap-ready-hint" class="text-xs font-mono text-slate-400"></p>
 
-              <!-- Action Buttons -->
               <div class="space-y-2 pt-2">
-                <button
-                  id="btn-swap-connect"
-                  type="button"
-                  class="h-12 w-full rounded-lg border border-slate-700 bg-slate-800 font-semibold text-white hover:bg-slate-700 transition cursor-pointer"
-                >
-                  Connect Wallet
-                </button>
                 <button
                   id="btn-swap-approve"
                   type="button"
-                  hidden
-                  class="h-12 w-full rounded-lg bg-amber-600 font-semibold text-white hover:bg-amber-500 disabled:opacity-40 transition cursor-pointer"
+                  class="h-12 w-full rounded-lg bg-amber-600 font-semibold text-white hover:bg-amber-500 transition cursor-pointer"
                 >
                   Approve
                 </button>
                 <button
                   id="btn-swap-execute"
                   type="button"
-                  disabled
-                  class="h-12 w-full rounded-lg bg-emerald-500 font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-40 transition cursor-pointer"
+                  class="h-12 w-full rounded-lg bg-emerald-500 font-semibold text-slate-950 hover:bg-emerald-400 transition cursor-pointer"
                 >
                   Swap
                 </button>
-                <p id="swap-approve-hint" hidden class="text-xs text-slate-400">
-                  Token approval required before swapping.
-                </p>
               </div>
             </div>
           </section>
 
-          <!-- My Tokens & Pools Card -->
           <section class="rounded-xl border border-slate-800 bg-slate-900/80 p-6 backdrop-blur-sm">
             <h2 id="saved-title" class="mb-1 font-display text-lg font-bold">My tokens & pools on Polygon</h2>
             <p class="mb-4 text-sm text-slate-400">Anything you add here shows up in the swap dropdowns.</p>
@@ -259,8 +221,7 @@
                 <button
                   id="btn-add-token"
                   type="button"
-                  disabled
-                  class="w-full rounded-lg bg-emerald-500 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-40 transition cursor-pointer"
+                  class="w-full rounded-lg bg-emerald-500 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400 transition cursor-pointer"
                 >
                   Add token
                 </button>
@@ -289,8 +250,7 @@
                 <button
                   id="btn-add-pool"
                   type="button"
-                  disabled
-                  class="w-full rounded-lg bg-emerald-500 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-40 transition cursor-pointer"
+                  class="w-full rounded-lg bg-emerald-500 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400 transition cursor-pointer"
                 >
                   Add pool
                 </button>
@@ -299,14 +259,12 @@
             </div>
           </section>
 
-          <!-- Add Tokens to Wallet (Polygon) -->
           <section id="watch-assets-card" class="rounded-xl border border-slate-800 bg-slate-900/80 p-6 backdrop-blur-sm">
             <h2 class="mb-1 font-display text-lg font-bold">Add tokens to wallet</h2>
             <p class="mb-4 text-sm text-slate-400">One click each. Your wallet will ask you to confirm.</p>
             <div id="watch-assets-grid" class="grid grid-cols-2 gap-2 sm:grid-cols-4"></div>
           </section>
 
-          <!-- Tokens Transfer & Approve Card -->
           <section class="rounded-xl border border-slate-800 bg-slate-900/80 p-6 backdrop-blur-sm">
             <h2 class="mb-4 font-display text-lg font-bold">Tokens</h2>
             <div class="space-y-4">
@@ -351,16 +309,14 @@
                 <button
                   id="btn-tok-transfer"
                   type="button"
-                  disabled
-                  class="flex-1 rounded-lg bg-emerald-500 py-2.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-40 transition cursor-pointer"
+                  class="flex-1 rounded-lg bg-emerald-500 py-2.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400 transition cursor-pointer"
                 >
                   Transfer
                 </button>
                 <button
                   id="btn-tok-approve"
                   type="button"
-                  disabled
-                  class="flex-1 rounded-lg border border-slate-700 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-40 transition cursor-pointer"
+                  class="flex-1 rounded-lg border border-slate-700 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 transition cursor-pointer"
                 >
                   Approve for swaps
                 </button>
@@ -368,7 +324,6 @@
             </div>
           </section>
 
-          <!-- Owner Controls (Visible only if connected wallet == contract owner) -->
           <section id="admin-card" hidden class="rounded-xl border border-dashed border-emerald-500/40 bg-slate-900/60 p-6">
             <h2 class="mb-4 font-display text-lg font-bold text-emerald-400">Owner controls</h2>
             <div class="space-y-4">
@@ -386,16 +341,14 @@
                 <button
                   id="btn-admin-allow"
                   type="button"
-                  disabled
-                  class="flex-1 rounded-lg bg-emerald-500 py-2 text-sm font-semibold text-slate-950 disabled:opacity-40 cursor-pointer"
+                  class="flex-1 rounded-lg bg-emerald-500 py-2 text-sm font-semibold text-slate-950 cursor-pointer"
                 >
                   Allow
                 </button>
                 <button
                   id="btn-admin-disallow"
                   type="button"
-                  disabled
-                  class="flex-1 rounded-lg border border-slate-700 py-2 text-sm font-semibold disabled:opacity-40 cursor-pointer"
+                  class="flex-1 rounded-lg border border-slate-700 py-2 text-sm font-semibold cursor-pointer"
                 >
                   Disallow
                 </button>
@@ -412,8 +365,7 @@
               <button
                 id="btn-admin-set-fee"
                 type="button"
-                disabled
-                class="w-full rounded-lg border border-slate-700 py-2 text-sm font-semibold hover:bg-slate-800 disabled:opacity-40 cursor-pointer"
+                class="w-full rounded-lg border border-slate-700 py-2 text-sm font-semibold hover:bg-slate-800 cursor-pointer"
               >
                 Update fee recipient
               </button>
@@ -421,7 +373,6 @@
           </section>
         </div>
 
-        <!-- Right Sidebar: Contract Details -->
         <aside class="h-fit space-y-4 rounded-xl border border-slate-800 bg-slate-900/80 p-5 backdrop-blur-sm">
           <h2 class="font-display text-sm font-bold uppercase tracking-widest text-slate-400">Contract</h2>
           <div>
@@ -464,7 +415,6 @@
         JsonRpcProvider,
         Contract,
         isAddress,
-        isHexString,
         parseUnits,
         formatUnits
       } from 'https://esm.sh/ethers@6.13.0';
@@ -560,20 +510,8 @@
         features: { analytics: false },
       });
 
-      function parseChainId(raw) {
-        if (raw === null || raw === undefined) return null;
-        if (typeof raw === 'number') return raw;
-        const s = String(raw).trim();
-        if (s.includes(':')) {
-          const last = s.split(':').pop();
-          return Number(last);
-        }
-        return s.startsWith('0x') ? parseInt(s, 16) : Number(s);
-      }
-
       let chainKey = 'polygon';
       let walletAddress = null;
-      let walletChainId = null;
       let swapMode = 'direct';
       let contractAddresses = {
         polygon: CONTRACTS.polygon.defaultAddress,
@@ -605,31 +543,10 @@
       const errMsg = (e) => e?.info?.error?.message || e?.shortMessage || e?.reason || e?.message || 'Something went wrong';
       const getPub = () => new JsonRpcProvider(CONTRACTS[chainKey].rpc, CONTRACTS[chainKey].chainId);
 
-      async function detectWalletChainId() {
-        const fromModal = parseChainId(modal.getChainId?.());
-        if (fromModal) {
-          walletChainId = fromModal;
-          return walletChainId;
-        }
-        try {
-          const raw = modal.getWalletProvider?.();
-          if (raw?.request) {
-            const hex = await raw.request({ method: 'eth_chainId' });
-            const parsed = parseChainId(hex);
-            if (parsed) {
-              walletChainId = parsed;
-              return walletChainId;
-            }
-          }
-        } catch (_) {}
-        return walletChainId;
-      }
-
       async function getSigner() {
         const raw = modal.getWalletProvider?.();
         if (!raw) throw new Error('Connect your wallet first.');
-        const provider = new BrowserProvider(raw);
-        return provider.getSigner();
+        return new BrowserProvider(raw).getSigner();
       }
 
       function showToast(msg, type = 'info', linkUrl = null) {
@@ -671,35 +588,19 @@
         return savedData.pools[chainKey] || [];
       }
 
-      function updateHeaderAndBanner() {
+      function updateHeader() {
         const btnConnect = document.getElementById('btn-connect');
         const btnAccount = document.getElementById('btn-account');
         const btnDisconnect = document.getElementById('btn-disconnect');
-        const btnSwapConnect = document.getElementById('btn-swap-connect');
-        const banner = document.getElementById('wrong-chain-banner');
-        const bannerText = document.getElementById('wrong-chain-text');
-        const btnSwitch = document.getElementById('btn-switch-chain');
-
         if (walletAddress) {
           btnConnect.hidden = true;
-          btnSwapConnect.hidden = true;
           btnAccount.hidden = false;
           btnDisconnect.hidden = false;
           btnAccount.textContent = short(walletAddress);
         } else {
           btnConnect.hidden = false;
-          btnSwapConnect.hidden = false;
           btnAccount.hidden = true;
           btnDisconnect.hidden = true;
-        }
-
-        const expectedChainId = CONTRACTS[chainKey].chainId;
-        if (walletAddress && walletChainId !== null && Number(walletChainId) !== expectedChainId) {
-          banner.hidden = false;
-          bannerText.textContent = `Wallet is on chain ${walletChainId}, expected ${CONTRACTS[chainKey].label} (${expectedChainId}).`;
-          btnSwitch.textContent = `Switch to ${CONTRACTS[chainKey].label}`;
-        } else {
-          banner.hidden = true;
         }
       }
 
@@ -729,7 +630,7 @@
           if (tokens.some((t) => t.address === prevOut)) selOut.value = prevOut;
         }
 
-        selPool.innerHTML = `<option value="">${pools.length ? 'Select pool' : 'Add a pool below first'}</option>`;
+        selPool.innerHTML = '<option value="">Select pool or use address below</option>';
         pools.forEach((p) => {
           selPool.add(new Option(`${p.name} · ${short(p.address)}`, p.address));
         });
@@ -859,7 +760,7 @@
           errEl.textContent = `Couldn't read contract: ${errMsg(e)}`;
           errEl.hidden = false;
         }
-        evaluateSwapState();
+        updateCommissionDisplay();
       }
 
       async function refreshTokenInMeta() {
@@ -873,8 +774,14 @@
         amtLabel.textContent = 'Amount';
 
         if (!isAddress(tokenIn)) {
-          evaluateSwapState();
+          updateCommissionDisplay();
           return;
+        }
+
+        const fallbackTok = getAllTokens().find((t) => t.address.toLowerCase() === tokenIn.toLowerCase());
+        if (fallbackTok) {
+          currentTokenInMeta = { symbol: fallbackTok.symbol, decimals: fallbackTok.decimals, balance: 0n, allowance: 0n };
+          amtLabel.textContent = `Amount (${fallbackTok.symbol})`;
         }
 
         try {
@@ -895,96 +802,61 @@
           metaEl.textContent = `${symbol} · balance ${formatUnits(balance, decimals)} · allowance ${formatUnits(allowance, decimals)}`;
           amtLabel.textContent = `Amount (${symbol})`;
         } catch (_) {}
-        evaluateSwapState();
+        updateCommissionDisplay();
       }
 
       async function refreshTokenOutDecimals() {
         const tokenOut = document.getElementById('swap-token-out').value;
         currentOutDecimals = null;
         if (isAddress(tokenOut)) {
+          const fallbackTok = getAllTokens().find((t) => t.address.toLowerCase() === tokenOut.toLowerCase());
+          if (fallbackTok) currentOutDecimals = fallbackTok.decimals;
           try {
             const t = new Contract(tokenOut, ERC20_ABI, getPub());
             currentOutDecimals = Number(await t.decimals());
           } catch (_) {}
         }
-        evaluateSwapState();
       }
 
-      function evaluateSwapState() {
+      function updateCommissionDisplay() {
+        const amountStr = document.getElementById('swap-amount').value.trim();
+        const commEl = document.getElementById('swap-commission-info');
+        const dec = currentTokenInMeta?.decimals ?? 6;
+        try {
+          if (amountStr && Number(amountStr) > 0 && currentTokenInMeta && contractInfo) {
+            const amtWei = parseUnits(amountStr, dec);
+            const fee = (amtWei * contractInfo.commission) / contractInfo.denom;
+            commEl.textContent = `Commission: ${formatUnits(fee, dec)} ${currentTokenInMeta.symbol}`;
+            return;
+          }
+        } catch (_) {}
+        commEl.textContent = '';
+      }
+
+      function getSwapInputs() {
         const contractAddr = document.getElementById('contract-address').value.trim();
-        const tokenIn = document.getElementById('swap-token-in').value;
-        const tokenOut = document.getElementById('swap-token-out').value;
+        const tokenIn = document.getElementById('swap-token-in').value.trim();
+        const tokenOut = document.getElementById('swap-token-out').value.trim();
         const amountStr = document.getElementById('swap-amount').value.trim();
         const minOutStr = document.getElementById('swap-min-out').value.trim();
-        const selectedPool = document.getElementById('swap-pool-select').value;
         const manualPool = document.getElementById('swap-pool-manual').value.trim();
+        const selectedPool = document.getElementById('swap-pool-select').value.trim();
         const poolAddr = isAddress(manualPool) ? manualPool : selectedPool;
         const targetRouter = document.getElementById('swap-target-router').value.trim();
         const calldata = document.getElementById('swap-calldata').value.trim();
 
-        const commEl = document.getElementById('swap-commission-info');
-        const readyHint = document.getElementById('swap-ready-hint');
-        const btnApprove = document.getElementById('btn-swap-approve');
-        const btnSwap = document.getElementById('btn-swap-execute');
-        const approveHint = document.getElementById('swap-approve-hint');
+        const inDec = currentTokenInMeta?.decimals ?? 6;
+        const outDec = currentOutDecimals ?? 6;
 
-        let amountWei = null;
+        let amountWei = 0n;
         try {
-          if (currentTokenInMeta && amountStr) amountWei = parseUnits(amountStr, currentTokenInMeta.decimals);
+          if (amountStr) amountWei = parseUnits(amountStr, inDec);
         } catch (_) {}
 
-        let minWei = null;
+        let minWei = 0n;
         try {
-          if (currentOutDecimals !== null) minWei = parseUnits(minOutStr || '0', currentOutDecimals);
+          if (minOutStr) minWei = parseUnits(minOutStr, outDec);
         } catch (_) {}
-
-        if (amountWei && amountWei > 0n && currentTokenInMeta && contractInfo) {
-          const fee = (amountWei * contractInfo.commission) / contractInfo.denom;
-          commEl.textContent = `Commission: ${formatUnits(fee, currentTokenInMeta.decimals)} ${currentTokenInMeta.symbol}`;
-        } else {
-          commEl.textContent = '';
-        }
-
-        const expectedId = CONTRACTS[chainKey].chainId;
-        const onCorrectChain = !!walletAddress && (walletChainId === null || Number(walletChainId) === expectedId);
-        const needsApprove = !!currentTokenInMeta && amountWei !== null && amountWei > 0n && currentTokenInMeta.allowance < amountWei;
-        const routeOk = swapMode === 'direct' ? isAddress(poolAddr) : isAddress(targetRouter) && isHexString(calldata);
-
-        if (!walletAddress) {
-          readyHint.textContent = 'Connect your wallet to enable swaps.';
-        } else if (walletChainId !== null && Number(walletChainId) !== expectedId) {
-          readyHint.textContent = `Switch wallet network to ${CONTRACTS[chainKey].label} (${expectedId}).`;
-        } else if (!isAddress(tokenIn) || !isAddress(tokenOut) || tokenIn.toLowerCase() === tokenOut.toLowerCase()) {
-          readyHint.textContent = 'Select two different tokens.';
-        } else if (!amountWei || amountWei <= 0n) {
-          readyHint.textContent = 'Enter a valid amount greater than 0.';
-        } else if (!routeOk) {
-          readyHint.textContent = swapMode === 'direct' ? 'Select or paste a V2 pool address.' : 'Enter allowed router and calldata.';
-        } else {
-          readyHint.textContent = `Ready on ${CONTRACTS[chainKey].label}`;
-        }
-
-        const approvalReady = isAddress(contractAddr) && onCorrectChain && isAddress(tokenIn) && amountWei !== null && amountWei > 0n;
-        const swapReady =
-          approvalReady &&
-          !needsApprove &&
-          isAddress(tokenOut) &&
-          tokenIn.toLowerCase() !== tokenOut.toLowerCase() &&
-          minWei !== null &&
-          routeOk;
-
-        if (walletAddress && needsApprove) {
-          btnApprove.hidden = false;
-          btnApprove.disabled = !approvalReady || busy;
-          btnApprove.textContent = busy ? 'Waiting…' : `Approve ${currentTokenInMeta?.symbol || ''}`;
-          approveHint.hidden = false;
-        } else {
-          btnApprove.hidden = true;
-          approveHint.hidden = true;
-        }
-
-        btnSwap.disabled = !swapReady || busy;
-        btnSwap.textContent = busy ? 'Waiting…' : 'Swap';
 
         return { contractAddr, tokenIn, tokenOut, amountWei, minWei, poolAddr, targetRouter, calldata };
       }
@@ -1006,7 +878,7 @@
         document.getElementById('saved-title').textContent = `My tokens & pools on ${CONTRACTS[chainKey].label}`;
         document.getElementById('contract-address').value = contractAddresses[chainKey] || '';
 
-        updateHeaderAndBanner();
+        updateHeader();
         renderDropdownsAndLists(true);
         await loadContractInfo();
         await refreshTokenInMeta();
@@ -1014,55 +886,8 @@
       }
 
       document.getElementById('btn-connect').onclick = () => modal.open();
-      document.getElementById('btn-swap-connect').onclick = () => modal.open();
       document.getElementById('btn-account').onclick = () => modal.open();
       document.getElementById('btn-disconnect').onclick = () => modal.disconnect();
-
-      document.getElementById('btn-switch-chain').onclick = async () => {
-        const targetCfg = CONTRACTS[chainKey];
-        try {
-          await modal.switchNetwork(targetCfg.network);
-          walletChainId = targetCfg.chainId;
-          updateHeaderAndBanner();
-          evaluateSwapState();
-          evaluateUtilState();
-          showToast(`Switched to ${targetCfg.label}`, 'success');
-        } catch (err) {
-          // Fallback to raw EIP-1193 wallet_switchEthereumChain / wallet_addEthereumChain
-          try {
-            const raw = modal.getWalletProvider?.();
-            if (!raw?.request) throw err;
-            try {
-              await raw.request({
-                method: 'wallet_switchEthereumChain',
-                params: [{ chainId: targetCfg.chainHex }],
-              });
-            } catch (switchErr) {
-              if (switchErr?.code === 4902) {
-                await raw.request({
-                  method: 'wallet_addEthereumChain',
-                  params: [{
-                    chainId: targetCfg.chainHex,
-                    chainName: targetCfg.label,
-                    nativeCurrency: targetCfg.nativeCurrency,
-                    rpcUrls: [targetCfg.rpc],
-                    blockExplorerUrls: [targetCfg.explorer],
-                  }],
-                });
-              } else {
-                throw switchErr;
-              }
-            }
-            walletChainId = targetCfg.chainId;
-            updateHeaderAndBanner();
-            evaluateSwapState();
-            evaluateUtilState();
-            showToast(`Switched to ${targetCfg.label}`, 'success');
-          } catch (fallbackErr) {
-            showToast(`Switch failed: ${errMsg(fallbackErr)}`, 'error');
-          }
-        }
-      };
 
       document.getElementById('tab-polygon').onclick = () => switchChainTab('polygon');
       document.getElementById('tab-bsc').onclick = () => switchChainTab('bsc');
@@ -1073,7 +898,6 @@
         document.getElementById('mode-router').className = 'rounded-md px-3 py-1 font-medium text-slate-400 hover:text-white cursor-pointer';
         document.getElementById('direct-fields').hidden = false;
         document.getElementById('router-fields').hidden = true;
-        evaluateSwapState();
       };
 
       document.getElementById('mode-router').onclick = () => {
@@ -1082,7 +906,6 @@
         document.getElementById('mode-direct').className = 'rounded-md px-3 py-1 font-medium text-slate-400 hover:text-white cursor-pointer';
         document.getElementById('direct-fields').hidden = true;
         document.getElementById('router-fields').hidden = false;
-        evaluateSwapState();
       };
 
       document.getElementById('contract-address').oninput = (e) => {
@@ -1094,16 +917,16 @@
 
       document.getElementById('swap-token-in').onchange = refreshTokenInMeta;
       document.getElementById('swap-token-out').onchange = refreshTokenOutDecimals;
-      ['swap-amount', 'swap-min-out', 'swap-pool-select', 'swap-pool-manual', 'swap-target-router', 'swap-calldata'].forEach((id) => {
-        document.getElementById(id).oninput = evaluateSwapState;
-        document.getElementById(id).onchange = evaluateSwapState;
-      });
+      document.getElementById('swap-amount').oninput = updateCommissionDisplay;
 
       document.getElementById('btn-swap-approve').onclick = async () => {
-        const { contractAddr, tokenIn, amountWei } = evaluateSwapState();
-        if (!contractAddr || !tokenIn || !amountWei) return;
+        if (busy) return;
+        const { contractAddr, tokenIn, amountWei } = getSwapInputs();
+        if (!isAddress(contractAddr) || !isAddress(tokenIn) || amountWei <= 0n) {
+          showToast('Enter contract, From token, and Amount first.', 'error');
+          return;
+        }
         busy = true;
-        evaluateSwapState();
         try {
           const signer = await getSigner();
           const erc20 = new Contract(tokenIn, ERC20_ABI, signer);
@@ -1116,24 +939,36 @@
           showToast(errMsg(e), 'error');
         } finally {
           busy = false;
-          evaluateSwapState();
         }
       };
 
       document.getElementById('btn-swap-execute').onclick = async () => {
-        const { contractAddr, tokenIn, tokenOut, amountWei, minWei, poolAddr, targetRouter, calldata } = evaluateSwapState();
-        if (!contractAddr || !tokenIn || !tokenOut || !amountWei || minWei === null) return;
+        if (busy) return;
+        const { contractAddr, tokenIn, tokenOut, amountWei, minWei, poolAddr, targetRouter, calldata } = getSwapInputs();
+        if (!isAddress(contractAddr)) {
+          showToast('Enter a valid Roton contract address.', 'error');
+          return;
+        }
+        if (!isAddress(tokenIn) || !isAddress(tokenOut)) {
+          showToast('Select From token and To token.', 'error');
+          return;
+        }
+        if (amountWei <= 0n) {
+          showToast('Enter an amount greater than 0.', 'error');
+          return;
+        }
         busy = true;
-        evaluateSwapState();
         try {
           const signer = await getSigner();
           const router = new Contract(contractAddr, SWAP_ABI, signer);
           let tx;
           if (swapMode === 'direct') {
-            await router.swapDirect.staticCall(poolAddr, tokenIn, tokenOut, amountWei, minWei);
+            if (!isAddress(poolAddr)) {
+              showToast('Select or enter a valid V2 pool address.', 'error');
+              return;
+            }
             tx = await router.swapDirect(poolAddr, tokenIn, tokenOut, amountWei, minWei);
           } else {
-            await router.swapViaRouter.staticCall(targetRouter, tokenIn, tokenOut, amountWei, minWei, calldata);
             tx = await router.swapViaRouter(targetRouter, tokenIn, tokenOut, amountWei, minWei, calldata);
           }
           showToast('Swap sent…', 'info', `${CONTRACTS[chainKey].explorer}/tx/${tx.hash}`);
@@ -1144,20 +979,15 @@
           showToast(errMsg(e), 'error');
         } finally {
           busy = false;
-          evaluateSwapState();
         }
       };
 
-      const addTokInput = document.getElementById('add-token-addr');
-      const btnAddTok = document.getElementById('btn-add-token');
-      addTokInput.oninput = () => {
-        btnAddTok.disabled = !isAddress(addTokInput.value.trim());
-      };
-      btnAddTok.onclick = async () => {
-        const addr = addTokInput.value.trim();
-        if (!isAddress(addr)) return;
-        btnAddTok.disabled = true;
-        btnAddTok.textContent = 'Checking…';
+      document.getElementById('btn-add-token').onclick = async () => {
+        const addr = document.getElementById('add-token-addr').value.trim();
+        if (!isAddress(addr)) {
+          showToast('Enter a valid token address.', 'error');
+          return;
+        }
         try {
           const t = new Contract(addr, ERC20_ABI, getPub());
           const [symbol, decimals] = await Promise.all([t.symbol(), t.decimals()]);
@@ -1166,34 +996,28 @@
             { symbol, decimals: Number(decimals), address: addr },
           ];
           persistSaved();
-          addTokInput.value = '';
+          document.getElementById('add-token-addr').value = '';
           renderDropdownsAndLists(false);
           showToast(`${symbol} added`, 'success');
         } catch (_) {
           showToast(`That isn't a valid token on ${CONTRACTS[chainKey].label}`, 'error');
-        } finally {
-          btnAddTok.textContent = 'Add token';
-          btnAddTok.disabled = !isAddress(addTokInput.value.trim());
         }
       };
 
-      const addPoolAddrInput = document.getElementById('add-pool-addr');
-      const btnAddPool = document.getElementById('btn-add-pool');
-      addPoolAddrInput.oninput = () => {
-        btnAddPool.disabled = !isAddress(addPoolAddrInput.value.trim());
-      };
-      btnAddPool.onclick = () => {
-        const addr = addPoolAddrInput.value.trim();
+      document.getElementById('btn-add-pool').onclick = () => {
+        const addr = document.getElementById('add-pool-addr').value.trim();
         const name = document.getElementById('add-pool-name').value.trim() || short(addr);
-        if (!isAddress(addr)) return;
+        if (!isAddress(addr)) {
+          showToast('Enter a valid pool address.', 'error');
+          return;
+        }
         savedData.pools[chainKey] = [
           ...savedData.pools[chainKey].filter((x) => x.address.toLowerCase() !== addr.toLowerCase()),
           { name, address: addr },
         ];
         persistSaved();
         document.getElementById('add-pool-name').value = '';
-        addPoolAddrInput.value = '';
-        btnAddPool.disabled = true;
+        document.getElementById('add-pool-addr').value = '';
         renderDropdownsAndLists(false);
         showToast('Pool added', 'success');
       };
@@ -1219,26 +1043,9 @@
             stats.hidden = false;
           } catch (_) {}
         }
-        evaluateUtilState();
-      }
-
-      function evaluateUtilState() {
-        const addr = document.getElementById('tok-util-addr').value.trim();
-        const amt = document.getElementById('tok-util-amt').value.trim();
-        const to = document.getElementById('tok-util-to').value.trim();
-        const contractAddr = document.getElementById('contract-address').value.trim();
-        const onChain = !!walletAddress && (walletChainId === null || Number(walletChainId) === CONTRACTS[chainKey].chainId);
-        let wei = null;
-        try {
-          if (utilTokenMeta && amt) wei = parseUnits(amt, utilTokenMeta.decimals);
-        } catch (_) {}
-        document.getElementById('btn-tok-transfer').disabled = !(onChain && isAddress(addr) && wei && wei > 0n && isAddress(to));
-        document.getElementById('btn-tok-approve').disabled = !(onChain && isAddress(addr) && wei && wei > 0n && isAddress(contractAddr));
       }
 
       document.getElementById('tok-util-addr').oninput = refreshUtilToken;
-      document.getElementById('tok-util-amt').oninput = evaluateUtilState;
-      document.getElementById('tok-util-to').oninput = evaluateUtilState;
 
       document.getElementById('btn-tok-transfer').onclick = async () => {
         const addr = document.getElementById('tok-util-addr').value.trim();
@@ -1247,7 +1054,7 @@
         try {
           const signer = await getSigner();
           const t = new Contract(addr, ERC20_ABI, signer);
-          const tx = await t.transfer(to, parseUnits(amt, utilTokenMeta.decimals));
+          const tx = await t.transfer(to, parseUnits(amt, utilTokenMeta?.decimals ?? 6));
           showToast('Transfer sent…', 'info');
           await tx.wait();
           showToast('Transfer confirmed', 'success');
@@ -1264,7 +1071,7 @@
         try {
           const signer = await getSigner();
           const t = new Contract(addr, ERC20_ABI, signer);
-          const tx = await t.approve(contractAddr, parseUnits(amt, utilTokenMeta.decimals));
+          const tx = await t.approve(contractAddr, parseUnits(amt, utilTokenMeta?.decimals ?? 6));
           showToast('Approval sent…', 'info');
           await tx.wait();
           showToast('Approval confirmed', 'success');
@@ -1275,16 +1082,12 @@
         }
       };
 
-      const adminRouterInput = document.getElementById('admin-router');
-      adminRouterInput.oninput = async () => {
-        const r = adminRouterInput.value.trim();
+      document.getElementById('admin-router').oninput = async (e) => {
+        const r = e.target.value.trim();
         const contractAddr = document.getElementById('contract-address').value.trim();
-        const valid = isAddress(r) && isAddress(contractAddr);
-        document.getElementById('btn-admin-allow').disabled = !valid;
-        document.getElementById('btn-admin-disallow').disabled = !valid;
         const st = document.getElementById('admin-router-status');
         st.textContent = '';
-        if (valid) {
+        if (isAddress(r) && isAddress(contractAddr)) {
           try {
             const allowed = await new Contract(contractAddr, SWAP_ABI, getPub()).allowedRouters(r);
             st.textContent = `Currently ${allowed ? 'allowed' : 'not allowed'}`;
@@ -1293,7 +1096,7 @@
       };
 
       document.getElementById('btn-admin-allow').onclick = async () => {
-        const r = adminRouterInput.value.trim();
+        const r = document.getElementById('admin-router').value.trim();
         const contractAddr = document.getElementById('contract-address').value.trim();
         try {
           const signer = await getSigner();
@@ -1306,7 +1109,7 @@
       };
 
       document.getElementById('btn-admin-disallow').onclick = async () => {
-        const r = adminRouterInput.value.trim();
+        const r = document.getElementById('admin-router').value.trim();
         const contractAddr = document.getElementById('contract-address').value.trim();
         try {
           const signer = await getSigner();
@@ -1318,12 +1121,8 @@
         }
       };
 
-      const adminFeeInput = document.getElementById('admin-fee-recipient');
-      adminFeeInput.oninput = () => {
-        document.getElementById('btn-admin-set-fee').disabled = !isAddress(adminFeeInput.value.trim());
-      };
       document.getElementById('btn-admin-set-fee').onclick = async () => {
-        const feeAddr = adminFeeInput.value.trim();
+        const feeAddr = document.getElementById('admin-fee-recipient').value.trim();
         const contractAddr = document.getElementById('contract-address').value.trim();
         try {
           const signer = await getSigner();
@@ -1336,27 +1135,12 @@
         }
       };
 
-      modal.subscribeAccount(async (state) => {
+      modal.subscribeAccount((state) => {
         walletAddress = state.isConnected && state.address ? state.address : null;
-        if (walletAddress) {
-          await detectWalletChainId();
-        } else {
-          walletChainId = null;
-        }
-        updateHeaderAndBanner();
+        updateHeader();
         loadContractInfo();
         refreshTokenInMeta();
         refreshUtilToken();
-      });
-
-      modal.subscribeNetwork((netState) => {
-        const parsed = parseChainId(netState?.chainId);
-        if (parsed) {
-          walletChainId = parsed;
-          updateHeaderAndBanner();
-          evaluateSwapState();
-          evaluateUtilState();
-        }
       });
 
       switchChainTab('polygon');
