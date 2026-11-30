@@ -43,7 +43,9 @@
 
       function formatErr(err) {
         return (
+          err?.info?.error?.data?.message ||
           err?.info?.error?.message ||
+          err?.data?.message ||
           err?.shortMessage ||
           err?.reason ||
           err?.message ||
@@ -431,17 +433,21 @@
 
             const bps = BigInt(Math.max(0, Math.min(10000, Math.floor(slippage * 100))));
             const amountOutMin = expectedOutWei > 0n && bps > 0n ? (expectedOutWei * (10000n - bps)) / 10000n : 0n;
+            const router = new Contract(normAddr(activeChainConfig.router), ROUTER_ABI, signer);
+            const poolArg = normAddr(currentPoolAddr);
+            const inArg = normAddr(tIn.address);
+            const outArg = normAddr(tOut.address);
+
+            let gasLimit = 300000n;
+            try {
+              gasLimit = await router.swapDirect.estimateGas(poolArg, inArg, outArg, amtInWei, amountOutMin);
+            } catch (_) {}
+
             if (statusEl) {
               statusEl.textContent = `Sending swapDirect (amountOutMin=${amountOutMin.toString()})...`;
               statusEl.className = 'text-xs font-mono text-slate-300 text-center max-w-md break-all';
             }
-            const tx = await new Contract(normAddr(activeChainConfig.router), ROUTER_ABI, signer).swapDirect(
-              normAddr(currentPoolAddr),
-              normAddr(tIn.address),
-              normAddr(tOut.address),
-              amtInWei,
-              amountOutMin
-            );
+            const tx = await router.swapDirect(poolArg, inArg, outArg, amtInWei, amountOutMin, { gasLimit });
             await tx.wait();
             if (statusEl) {
               statusEl.textContent = `Swap confirmed! Tx: ${tx.hash}`;
