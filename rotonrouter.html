@@ -4,15 +4,90 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Roton Multi-Chain Swap</title>
-    <script src="https://tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
     <script type="module">
-      import { createAppKit } from 'https://esm.sh';
-      import { EthersAdapter } from 'https://esm.sh-adapter-ethers';
-      import { mainnet, bsc, polygon } from 'https://esm.sh/networks';
-      import { BrowserProvider, Contract, parseUnits, formatUnits } from 'https://esm.sh';
+      import { createAppKit } from 'https://esm.sh/@reown/appkit';
+      import { EthersAdapter } from 'https://esm.sh/@reown/appkit-adapter-ethers';
+      import { mainnet, bsc, polygon } from 'https://esm.sh/@reown/appkit/networks';
+      import { BrowserProvider, JsonRpcProvider, Contract, parseUnits, formatUnits } from 'https://esm.sh/ethers@6.13.0';
 
       const projectId = 'db6af3372f722385b2e4c5df24341c63';
       const NETWORKS = { 56: bsc, 137: polygon, 1: mainnet };
+
+      const ERC20_ABI = [
+        'function balanceOf(address account) view returns (uint256)',
+        'function allowance(address owner, address spender) view returns (uint256)',
+        'function approve(address spender, uint256 amount) returns (bool)',
+        'function decimals() view returns (uint8)'
+      ];
+
+      const V2_POOL_ABI = [
+        'function token0() view returns (address)',
+        'function token1() view returns (address)',
+        'function getReserves() view returns (uint112 reserve0, uint112 reserve1, uint32 blockTimestampLast)'
+      ];
+
+      const ROUTER_ABI = [
+        'function swapDirect(address poolAddress, address tokenIn, address tokenOut, uint256 amountIn, uint256 amountOutMin) external returns (uint256 amountOut)'
+      ];
+
+      const CHAIN_CONFIG = {
+        56: {
+          name: 'BNB Smart Chain (56)',
+          rpc: 'https://bsc-dataseed.binance.org',
+          router: '0x6c1F7E61Ce370414807e2a8Dd7a746F00dc7B56B',
+          poolsUrl: 'https://gullipillivj.github.io/ROTON-CF/pools_bsc.json',
+          tokens: [
+            { symbol: 'WBNB',  address: '0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c', decimals: 18 },
+            { symbol: 'USDT',  address: '0x55d398326f99059fF775485246999027B3197955', decimals: 18 },
+            { symbol: 'USDC',  address: '0x8AC76a51cc950d9822d68b83fe1ad97b32cd580d', decimals: 18 },
+            { symbol: 'BTCB',  address: '0x7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c', decimals: 18 },
+            { symbol: 'CAKE',  address: '0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82', decimals: 18 },
+            { symbol: 'WETH',  address: '0x2170Ed0880ac9A755fd29B2688956BD959F933F8', decimals: 18 },
+            { symbol: 'RRTR',  address: '0xE7c921e2f78a9BCA5e959acf4517501F426BfE30', decimals: 18 }
+          ],
+          pools: [
+            { pair: 'WBNB/USDT',  poolAddress: '0x16b9a82891338f9ba80e2d6970fdda79d1eb0dae', type: 'v2' },
+            { pair: 'USDT/CAKE',  poolAddress: '0x58f876857a02d6762e0101bb5c46a8c1ed44dc16', type: 'v2' },
+            { pair: 'WBNB/CAKE',  poolAddress: '0x58f876857a02d6762e0101bb5c46a8c1ed44dc16', type: 'v2' },
+            { pair: 'USDC/WBNB',  poolAddress: '0xd99cc4f18635c75402a5078107775a7c2d96924d', type: 'v2' },
+            { pair: 'BTCB/WBNB',  poolAddress: '0xf45cd23f666248d281e05d0487d60925dd7bc601', type: 'v2' },
+            { pair: 'WETH/WBNB',  poolAddress: '0x7213a321F1855CF1779f42c0CD85d3D95291D34C', type: 'v2' },
+            { pair: 'RRTR/RRTRN', poolAddress: '0x4444b60b02493Bc615238ae58d366FD33a271B64', type: 'v2' }
+          ]
+        },
+        137: {
+          name: 'Polygon Mainnet (137)',
+          rpc: 'https://polygon-bor-rpc.publicnode.com',
+          router: '0xa0365E4360e4Fc0Cf08597fAf5d72A384DdEf26e',
+          poolsUrl: 'https://raw.githubusercontent.com/gullipillivj/ROTON-CF/main/pools_polygon.json',
+          tokens: [
+            { symbol: 'USDC',  address: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359', decimals: 6 },
+            { symbol: 'XSGD',  address: '0x769434dcA8b37780D87A42cB9839d34c5f0212b7', decimals: 6 },
+            { symbol: 'AUSD',  address: '0x00000000eFE302BE3ACB3b0802b61147e96572ba', decimals: 6 },
+            { symbol: 'EURC',  address: '0x259803fca7b5e6676B514dF306e3eEeE8CbF17CA', decimals: 6 },
+            { symbol: 'EURA',  address: '0x9485aca7bbac467ad86ee365592dd75ccd3d44cc', decimals: 18 },
+            { symbol: 'WPOL',  address: '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270', decimals: 18 },
+            { symbol: 'JPYC',  address: '0xE6A991fF16808B8c2E5C3b1235E2F11c9C4d4092', decimals: 18 },
+            { symbol: 'RRTR',  address: '0x41f00afb06cce7A7F5916f4BCe88AFe3F32A22C2', decimals: 18 },
+            { symbol: 'RRTRN', address: '0xE7c921e2f78a9BCA5e959acf4517501F426BfE30', decimals: 18 }
+          ],
+          pools: [
+            { pair: 'WPOL/USDC',  poolAddress: '0x6d9e8dbb2779853db00418d4dcf96f3987cfc9d2', type: 'v2' },
+            { pair: 'JPYC/USDC',  poolAddress: '0xF31AEAd34D7f7652BADc72dFeC7D6f4cB6019c98', type: 'v2' },
+            { pair: 'EURe/USDC',  poolAddress: '0x259803fca7b5e6676B514dF306e3eEeE8CbF17CA', type: 'v2' },
+            { pair: 'XSGD/USDC',  poolAddress: '0xD348735289D866d23019Bf9B85b760210A0431c5', type: 'v2' },
+            { pair: 'TGBP/USDC',  poolAddress: '0x60bA63a602A4b597833ec0664376454344ff6D41', type: 'v2' },
+            { pair: 'AUSD/USDC',  poolAddress: '0x3BFC53D1AF11c0D406cE65C15b8Ee874B5660110', type: 'v2' },
+            { pair: 'RRTR/USDC',  poolAddress: '0xC5639Cfca615a647F0ebb6ad635510A490108B94', type: 'v2' }
+          ]
+        }
+      };
+
+      let activeChainId = 56;
+      let activeChainConfig = CHAIN_CONFIG[56];
+      let currentPoolAddr = null;
+      let expectedOutWei = 0n;
 
       const modal = createAppKit({
         adapters: [new EthersAdapter()],
@@ -30,27 +105,190 @@
 
       window.appKitModal = modal;
 
+      function getWalletProvider() {
+        const provider = new BrowserProvider(modal.getWalletProvider());
+        return provider;
+      }
+
+      function getReadProvider(chainId) {
+        const cfg = CHAIN_CONFIG[chainId];
+        return cfg ? new JsonRpcProvider(cfg.rpc, chainId) : getWalletProvider();
+      }
+
+      function findPoolForPair(symIn, symOut) {
+        const pools = activeChainConfig?.pools || [];
+        const norm = (s) => {
+          const u = (s || '').toUpperCase();
+          if (u === 'BNB' || u === 'WBNB') return 'BNB_GRP';
+          if (u === 'POL' || u === 'WPOL' || u === 'MATIC' || u === 'WMATIC') return 'POL_GRP';
+          if (u === 'EURA' || u === 'EURE' || u === 'EURC') return 'EUR_GRP';
+          return u;
+        };
+        const a = norm(symIn);
+        const b = norm(symOut);
+        return pools.find((p) => {
+          if (p.type && p.type !== 'v2') return false;
+          if (!p.poolAddress || p.poolAddress.length !== 42) return false;
+          const parts = (p.pair || '').split('/').map((x) => norm(x.trim()));
+          if (parts.length !== 2) return false;
+          return (parts[0] === a && parts[1] === b) || (parts[0] === b && parts[1] === a);
+        }) || null;
+      }
+
+      function populateTokensForChain(chainId) {
+        const cfg = CHAIN_CONFIG[chainId];
+        const selIn = document.getElementById('token-in');
+        const selOut = document.getElementById('token-out');
+        const chainLabel = document.getElementById('roton-chain-label');
+        if (chainLabel) chainLabel.textContent = cfg ? cfg.name : `Chain ${chainId}`;
+        if (!cfg || !selIn || !selOut) return;
+
+        selIn.innerHTML = '';
+        selOut.innerHTML = '';
+        cfg.tokens.forEach((t, idx) => {
+          const opt1 = document.createElement('option');
+          opt1.value = String(idx);
+          opt1.textContent = t.symbol;
+          selIn.appendChild(opt1);
+
+          const opt2 = document.createElement('option');
+          opt2.value = String(idx);
+          opt2.textContent = t.symbol;
+          selOut.appendChild(opt2);
+        });
+
+        selIn.selectedIndex = 0;
+        selOut.selectedIndex = cfg.tokens.length > 1 ? 1 : 0;
+      }
+
+      async function refreshBalances() {
+        const balInEl = document.getElementById('bal-in');
+        const balOutEl = document.getElementById('bal-out');
+        const addr = window.userAddress;
+        const cfg = CHAIN_CONFIG[activeChainId];
+        if (!addr || !cfg) {
+          if (balInEl) balInEl.textContent = '0.0';
+          if (balOutEl) balOutEl.textContent = '0.0';
+          return;
+        }
+        const tIn = cfg.tokens[Number(document.getElementById('token-in')?.value || 0)];
+        const tOut = cfg.tokens[Number(document.getElementById('token-out')?.value || 1)];
+        const provider = getReadProvider(activeChainId);
+
+        try {
+          if (tIn && balInEl) {
+            const cIn = new Contract(tIn.address, ERC20_ABI, provider);
+            const rawIn = await cIn.balanceOf(addr);
+            balInEl.textContent = Number(formatUnits(rawIn, tIn.decimals)).toFixed(4);
+          }
+          if (tOut && balOutEl) {
+            const cOut = new Contract(tOut.address, ERC20_ABI, provider);
+            const rawOut = await cOut.balanceOf(addr);
+            balOutEl.textContent = Number(formatUnits(rawOut, tOut.decimals)).toFixed(4);
+          }
+        } catch (_) {}
+      }
+
+      window.updateQuote = async () => {
+        const cfg = CHAIN_CONFIG[activeChainId];
+        const estEl = document.getElementById('est-out');
+        const poolEl = document.getElementById('pool-display');
+        const approveBtn = document.getElementById('approve-btn');
+        const swapBtn = document.getElementById('swap-btn');
+
+        await refreshBalances();
+
+        if (!cfg || !cfg.router) {
+          if (poolEl) poolEl.textContent = 'Unsupported chain for RotonRouter';
+          if (approveBtn) approveBtn.disabled = true;
+          if (swapBtn) swapBtn.disabled = true;
+          return;
+        }
+
+        const tIn = cfg.tokens[Number(document.getElementById('token-in')?.value || 0)];
+        const tOut = cfg.tokens[Number(document.getElementById('token-out')?.value || 1)];
+        const amtStr = (document.getElementById('amount-in')?.value || '').trim();
+        const poolMatch = findPoolForPair(tIn?.symbol, tOut?.symbol);
+        currentPoolAddr = poolMatch ? poolMatch.poolAddress : null;
+        expectedOutWei = 0n;
+
+        if (poolEl) {
+          poolEl.textContent = currentPoolAddr ? `${poolMatch.pair} (${currentPoolAddr})` : 'No V2 pool for pair';
+        }
+
+        const validInputs = Boolean(tIn && tOut && tIn.address !== tOut.address && currentPoolAddr && amtStr && Number(amtStr) > 0);
+        if (approveBtn) approveBtn.disabled = !validInputs;
+
+        if (!validInputs) {
+          if (estEl) estEl.textContent = '-';
+          if (swapBtn) swapBtn.disabled = true;
+          return;
+        }
+
+        try {
+          const provider = getReadProvider(activeChainId);
+          const pool = new Contract(currentPoolAddr, V2_POOL_ABI, provider);
+          const [t0, reserves] = await Promise.all([pool.token0(), pool.getReserves()]);
+          const isT0In = t0.toLowerCase() === tIn.address.toLowerCase();
+          const resIn = BigInt(isT0In ? reserves[0] : reserves[1]);
+          const resOut = BigInt(isT0In ? reserves[1] : reserves[0]);
+          const amtInWei = parseUnits(amtStr, tIn.decimals);
+
+          if (resIn > 0n && resOut > 0n && amtInWei > 0n) {
+            const amtInWithFee = amtInWei * 997n;
+            expectedOutWei = (amtInWithFee * resOut) / (resIn * 1000n + amtInWithFee);
+            if (estEl) estEl.textContent = `${Number(formatUnits(expectedOutWei, tOut.decimals)).toFixed(6)} ${tOut.symbol}`;
+            if (swapBtn) swapBtn.disabled = false;
+          } else {
+            if (estEl) estEl.textContent = 'Empty reserves';
+            if (swapBtn) swapBtn.disabled = true;
+          }
+        } catch (err) {
+          if (estEl) estEl.textContent = '-';
+          if (swapBtn) swapBtn.disabled = true;
+        }
+      };
+
+      window.refreshRotonUI = async () => {
+        const chainId = Number(modal.getChainId?.() || activeChainId || 56);
+        activeChainId = CHAIN_CONFIG[chainId] ? chainId : 56;
+        activeChainConfig = CHAIN_CONFIG[activeChainId];
+        const chainSelect = document.getElementById('chain-select');
+        if (chainSelect && CHAIN_CONFIG[chainId]) chainSelect.value = String(chainId);
+        populateTokensForChain(activeChainId);
+        await window.updateQuote();
+      };
+
       window.switchChain = async (chainId) => {
-        const targetNetwork = NETWORKS[Number(chainId)];
+        const targetId = Number(chainId);
+        const targetNetwork = NETWORKS[targetId];
         const statusEl = document.getElementById('status-msg');
         if (!targetNetwork) return;
         try {
           await modal.switchNetwork(targetNetwork);
+          activeChainId = CHAIN_CONFIG[targetId] ? targetId : activeChainId;
+          activeChainConfig = CHAIN_CONFIG[activeChainId];
+          populateTokensForChain(activeChainId);
+          await window.updateQuote();
           if (statusEl) {
             statusEl.textContent = `Switched to ${targetNetwork.name}`;
             statusEl.className = 'text-xs font-mono text-emerald-400';
           }
         } catch (err) {
           if (statusEl) {
-            statusEl.textContent = `Switch failed: ${err.message || 'User rejected'}`;
+            statusEl.textContent = `Switch failed: ${err.shortMessage || err.message || 'User rejected'}`;
             statusEl.className = 'text-xs font-mono text-rose-400';
           }
         }
       };
+
       function initUI() {
         const connectBtn = document.getElementById('connect-wallet');
         const disconnectBtn = document.getElementById('disconnect-wallet');
         const chainSelect = document.getElementById('chain-select');
+        const statusEl = document.getElementById('status-msg');
+
+        populateTokensForChain(activeChainId);
 
         if (connectBtn) {
           connectBtn.hidden = false;
@@ -62,39 +300,48 @@
         document.getElementById('token-in')?.addEventListener('change', window.updateQuote);
         document.getElementById('token-out')?.addEventListener('change', window.updateQuote);
         document.getElementById('amount-in')?.addEventListener('input', window.updateQuote);
+        document.getElementById('slippage')?.addEventListener('input', window.updateQuote);
 
         document.getElementById('approve-btn')?.addEventListener('click', async () => {
-          const statusEl = document.getElementById('status-msg');
           try {
-            const tIn = activeChainConfig.tokens[document.getElementById('token-in').value];
+            const tIn = activeChainConfig.tokens[Number(document.getElementById('token-in').value)];
             const amtStr = document.getElementById('amount-in').value;
             if (!amtStr || Number(amtStr) <= 0) return alert('Enter Amount In first.');
-            const signer = await getProvider().getSigner();
-            statusEl.textContent = `Approving ${tIn.symbol}...`;
-            const tx = await new Contract(tIn.address, ERC20_ABI, signer).approve(activeChainConfig.router, parseUnits(amtStr, tIn.decimals));
+            const signer = await getWalletProvider().getSigner();
+            if (statusEl) statusEl.textContent = `Approving ${tIn.symbol}...`;
+            const tx = await new Contract(tIn.address, ERC20_ABI, signer).approve(
+              activeChainConfig.router,
+              parseUnits(amtStr, tIn.decimals)
+            );
             await tx.wait();
-            statusEl.textContent = `Approved ${tIn.symbol}! Ready to swap.`;
+            if (statusEl) statusEl.textContent = `Approved ${tIn.symbol}! Ready to swap.`;
           } catch (err) {
-            statusEl.textContent = `Approval failed: ${err.reason || err.message}`;
+            if (statusEl) statusEl.textContent = `Approval failed: ${err.shortMessage || err.reason || err.message}`;
           }
         });
 
         document.getElementById('swap-btn')?.addEventListener('click', async () => {
-          const statusEl = document.getElementById('status-msg');
           try {
-            const tIn = activeChainConfig.tokens[document.getElementById('token-in').value];
-            const tOut = activeChainConfig.tokens[document.getElementById('token-out').value];
+            const tIn = activeChainConfig.tokens[Number(document.getElementById('token-in').value)];
+            const tOut = activeChainConfig.tokens[Number(document.getElementById('token-out').value)];
             const amtStr = document.getElementById('amount-in').value;
             const slippage = parseFloat(document.getElementById('slippage').value || '0.5');
-            const signer = await getProvider().getSigner();
-            const amountOutMin = (expectedOutWei * (10000n - BigInt(Math.floor(slippage * 100)))) / 10000n;
-            statusEl.textContent = 'Executing swapDirect...';
-            const tx = await new Contract(activeChainConfig.router, ROUTER_ABI, signer).swapDirect(currentPoolAddr, tIn.address, tOut.address, parseUnits(amtStr, tIn.decimals), amountOutMin);
+            const signer = await getWalletProvider().getSigner();
+            const bps = BigInt(Math.max(0, Math.min(5000, Math.floor(slippage * 100))));
+            const amountOutMin = (expectedOutWei * (10000n - bps)) / 10000n;
+            if (statusEl) statusEl.textContent = 'Executing swapDirect...';
+            const tx = await new Contract(activeChainConfig.router, ROUTER_ABI, signer).swapDirect(
+              currentPoolAddr,
+              tIn.address,
+              tOut.address,
+              parseUnits(amtStr, tIn.decimals),
+              amountOutMin
+            );
             await tx.wait();
-            statusEl.textContent = `Swap confirmed! Tx: ${tx.hash}`;
+            if (statusEl) statusEl.textContent = `Swap confirmed! Tx: ${tx.hash}`;
             await window.updateQuote();
           } catch (err) {
-            statusEl.textContent = `Swap failed: ${err.reason || err.message}`;
+            if (statusEl) statusEl.textContent = `Swap failed: ${err.shortMessage || err.reason || err.message}`;
           }
         });
       }
@@ -144,8 +391,10 @@
 
       modal.subscribeNetwork((networkState) => {
         const chainSelect = document.getElementById('chain-select');
-        if (chainSelect && networkState?.chainId && NETWORKS[networkState.chainId]) {
-          chainSelect.value = String(networkState.chainId);
+        if (networkState?.chainId && CHAIN_CONFIG[Number(networkState.chainId)]) {
+          activeChainId = Number(networkState.chainId);
+          activeChainConfig = CHAIN_CONFIG[activeChainId];
+          if (chainSelect) chainSelect.value = String(activeChainId);
         }
         window.refreshRotonUI?.();
       });
