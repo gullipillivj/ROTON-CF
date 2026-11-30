@@ -12,13 +12,17 @@
       import { BrowserProvider, JsonRpcProvider, Contract, parseUnits, formatUnits } from 'https://esm.sh/ethers@6.13.0';
 
       const projectId = 'db6af3372f722385b2e4c5df24341c63';
-      const NETWORKS = { 56: bsc, 137: polygon, 1: mainnet };
+
+      const NETWORKS = {
+        56: bsc,
+        137: polygon,
+        1: mainnet
+      };
 
       const ERC20_ABI = [
         'function balanceOf(address account) view returns (uint256)',
         'function allowance(address owner, address spender) view returns (uint256)',
-        'function approve(address spender, uint256 amount) returns (bool)',
-        'function decimals() view returns (uint8)'
+        'function approve(address spender, uint256 amount) returns (bool)'
       ];
 
       const V2_POOL_ABI = [
@@ -36,7 +40,6 @@
           name: 'BNB Smart Chain (56)',
           rpc: 'https://bsc-dataseed.binance.org',
           router: '0x6c1F7E61Ce370414807e2a8Dd7a746F00dc7B56B',
-          poolsUrl: 'https://gullipillivj.github.io/ROTON-CF/pools_bsc.json',
           tokens: [
             { symbol: 'WBNB',  address: '0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c', decimals: 18 },
             { symbol: 'USDT',  address: '0x55d398326f99059fF775485246999027B3197955', decimals: 18 },
@@ -47,20 +50,19 @@
             { symbol: 'RRTR',  address: '0xE7c921e2f78a9BCA5e959acf4517501F426BfE30', decimals: 18 }
           ],
           pools: [
-            { pair: 'WBNB/USDT',  poolAddress: '0x16b9a82891338f9ba80e2d6970fdda79d1eb0dae', type: 'v2' },
-            { pair: 'USDT/CAKE',  poolAddress: '0x58f876857a02d6762e0101bb5c46a8c1ed44dc16', type: 'v2' },
-            { pair: 'WBNB/CAKE',  poolAddress: '0x58f876857a02d6762e0101bb5c46a8c1ed44dc16', type: 'v2' },
-            { pair: 'USDC/WBNB',  poolAddress: '0xd99cc4f18635c75402a5078107775a7c2d96924d', type: 'v2' },
-            { pair: 'BTCB/WBNB',  poolAddress: '0xf45cd23f666248d281e05d0487d60925dd7bc601', type: 'v2' },
-            { pair: 'WETH/WBNB',  poolAddress: '0x7213a321F1855CF1779f42c0CD85d3D95291D34C', type: 'v2' },
-            { pair: 'RRTR/RRTRN', poolAddress: '0x4444b60b02493Bc615238ae58d366FD33a271B64', type: 'v2' }
+            { pair: 'WBNB/USDT',  poolAddress: '0x16b9a82891338f9ba80e2d6970fdda79d1eb0dae' },
+            { pair: 'USDT/CAKE',  poolAddress: '0x58f876857a02d6762e0101bb5c46a8c1ed44dc16' },
+            { pair: 'WBNB/CAKE',  poolAddress: '0x58f876857a02d6762e0101bb5c46a8c1ed44dc16' },
+            { pair: 'USDC/WBNB',  poolAddress: '0xd99cc4f18635c75402a5078107775a7c2d96924d' },
+            { pair: 'BTCB/WBNB',  poolAddress: '0xf45cd23f666248d281e05d0487d60925dd7bc601' },
+            { pair: 'WETH/WBNB',  poolAddress: '0x7213a321F1855CF1779f42c0CD85d3D95291D34C' },
+            { pair: 'RRTR/RRTRN', poolAddress: '0x4444b60b02493Bc615238ae58d366FD33a271B64' }
           ]
         },
         137: {
           name: 'Polygon Mainnet (137)',
           rpc: 'https://polygon-bor-rpc.publicnode.com',
           router: '0xa0365E4360e4Fc0Cf08597fAf5d72A384DdEf26e',
-          poolsUrl: 'https://raw.githubusercontent.com/gullipillivj/ROTON-CF/main/pools_polygon.json',
           tokens: [
             { symbol: 'USDC',  address: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359', decimals: 6 },
             { symbol: 'XSGD',  address: '0x769434dcA8b37780D87A42cB9839d34c5f0212b7', decimals: 6 },
@@ -73,13 +75,13 @@
             { symbol: 'RRTRN', address: '0xE7c921e2f78a9BCA5e959acf4517501F426BfE30', decimals: 18 }
           ],
           pools: [
-            { pair: 'WPOL/USDC',  poolAddress: '0x6d9e8dbb2779853db00418d4dcf96f3987cfc9d2', type: 'v2' },
-            { pair: 'JPYC/USDC',  poolAddress: '0xF31AEAd34D7f7652BADc72dFeC7D6f4cB6019c98', type: 'v2' },
-            { pair: 'EURe/USDC',  poolAddress: '0x259803fca7b5e6676B514dF306e3eEeE8CbF17CA', type: 'v2' },
-            { pair: 'XSGD/USDC',  poolAddress: '0xD348735289D866d23019Bf9B85b760210A0431c5', type: 'v2' },
-            { pair: 'TGBP/USDC',  poolAddress: '0x60bA63a602A4b597833ec0664376454344ff6D41', type: 'v2' },
-            { pair: 'AUSD/USDC',  poolAddress: '0x3BFC53D1AF11c0D406cE65C15b8Ee874B5660110', type: 'v2' },
-            { pair: 'RRTR/USDC',  poolAddress: '0xC5639Cfca615a647F0ebb6ad635510A490108B94', type: 'v2' }
+            { pair: 'WPOL/USDC',  poolAddress: '0x6d9e8dbb2779853db00418d4dcf96f3987cfc9d2' },
+            { pair: 'JPYC/USDC',  poolAddress: '0xF31AEAd34D7f7652BADc72dFeC7D6f4cB6019c98' },
+            { pair: 'EURe/USDC',  poolAddress: '0x259803fca7b5e6676B514dF306e3eEeE8CbF17CA' },
+            { pair: 'XSGD/USDC',  poolAddress: '0xD348735289D866d23019Bf9B85b760210A0431c5' },
+            { pair: 'TGBP/USDC',  poolAddress: '0x60bA63a602A4b597833ec0664376454344ff6D41' },
+            { pair: 'AUSD/USDC',  poolAddress: '0x3BFC53D1AF11c0D406cE65C15b8Ee874B5660110' },
+            { pair: 'RRTR/USDC',  poolAddress: '0xC5639Cfca615a647F0ebb6ad635510A490108B94' }
           ]
         }
       };
@@ -89,25 +91,28 @@
       let currentPoolAddr = null;
       let expectedOutWei = 0n;
 
+      const metadata = {
+        name: 'Roton Swap',
+        description: 'Roton Multi-Chain Router',
+        url: window.location.origin,
+        icons: []
+      };
+
       const modal = createAppKit({
         adapters: [new EthersAdapter()],
         networks: [bsc, polygon, mainnet],
         defaultNetwork: bsc,
         projectId,
-        metadata: {
-          name: 'Roton Swap',
-          description: 'Roton Multi-Chain Router',
-          url: window.location.origin,
-          icons: []
-        },
-        features: { analytics: false }
+        metadata,
+        features: {
+          analytics: false
+        }
       });
 
       window.appKitModal = modal;
 
       function getWalletProvider() {
-        const provider = new BrowserProvider(modal.getWalletProvider());
-        return provider;
+        return new BrowserProvider(modal.getWalletProvider());
       }
 
       function getReadProvider(chainId) {
@@ -126,13 +131,14 @@
         };
         const a = norm(symIn);
         const b = norm(symOut);
-        return pools.find((p) => {
-          if (p.type && p.type !== 'v2') return false;
-          if (!p.poolAddress || p.poolAddress.length !== 42) return false;
-          const parts = (p.pair || '').split('/').map((x) => norm(x.trim()));
-          if (parts.length !== 2) return false;
-          return (parts[0] === a && parts[1] === b) || (parts[0] === b && parts[1] === a);
-        }) || null;
+        return (
+          pools.find((p) => {
+            if (!p.poolAddress || p.poolAddress.length !== 42) return false;
+            const parts = (p.pair || '').split('/').map((x) => norm(x.trim()));
+            if (parts.length !== 2) return false;
+            return (parts[0] === a && parts[1] === b) || (parts[0] === b && parts[1] === a);
+          }) || null
+        );
       }
 
       function populateTokensForChain(chainId) {
@@ -216,7 +222,9 @@
           poolEl.textContent = currentPoolAddr ? `${poolMatch.pair} (${currentPoolAddr})` : 'No V2 pool for pair';
         }
 
-        const validInputs = Boolean(tIn && tOut && tIn.address !== tOut.address && currentPoolAddr && amtStr && Number(amtStr) > 0);
+        const validInputs = Boolean(
+          tIn && tOut && tIn.address !== tOut.address && currentPoolAddr && amtStr && Number(amtStr) > 0
+        );
         if (approveBtn) approveBtn.disabled = !validInputs;
 
         if (!validInputs) {
@@ -243,7 +251,7 @@
             if (estEl) estEl.textContent = 'Empty reserves';
             if (swapBtn) swapBtn.disabled = true;
           }
-        } catch (err) {
+        } catch (_) {
           if (estEl) estEl.textContent = '-';
           if (swapBtn) swapBtn.disabled = true;
         }
@@ -260,29 +268,32 @@
       };
 
       window.switchChain = async (chainId) => {
-        const targetId = Number(chainId);
-        const targetNetwork = NETWORKS[targetId];
+        const targetNetwork = NETWORKS[Number(chainId)];
         const statusEl = document.getElementById('status-msg');
         if (!targetNetwork) return;
+
         try {
           await modal.switchNetwork(targetNetwork);
-          activeChainId = CHAIN_CONFIG[targetId] ? targetId : activeChainId;
-          activeChainConfig = CHAIN_CONFIG[activeChainId];
-          populateTokensForChain(activeChainId);
-          await window.updateQuote();
+          if (CHAIN_CONFIG[Number(chainId)]) {
+            activeChainId = Number(chainId);
+            activeChainConfig = CHAIN_CONFIG[activeChainId];
+            populateTokensForChain(activeChainId);
+            await window.updateQuote();
+          }
           if (statusEl) {
             statusEl.textContent = `Switched to ${targetNetwork.name}`;
             statusEl.className = 'text-xs font-mono text-emerald-400';
           }
         } catch (err) {
+          console.error('Chain switch failed:', err);
           if (statusEl) {
-            statusEl.textContent = `Switch failed: ${err.shortMessage || err.message || 'User rejected'}`;
+            statusEl.textContent = `Switch failed: ${err.message || 'User rejected'}`;
             statusEl.className = 'text-xs font-mono text-rose-400';
           }
         }
       };
 
-      function initUI() {
+      window.addEventListener('DOMContentLoaded', () => {
         const connectBtn = document.getElementById('connect-wallet');
         const disconnectBtn = document.getElementById('disconnect-wallet');
         const chainSelect = document.getElementById('chain-select');
@@ -292,10 +303,20 @@
 
         if (connectBtn) {
           connectBtn.hidden = false;
-          connectBtn.onclick = () => modal.open();
+          connectBtn.addEventListener('click', () => modal.open());
         }
-        if (disconnectBtn) disconnectBtn.onclick = () => modal.disconnect();
-        if (chainSelect) chainSelect.onchange = (e) => window.switchChain(e.target.value);
+
+        if (disconnectBtn) {
+          disconnectBtn.addEventListener('click', async () => {
+            await modal.disconnect();
+          });
+        }
+
+        if (chainSelect) {
+          chainSelect.addEventListener('change', (e) => {
+            window.switchChain(e.target.value);
+          });
+        }
 
         document.getElementById('token-in')?.addEventListener('change', window.updateQuote);
         document.getElementById('token-out')?.addEventListener('change', window.updateQuote);
@@ -316,7 +337,7 @@
             await tx.wait();
             if (statusEl) statusEl.textContent = `Approved ${tIn.symbol}! Ready to swap.`;
           } catch (err) {
-            if (statusEl) statusEl.textContent = `Approval failed: ${err.shortMessage || err.reason || err.message}`;
+            if (statusEl) statusEl.textContent = `Approval failed: ${err.reason || err.message}`;
           }
         });
 
@@ -341,60 +362,64 @@
             if (statusEl) statusEl.textContent = `Swap confirmed! Tx: ${tx.hash}`;
             await window.updateQuote();
           } catch (err) {
-            if (statusEl) statusEl.textContent = `Swap failed: ${err.shortMessage || err.reason || err.message}`;
+            if (statusEl) statusEl.textContent = `Swap failed: ${err.reason || err.message}`;
           }
         });
-      }
-
-      if (document.readyState === 'loading') {
-        window.addEventListener('DOMContentLoaded', initUI);
-      } else {
-        initUI();
-      }
+      });
 
       modal.subscribeAccount((state) => {
         const connectBtn = document.getElementById('connect-wallet');
         const disconnectBtn = document.getElementById('disconnect-wallet');
         const chainSelect = document.getElementById('chain-select');
         const addressEl = document.getElementById('wallet-address');
+        const statusEl = document.getElementById('status-msg');
         const swapCard = document.getElementById('roton-swap-card');
 
         if (state.isConnected && state.address) {
           window.userAddress = state.address;
+
           if (connectBtn) {
             connectBtn.textContent = `${state.address.slice(0, 6)}...${state.address.slice(-4)}`;
-            connectBtn.className = 'px-5 py-3 rounded-xl font-semibold bg-slate-800 text-emerald-400 border border-slate-700 cursor-pointer transition';
+            connectBtn.className =
+              'px-5 py-3 rounded-xl font-semibold bg-slate-800 text-emerald-400 border border-slate-700 cursor-pointer transition';
           }
+
           if (disconnectBtn) disconnectBtn.hidden = false;
           if (chainSelect) chainSelect.hidden = false;
           if (swapCard) swapCard.hidden = false;
+
           if (addressEl) {
             addressEl.textContent = `Connected: ${state.address}`;
             addressEl.hidden = false;
           }
+
           window.refreshRotonUI?.();
         } else {
           window.userAddress = null;
+
           if (connectBtn) {
             connectBtn.textContent = 'Connect Wallet';
-            connectBtn.className = 'px-5 py-3 rounded-xl font-semibold bg-white text-slate-950 hover:bg-slate-200 cursor-pointer transition';
+            connectBtn.className =
+              'px-5 py-3 rounded-xl font-semibold bg-white text-slate-950 hover:bg-slate-200 cursor-pointer transition';
           }
+
           if (disconnectBtn) disconnectBtn.hidden = true;
           if (chainSelect) chainSelect.hidden = true;
           if (swapCard) swapCard.hidden = true;
+
           if (addressEl) {
             addressEl.textContent = '';
             addressEl.hidden = true;
           }
+
+          if (statusEl) statusEl.textContent = '';
         }
       });
 
       modal.subscribeNetwork((networkState) => {
         const chainSelect = document.getElementById('chain-select');
-        if (networkState?.chainId && CHAIN_CONFIG[Number(networkState.chainId)]) {
-          activeChainId = Number(networkState.chainId);
-          activeChainConfig = CHAIN_CONFIG[activeChainId];
-          if (chainSelect) chainSelect.value = String(activeChainId);
+        if (chainSelect && networkState?.chainId && NETWORKS[networkState.chainId]) {
+          chainSelect.value = String(networkState.chainId);
         }
         window.refreshRotonUI?.();
       });
@@ -402,13 +427,34 @@
   </head>
   <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col items-center justify-center gap-4 p-6">
     <div class="flex flex-wrap items-center justify-center gap-3">
-      <button id="connect-wallet" type="button" class="px-5 py-3 rounded-xl font-semibold bg-white text-slate-950 hover:bg-slate-200 cursor-pointer transition" hidden>Connect Wallet</button>
-      <select id="chain-select" aria-label="Select Network" class="px-4 py-3 rounded-xl font-semibold bg-slate-900 text-slate-100 border border-slate-700 focus:outline-none focus:border-emerald-500 cursor-pointer" hidden>
+      <button
+        id="connect-wallet"
+        type="button"
+        class="px-5 py-3 rounded-xl font-semibold bg-white text-slate-950 hover:bg-slate-200 cursor-pointer transition"
+        hidden
+      >
+        Connect Wallet
+      </button>
+
+      <select
+        id="chain-select"
+        aria-label="Select Network"
+        class="px-4 py-3 rounded-xl font-semibold bg-slate-900 text-slate-100 border border-slate-700 focus:outline-none focus:border-emerald-500 cursor-pointer"
+        hidden
+      >
         <option value="56">BNB Smart Chain (56)</option>
         <option value="137">Polygon (137)</option>
         <option value="1">Ethereum (1)</option>
       </select>
-      <button id="disconnect-wallet" type="button" class="px-5 py-3 rounded-xl font-semibold bg-rose-950/60 text-rose-300 border border-rose-800/70 hover:bg-rose-900/60 cursor-pointer transition" hidden>Disconnect</button>
+
+      <button
+        id="disconnect-wallet"
+        type="button"
+        class="px-5 py-3 rounded-xl font-semibold bg-rose-950/60 text-rose-300 border border-rose-800/70 hover:bg-rose-900/60 cursor-pointer transition"
+        hidden
+      >
+        Disconnect
+      </button>
     </div>
 
     <p id="wallet-address" class="text-sm font-mono text-emerald-400" hidden></p>
