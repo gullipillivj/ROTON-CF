@@ -414,12 +414,15 @@
         BrowserProvider,
         JsonRpcProvider,
         Contract,
-        isAddress,
+        getAddress,
         parseUnits,
         formatUnits
       } from 'https://esm.sh/ethers@6.13.0';
 
       const PROJECT_ID = 'db6af3372f722385b2e4c5df24341c63';
+
+      const validAddr = (a) => typeof a === 'string' && /^0x[0-9a-fA-F]{40}$/.test(a.trim());
+      const normAddr = (a) => getAddress(a.trim().toLowerCase());
 
       const CONTRACTS = {
         polygon: {
@@ -446,29 +449,29 @@
 
       const DEFAULT_TOKENS = {
         polygon: [
-          { symbol: 'XSGD', address: '0x769434dcA8b37780D87A42cB9839d34c5f0212b7', decimals: 6 },
-          { symbol: 'USDC', address: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359', decimals: 6 },
-          { symbol: 'WPOL', address: '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270', decimals: 18 },
-          { symbol: 'JPYC', address: '0xE7C3D8C9a439feDe00D2600032D5dB0Be71C3c29', decimals: 18 },
-          { symbol: 'EURe', address: '0xE0aEa583266584DafBB3f9C3211d5588c73fEa8d', decimals: 18 },
-          { symbol: 'tGBP', address: '0x27f6c8289550fCE67f6B50BeD1F519966aFE5287', decimals: 18 },
-          { symbol: 'AUSD', address: '0x00000000eFE302BEAA2b3e6e1b18d08D69a9012a', decimals: 6 },
+          { symbol: 'XSGD', address: '0x769434dca8b37780d87a42cb9839d34c5f0212b7', decimals: 6 },
+          { symbol: 'USDC', address: '0x3c499c542cef5e3811e1192ce70d8cc03d5c3359', decimals: 6 },
+          { symbol: 'WPOL', address: '0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270', decimals: 18 },
+          { symbol: 'JPYC', address: '0xe7c3d8c9a439fede00d2600032d5db0be71c3c29', decimals: 18 },
+          { symbol: 'EURe', address: '0xe0aea583266584dafbb3f9c3211d5588c73fea8d', decimals: 18 },
+          { symbol: 'tGBP', address: '0x27f6c8289550fce67f6b50bed1f519966afe5287', decimals: 18 },
+          { symbol: 'AUSD', address: '0x00000000efe302beaa2b3e6e1b18d08d69a9012a', decimals: 6 },
         ],
         bsc: [
-          { symbol: 'WBNB', address: '0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c', decimals: 18 },
-          { symbol: 'USDT', address: '0x55d398326f99059fF775485246999027B3197955', decimals: 18 },
-          { symbol: 'USDC', address: '0x8AC76a51cc950d9822d68b83fe1ad97b32cd580d', decimals: 18 },
+          { symbol: 'WBNB', address: '0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c', decimals: 18 },
+          { symbol: 'USDT', address: '0x55d398326f99059ff775485246999027b3197955', decimals: 18 },
+          { symbol: 'USDC', address: '0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d', decimals: 18 },
         ],
       };
 
       const DEFAULT_POOLS = {
         polygon: [
-          { name: 'XSGD/USDC', address: '0xD348735289D866d23019Bf9B85b760210A0431c5' },
+          { name: 'XSGD/USDC', address: '0xd348735289d866d23019bf9b85b760210a0431c5' },
           { name: 'WPOL/USDC', address: '0x6d9e8dbb2779853db00418d4dcf96f3987cfc9d2' },
-          { name: 'JPYC/USDC', address: '0xF31AEAd34D7f7652BADc72dFeC7D6f4cB6019c98' },
-          { name: 'EURC/USDC', address: '0x259803fca7b5e6676B514dF306e3eEeE8CbF17CA' },
-          { name: 'AUSD/USDC', address: '0x3BFC53D1AF11c0D406cE65C15b8Ee874B5660110' },
-          { name: 'RRTR/USDC', address: '0xC5639Cfca615a647F0ebb6ad635510A490108B94' },
+          { name: 'JPYC/USDC', address: '0xf31aead34d7f7652badc72dfec7d6f4cb6019c98' },
+          { name: 'EURC/USDC', address: '0x259803fca7b5e6676b514df306e3eeee8cbf17ca' },
+          { name: 'AUSD/USDC', address: '0x3bfc53d1af11c0d406ce65c15b8ee874b5660110' },
+          { name: 'RRTR/USDC', address: '0xc5639cfca615a647f0ebb6ad635510a490108b94' },
         ],
         bsc: [
           { name: 'WBNB/USDT', address: '0x16b9a82891338f9ba80e2d6970fdda79d1eb0dae' },
@@ -626,8 +629,8 @@
           selIn.value = tokens[0].address;
           selOut.value = tokens[1].address;
         } else {
-          if (tokens.some((t) => t.address === prevIn)) selIn.value = prevIn;
-          if (tokens.some((t) => t.address === prevOut)) selOut.value = prevOut;
+          if (tokens.some((t) => t.address.toLowerCase() === prevIn.toLowerCase())) selIn.value = prevIn;
+          if (tokens.some((t) => t.address.toLowerCase() === prevOut.toLowerCase())) selOut.value = prevOut;
         }
 
         selPool.innerHTML = '<option value="">Select pool or use address below</option>';
@@ -637,7 +640,7 @@
 
         if (selectDefaults && pools.length >= 1) {
           selPool.value = pools[0].address;
-        } else if (pools.some((p) => p.address === prevPool)) {
+        } else if (pools.some((p) => p.address.toLowerCase() === prevPool.toLowerCase())) {
           selPool.value = prevPool;
         }
 
@@ -698,7 +701,7 @@
                 const raw = modal.getWalletProvider?.();
                 await raw.request({
                   method: 'wallet_watchAsset',
-                  params: { type: 'ERC20', options: { address: t.address, symbol: t.symbol, decimals: t.decimals } },
+                  params: { type: 'ERC20', options: { address: normAddr(t.address), symbol: t.symbol, decimals: t.decimals } },
                 });
                 showToast(`${t.symbol} added to wallet`, 'success');
               } catch (e) {
@@ -724,7 +727,7 @@
         infoEl.hidden = true;
         adminCard.hidden = true;
 
-        if (!isAddress(addr)) {
+        if (!validAddr(addr)) {
           if (addr) {
             errEl.textContent = 'Not a valid address.';
             errEl.hidden = false;
@@ -734,7 +737,7 @@
 
         try {
           const pub = getPub();
-          const c = new Contract(addr, SWAP_ABI, pub);
+          const c = new Contract(normAddr(addr), SWAP_ABI, pub);
           const [commission, denom, feeRecipient, owner] = await Promise.all([
             c.COMMISSION_BPS(),
             c.BPS_DENOMINATOR(),
@@ -750,7 +753,7 @@
           document.getElementById('info-commission').textContent = `${((Number(commission) * 100) / Number(denom)).toFixed(2)}%`;
           document.getElementById('info-fee-recipient').textContent = short(feeRecipient);
           document.getElementById('info-owner').textContent = short(owner);
-          document.getElementById('info-explorer').href = `${CONTRACTS[chainKey].explorer}/address/${addr}`;
+          document.getElementById('info-explorer').href = `${CONTRACTS[chainKey].explorer}/address/${normAddr(addr)}`;
           infoEl.hidden = false;
 
           if (walletAddress && owner.toLowerCase() === walletAddress.toLowerCase()) {
@@ -773,7 +776,7 @@
         metaEl.textContent = '';
         amtLabel.textContent = 'Amount';
 
-        if (!isAddress(tokenIn)) {
+        if (!validAddr(tokenIn)) {
           updateCommissionDisplay();
           return;
         }
@@ -786,12 +789,12 @@
 
         try {
           const pub = getPub();
-          const t = new Contract(tokenIn, ERC20_ABI, pub);
+          const t = new Contract(normAddr(tokenIn), ERC20_ABI, pub);
           const [symbol, decimals, balance, allowance] = await Promise.all([
             t.symbol(),
             t.decimals(),
-            walletAddress ? t.balanceOf(walletAddress) : Promise.resolve(0n),
-            walletAddress && isAddress(contractAddr) ? t.allowance(walletAddress, contractAddr) : Promise.resolve(0n),
+            walletAddress ? t.balanceOf(normAddr(walletAddress)) : Promise.resolve(0n),
+            walletAddress && validAddr(contractAddr) ? t.allowance(normAddr(walletAddress), normAddr(contractAddr)) : Promise.resolve(0n),
           ]);
           currentTokenInMeta = {
             symbol,
@@ -808,11 +811,11 @@
       async function refreshTokenOutDecimals() {
         const tokenOut = document.getElementById('swap-token-out').value;
         currentOutDecimals = null;
-        if (isAddress(tokenOut)) {
+        if (validAddr(tokenOut)) {
           const fallbackTok = getAllTokens().find((t) => t.address.toLowerCase() === tokenOut.toLowerCase());
           if (fallbackTok) currentOutDecimals = fallbackTok.decimals;
           try {
-            const t = new Contract(tokenOut, ERC20_ABI, getPub());
+            const t = new Contract(normAddr(tokenOut), ERC20_ABI, getPub());
             currentOutDecimals = Number(await t.decimals());
           } catch (_) {}
         }
@@ -841,7 +844,7 @@
         const minOutStr = document.getElementById('swap-min-out').value.trim();
         const manualPool = document.getElementById('swap-pool-manual').value.trim();
         const selectedPool = document.getElementById('swap-pool-select').value.trim();
-        const poolAddr = isAddress(manualPool) ? manualPool : selectedPool;
+        const poolAddr = validAddr(manualPool) ? manualPool : selectedPool;
         const targetRouter = document.getElementById('swap-target-router').value.trim();
         const calldata = document.getElementById('swap-calldata').value.trim();
 
@@ -922,15 +925,15 @@
       document.getElementById('btn-swap-approve').onclick = async () => {
         if (busy) return;
         const { contractAddr, tokenIn, amountWei } = getSwapInputs();
-        if (!isAddress(contractAddr) || !isAddress(tokenIn) || amountWei <= 0n) {
+        if (!validAddr(contractAddr) || !validAddr(tokenIn) || amountWei <= 0n) {
           showToast('Enter contract, From token, and Amount first.', 'error');
           return;
         }
         busy = true;
         try {
           const signer = await getSigner();
-          const erc20 = new Contract(tokenIn, ERC20_ABI, signer);
-          const tx = await erc20.approve(contractAddr, amountWei);
+          const erc20 = new Contract(normAddr(tokenIn), ERC20_ABI, signer);
+          const tx = await erc20.approve(normAddr(contractAddr), amountWei);
           showToast('Approval sent…', 'info', `${CONTRACTS[chainKey].explorer}/tx/${tx.hash}`);
           await tx.wait();
           showToast('Approval confirmed', 'success', `${CONTRACTS[chainKey].explorer}/tx/${tx.hash}`);
@@ -945,11 +948,11 @@
       document.getElementById('btn-swap-execute').onclick = async () => {
         if (busy) return;
         const { contractAddr, tokenIn, tokenOut, amountWei, minWei, poolAddr, targetRouter, calldata } = getSwapInputs();
-        if (!isAddress(contractAddr)) {
+        if (!validAddr(contractAddr)) {
           showToast('Enter a valid Roton contract address.', 'error');
           return;
         }
-        if (!isAddress(tokenIn) || !isAddress(tokenOut)) {
+        if (!validAddr(tokenIn) || !validAddr(tokenOut)) {
           showToast('Select From token and To token.', 'error');
           return;
         }
@@ -960,16 +963,16 @@
         busy = true;
         try {
           const signer = await getSigner();
-          const router = new Contract(contractAddr, SWAP_ABI, signer);
+          const router = new Contract(normAddr(contractAddr), SWAP_ABI, signer);
           let tx;
           if (swapMode === 'direct') {
-            if (!isAddress(poolAddr)) {
+            if (!validAddr(poolAddr)) {
               showToast('Select or enter a valid V2 pool address.', 'error');
               return;
             }
-            tx = await router.swapDirect(poolAddr, tokenIn, tokenOut, amountWei, minWei);
+            tx = await router.swapDirect(normAddr(poolAddr), normAddr(tokenIn), normAddr(tokenOut), amountWei, minWei);
           } else {
-            tx = await router.swapViaRouter(targetRouter, tokenIn, tokenOut, amountWei, minWei, calldata);
+            tx = await router.swapViaRouter(normAddr(targetRouter), normAddr(tokenIn), normAddr(tokenOut), amountWei, minWei, calldata);
           }
           showToast('Swap sent…', 'info', `${CONTRACTS[chainKey].explorer}/tx/${tx.hash}`);
           await tx.wait();
@@ -984,16 +987,16 @@
 
       document.getElementById('btn-add-token').onclick = async () => {
         const addr = document.getElementById('add-token-addr').value.trim();
-        if (!isAddress(addr)) {
+        if (!validAddr(addr)) {
           showToast('Enter a valid token address.', 'error');
           return;
         }
         try {
-          const t = new Contract(addr, ERC20_ABI, getPub());
+          const t = new Contract(normAddr(addr), ERC20_ABI, getPub());
           const [symbol, decimals] = await Promise.all([t.symbol(), t.decimals()]);
           savedData.tokens[chainKey] = [
             ...savedData.tokens[chainKey].filter((x) => x.address.toLowerCase() !== addr.toLowerCase()),
-            { symbol, decimals: Number(decimals), address: addr },
+            { symbol, decimals: Number(decimals), address: normAddr(addr) },
           ];
           persistSaved();
           document.getElementById('add-token-addr').value = '';
@@ -1007,13 +1010,13 @@
       document.getElementById('btn-add-pool').onclick = () => {
         const addr = document.getElementById('add-pool-addr').value.trim();
         const name = document.getElementById('add-pool-name').value.trim() || short(addr);
-        if (!isAddress(addr)) {
+        if (!validAddr(addr)) {
           showToast('Enter a valid pool address.', 'error');
           return;
         }
         savedData.pools[chainKey] = [
           ...savedData.pools[chainKey].filter((x) => x.address.toLowerCase() !== addr.toLowerCase()),
-          { name, address: addr },
+          { name, address: normAddr(addr) },
         ];
         persistSaved();
         document.getElementById('add-pool-name').value = '';
@@ -1028,14 +1031,14 @@
         const stats = document.getElementById('tok-util-stats');
         utilTokenMeta = null;
         stats.hidden = true;
-        if (isAddress(addr)) {
+        if (validAddr(addr)) {
           try {
-            const t = new Contract(addr, ERC20_ABI, getPub());
+            const t = new Contract(normAddr(addr), ERC20_ABI, getPub());
             const [symbol, decimals, balance, allowance] = await Promise.all([
               t.symbol(),
               t.decimals(),
-              walletAddress ? t.balanceOf(walletAddress) : Promise.resolve(0n),
-              walletAddress && isAddress(contractAddr) ? t.allowance(walletAddress, contractAddr) : Promise.resolve(0n),
+              walletAddress ? t.balanceOf(normAddr(walletAddress)) : Promise.resolve(0n),
+              walletAddress && validAddr(contractAddr) ? t.allowance(normAddr(walletAddress), normAddr(contractAddr)) : Promise.resolve(0n),
             ]);
             utilTokenMeta = { symbol, decimals: Number(decimals) };
             document.getElementById('tok-util-bal').textContent = `${formatUnits(balance, decimals)} ${symbol}`;
@@ -1053,8 +1056,8 @@
         const to = document.getElementById('tok-util-to').value.trim();
         try {
           const signer = await getSigner();
-          const t = new Contract(addr, ERC20_ABI, signer);
-          const tx = await t.transfer(to, parseUnits(amt, utilTokenMeta?.decimals ?? 6));
+          const t = new Contract(normAddr(addr), ERC20_ABI, signer);
+          const tx = await t.transfer(normAddr(to), parseUnits(amt, utilTokenMeta?.decimals ?? 6));
           showToast('Transfer sent…', 'info');
           await tx.wait();
           showToast('Transfer confirmed', 'success');
@@ -1070,8 +1073,8 @@
         const contractAddr = document.getElementById('contract-address').value.trim();
         try {
           const signer = await getSigner();
-          const t = new Contract(addr, ERC20_ABI, signer);
-          const tx = await t.approve(contractAddr, parseUnits(amt, utilTokenMeta?.decimals ?? 6));
+          const t = new Contract(normAddr(addr), ERC20_ABI, signer);
+          const tx = await t.approve(normAddr(contractAddr), parseUnits(amt, utilTokenMeta?.decimals ?? 6));
           showToast('Approval sent…', 'info');
           await tx.wait();
           showToast('Approval confirmed', 'success');
@@ -1087,9 +1090,9 @@
         const contractAddr = document.getElementById('contract-address').value.trim();
         const st = document.getElementById('admin-router-status');
         st.textContent = '';
-        if (isAddress(r) && isAddress(contractAddr)) {
+        if (validAddr(r) && validAddr(contractAddr)) {
           try {
-            const allowed = await new Contract(contractAddr, SWAP_ABI, getPub()).allowedRouters(r);
+            const allowed = await new Contract(normAddr(contractAddr), SWAP_ABI, getPub()).allowedRouters(normAddr(r));
             st.textContent = `Currently ${allowed ? 'allowed' : 'not allowed'}`;
           } catch (_) {}
         }
@@ -1100,7 +1103,7 @@
         const contractAddr = document.getElementById('contract-address').value.trim();
         try {
           const signer = await getSigner();
-          const tx = await new Contract(contractAddr, SWAP_ABI, signer).setAllowedRouter(r, true);
+          const tx = await new Contract(normAddr(contractAddr), SWAP_ABI, signer).setAllowedRouter(normAddr(r), true);
           await tx.wait();
           showToast('Router allowed', 'success');
         } catch (e) {
@@ -1113,7 +1116,7 @@
         const contractAddr = document.getElementById('contract-address').value.trim();
         try {
           const signer = await getSigner();
-          const tx = await new Contract(contractAddr, SWAP_ABI, signer).setAllowedRouter(r, false);
+          const tx = await new Contract(normAddr(contractAddr), SWAP_ABI, signer).setAllowedRouter(normAddr(r), false);
           await tx.wait();
           showToast('Router disallowed', 'success');
         } catch (e) {
@@ -1126,7 +1129,7 @@
         const contractAddr = document.getElementById('contract-address').value.trim();
         try {
           const signer = await getSigner();
-          const tx = await new Contract(contractAddr, SWAP_ABI, signer).setFeeRecipient(feeAddr);
+          const tx = await new Contract(normAddr(contractAddr), SWAP_ABI, signer).setFeeRecipient(normAddr(feeAddr));
           await tx.wait();
           showToast('Fee recipient updated', 'success');
           loadContractInfo();
