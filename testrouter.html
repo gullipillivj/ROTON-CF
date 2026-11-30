@@ -205,3 +205,11 @@
         const tx = await router.swapDirect(poolAddr, tokenInAddr, tokenOutAddr, amountInWei, latestMinOut);
         setStatus(`Transaction sent: ${tx.hash}`);
         await tx.wait();
+
+            function setStatus(msg) {
+      document.getElementById("status").innerText = msg;
+    }
+  </script>
+</body>
+</html>
+
