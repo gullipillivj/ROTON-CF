@@ -3,48 +3,37 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Roton Swap — Reown WalletConnect</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <title>Roton Multi-Chain Swap</title>
+    <script src="https://tailwindcss.com"></script>
     <script type="module">
-      import { createAppKit } from 'https://esm.sh/@reown/appkit';
-      import { EthersAdapter } from 'https://esm.sh/@reown/appkit-adapter-ethers';
-      import { mainnet, bsc, polygon } from 'https://esm.sh/@reown/appkit/networks';
+      import { createAppKit } from 'https://esm.sh';
+      import { EthersAdapter } from 'https://esm.sh-adapter-ethers';
+      import { mainnet, bsc, polygon } from 'https://esm.sh/networks';
       import { BrowserProvider, Contract, parseUnits, formatUnits } from 'https://esm.sh';
 
       const projectId = 'db6af3372f722385b2e4c5df24341c63';
-
-      const NETWORKS = {
-        56: bsc,
-        137: polygon,
-        1: mainnet
-      };
-
-      const metadata = {
-        name: 'Wallet Connect Template',
-        description: 'Reown AppKit Wallet Connection',
-        url: window.location.origin,
-        icons: []
-      };
+      const NETWORKS = { 56: bsc, 137: polygon, 1: mainnet };
 
       const modal = createAppKit({
         adapters: [new EthersAdapter()],
         networks: [bsc, polygon, mainnet],
         defaultNetwork: bsc,
         projectId,
-        metadata,
-        features: {
-          analytics: false
-        }
+        metadata: {
+          name: 'Roton Swap',
+          description: 'Roton Multi-Chain Router',
+          url: window.location.origin,
+          icons: []
+        },
+        features: { analytics: false }
       });
 
       window.appKitModal = modal;
 
-      // Helper to programmatically switch chains from anywhere in your app
       window.switchChain = async (chainId) => {
         const targetNetwork = NETWORKS[Number(chainId)];
         const statusEl = document.getElementById('status-msg');
         if (!targetNetwork) return;
-
         try {
           await modal.switchNetwork(targetNetwork);
           if (statusEl) {
@@ -52,258 +41,24 @@
             statusEl.className = 'text-xs font-mono text-emerald-400';
           }
         } catch (err) {
-          console.error('Chain switch failed:', err);
           if (statusEl) {
             statusEl.textContent = `Switch failed: ${err.message || 'User rejected'}`;
             statusEl.className = 'text-xs font-mono text-rose-400';
           }
         }
       };
-
-      window.addEventListener('DOMContentLoaded', () => {
+      function initUI() {
         const connectBtn = document.getElementById('connect-wallet');
         const disconnectBtn = document.getElementById('disconnect-wallet');
         const chainSelect = document.getElementById('chain-select');
 
         if (connectBtn) {
           connectBtn.hidden = false;
-          connectBtn.addEventListener('click', () => modal.open());
+          connectBtn.onclick = () => modal.open();
         }
+        if (disconnectBtn) disconnectBtn.onclick = () => modal.disconnect();
+        if (chainSelect) chainSelect.onchange = (e) => window.switchChain(e.target.value);
 
-        if (disconnectBtn) {
-          disconnectBtn.addEventListener('click', async () => {
-            await modal.disconnect();
-          });
-        }
-
-        if (chainSelect) {
-          chainSelect.addEventListener('change', (e) => {
-            window.switchChain(e.target.value);
-          });
-        }
-      });
-
-      // Keep UI in sync with wallet connection state
-      modal.subscribeAccount((state) => {
-        const connectBtn = document.getElementById('connect-wallet');
-        const disconnectBtn = document.getElementById('disconnect-wallet');
-        const chainSelect = document.getElementById('chain-select');
-        const addressEl = document.getElementById('wallet-address');
-        const statusEl = document.getElementById('status-msg');
-        const swapCard = document.getElementById('roton-swap-card');
-
-        if (state.isConnected && state.address) {
-          window.userAddress = state.address;
-
-          if (connectBtn) {
-            connectBtn.textContent = `${state.address.slice(0, 6)}...${state.address.slice(-4)}`;
-            connectBtn.className =
-              'px-5 py-3 rounded-xl font-semibold bg-slate-800 text-emerald-400 border border-slate-700 cursor-pointer transition';
-          }
-
-          if (disconnectBtn) disconnectBtn.hidden = false;
-          if (chainSelect) chainSelect.hidden = false;
-          if (swapCard) swapCard.hidden = false;
-
-          if (addressEl) {
-            addressEl.textContent = `Connected: ${state.address}`;
-            addressEl.hidden = false;
-          }
-
-          window.refreshRotonUI?.();
-        } else {
-          window.userAddress = null;
-
-          if (connectBtn) {
-            connectBtn.textContent = 'Connect Wallet';
-            connectBtn.className =
-              'px-5 py-3 rounded-xl font-semibold bg-white text-slate-950 hover:bg-slate-200 cursor-pointer transition';
-          }
-
-          if (disconnectBtn) disconnectBtn.hidden = true;
-          if (chainSelect) chainSelect.hidden = true;
-          if (swapCard) swapCard.hidden = true;
-
-          if (addressEl) {
-            addressEl.textContent = '';
-            addressEl.hidden = true;
-          }
-
-          if (statusEl) statusEl.textContent = '';
-        }
-      });
-
-      // Keep dropdown synced if user switches networks inside their wallet
-      modal.subscribeNetwork((networkState) => {
-        const chainSelect = document.getElementById('chain-select');
-        if (chainSelect && networkState?.chainId && NETWORKS[networkState.chainId]) {
-          chainSelect.value = String(networkState.chainId);
-        }
-        window.refreshRotonUI?.();
-      });
-
-      // =========================================================================
-      // ROTON ROUTER CONFIGURATION (EDIT YOUR ROUTERS, TOKENS & POOLS HERE)
-      // =========================================================================
-      const ROTON_CONFIG = {
-        56: {
-          label: 'BSC (Base Tokens)',
-          router: '0xYOUR_BSC_ROTON_ROUTER_ADDRESS',
-          tokens: [
-            { symbol: 'WBNB', address: '0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c', decimals: 18 },
-            { symbol: 'USDT', address: '0x55d398326f99059fF775485246999027B3197955', decimals: 18 },
-            { symbol: 'USDC', address: '0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d', decimals: 18 },
-            { symbol: 'BUSD', address: '0xe9e7CEA3DedcA5984780Bafc599bD69ADd087D56', decimals: 18 },
-            { symbol: 'ETH',  address: '0x2170Ed0880ac9A755fd29B2688956BD959F933F8', decimals: 18 },
-            { symbol: 'BTCB', address: '0x7130d2A12B9BCbFAe4f2634d864A1Ee1Ce3Ead9c', decimals: 18 }
-          ],
-          pools: {
-            'WBNB-USDT': '0x16b9a82891338f9bA80E2D6970FddA79D1eb0daE',
-            'USDT-USDC': '0xEc6557348085Aa57C72514D67070dC863C0a5A8c'
-          }
-        },
-        137: {
-          label: 'Polygon (Forex Tokens)',
-          router: '0xYOUR_POLYGON_ROTON_ROUTER_ADDRESS',
-          tokens: [
-            { symbol: 'JPYC', address: '0x431D5dfF03120AFA4bDf332c61A6e1766eF37BDB', decimals: 18 },
-            { symbol: 'EURE', address: '0x18ec0A6E18E5bc3784fDd3a3634b31245ab704F6', decimals: 18 },
-            { symbol: 'tGBP', address: '0xYOUR_TGBP_TOKEN_ADDRESS', decimals: 18 },
-            { symbol: 'USDC', address: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359', decimals: 6 },
-            { symbol: 'WPOL', address: '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270', decimals: 18 }
-          ],
-          pools: {
-            'JPYC-USDC': '0xYOUR_QUICKSWAP_JPYC_USDC_POOL',
-            'EURE-USDC': '0xYOUR_QUICKSWAP_EURE_USDC_POOL',
-            'JPYC-EURE': '0xYOUR_QUICKSWAP_JPYC_EURE_POOL'
-          }
-        }
-      };
-      const ROUTER_ABI = [
-        'function swapDirect(address poolAddress, address tokenIn, address tokenOut, uint256 amountIn, uint256 amountOutMin) external returns (uint256 amountOut)'
-      ];
-      const ERC20_ABI = [
-        'function approve(address spender, uint256 amount) external returns (bool)',
-        'function balanceOf(address owner) view returns (uint256)'
-      ];
-      const POOL_ABI = [
-        'function getReserves() view returns (uint112 reserve0, uint112 reserve1, uint32)',
-        'function token0() view returns (address)'
-      ];
-
-      let activeChainConfig = null;
-      let currentPoolAddr = null;
-      let expectedOutWei = 0n;
-      let loadedChainId = null;
-
-      function getEthersProvider() {
-        const walletProvider = modal.getWalletProvider();
-        if (!walletProvider) throw new Error('Wallet provider not ready');
-        return new BrowserProvider(walletProvider);
-      }
-
-      window.refreshRotonUI = async () => {
-        if (!window.userAddress) return;
-        const chainId = Number(modal.getChainId() || document.getElementById('chain-select')?.value);
-        activeChainConfig = ROTON_CONFIG[chainId] || null;
-
-        const chainBadge = document.getElementById('roton-chain-label');
-        const approveBtn = document.getElementById('approve-btn');
-        const swapBtn = document.getElementById('swap-btn');
-
-        if (!activeChainConfig) {
-          if (chainBadge) chainBadge.textContent = `Unsupported Chain (${chainId}) — Switch to BSC or Polygon`;
-          if (approveBtn) approveBtn.disabled = true;
-          if (swapBtn) swapBtn.disabled = true;
-          return;
-        }
-
-        if (chainBadge) chainBadge.textContent = `${activeChainConfig.label} • Router: ${activeChainConfig.router.slice(0, 6)}...${activeChainConfig.router.slice(-4)}`;
-
-        if (loadedChainId !== chainId) {
-          loadedChainId = chainId;
-          const inSel = document.getElementById('token-in');
-          const outSel = document.getElementById('token-out');
-          inSel.innerHTML = '';
-          outSel.innerHTML = '';
-
-          activeChainConfig.tokens.forEach((t, idx) => {
-            inSel.add(new Option(t.symbol, idx));
-            outSel.add(new Option(t.symbol, idx));
-          });
-          if (activeChainConfig.tokens.length > 1) outSel.selectedIndex = 1;
-        }
-
-        await window.updateQuote();
-      };
-
-      window.updateQuote = async () => {
-        if (!activeChainConfig || !window.userAddress) return;
-        const statusEl = document.getElementById('status-msg');
-        try {
-          const provider = getEthersProvider();
-          const tIn = activeChainConfig.tokens[document.getElementById('token-in').value];
-          const tOut = activeChainConfig.tokens[document.getElementById('token-out').value];
-
-          const cIn = new Contract(tIn.address, ERC20_ABI, provider);
-          const cOut = new Contract(tOut.address, ERC20_ABI, provider);
-          const [bIn, bOut] = await Promise.all([
-            cIn.balanceOf(window.userAddress),
-            cOut.balanceOf(window.userAddress)
-          ]);
-
-          document.getElementById('bal-in').textContent = Number(formatUnits(bIn, tIn.decimals)).toFixed(4);
-          document.getElementById('bal-out').textContent = Number(formatUnits(bOut, tOut.decimals)).toFixed(4);
-
-          currentPoolAddr =
-            activeChainConfig.pools[`${tIn.symbol}-${tOut.symbol}`] ||
-            activeChainConfig.pools[`${tOut.symbol}-${tIn.symbol}`] ||
-            null;
-
-          const poolEl = document.getElementById('pool-display');
-          const estEl = document.getElementById('est-out');
-          const approveBtn = document.getElementById('approve-btn');
-          const swapBtn = document.getElementById('swap-btn');
-
-          if (!currentPoolAddr || tIn.symbol === tOut.symbol) {
-            poolEl.textContent = 'No pool configured for this pair';
-            estEl.textContent = '-';
-            approveBtn.disabled = true;
-            swapBtn.disabled = true;
-            return;
-          }
-
-          poolEl.textContent = currentPoolAddr;
-          approveBtn.disabled = false;
-          swapBtn.disabled = false;
-
-          const amtStr = document.getElementById('amount-in').value;
-          if (!amtStr || Number(amtStr) <= 0) {
-            estEl.textContent = '0.0';
-            expectedOutWei = 0n;
-            return;
-          }
-
-          const parsedIn = parseUnits(amtStr, tIn.decimals);
-          const pool = new Contract(currentPoolAddr, POOL_ABI, provider);
-          const [[r0, r1], token0Addr] = await Promise.all([pool.getReserves(), pool.token0()]);
-
-          const isToken0 = token0Addr.toLowerCase() === tIn.address.toLowerCase();
-          const reserveIn = isToken0 ? r0 : r1;
-          const reserveOut = isToken0 ? r1 : r0;
-
-          const commission = (parsedIn * 5n) / 10000n;
-          const amountToSwap = parsedIn - commission;
-          const amountInWithFee = amountToSwap * 997n;
-          expectedOutWei = (amountInWithFee * reserveOut) / ((reserveIn * 1000n) + amountInWithFee);
-
-          estEl.textContent = `${Number(formatUnits(expectedOutWei, tOut.decimals)).toFixed(6)} ${tOut.symbol}`;
-        } catch (err) {
-          if (statusEl) statusEl.textContent = `Quote error: ${err.reason || err.message}`;
-        }
-      };
-
-      window.addEventListener('DOMContentLoaded', () => {
         document.getElementById('token-in')?.addEventListener('change', window.updateQuote);
         document.getElementById('token-out')?.addEventListener('change', window.updateQuote);
         document.getElementById('amount-in')?.addEventListener('input', window.updateQuote);
@@ -314,14 +69,9 @@
             const tIn = activeChainConfig.tokens[document.getElementById('token-in').value];
             const amtStr = document.getElementById('amount-in').value;
             if (!amtStr || Number(amtStr) <= 0) return alert('Enter Amount In first.');
-
-            const provider = getEthersProvider();
-            const signer = await provider.getSigner();
-            const parsedIn = parseUnits(amtStr, tIn.decimals);
-            const tokenContract = new Contract(tIn.address, ERC20_ABI, signer);
-
+            const signer = await getProvider().getSigner();
             statusEl.textContent = `Approving ${tIn.symbol}...`;
-            const tx = await tokenContract.approve(activeChainConfig.router, parsedIn);
+            const tx = await new Contract(tIn.address, ERC20_ABI, signer).approve(activeChainConfig.router, parseUnits(amtStr, tIn.decimals));
             await tx.wait();
             statusEl.textContent = `Approved ${tIn.symbol}! Ready to swap.`;
           } catch (err) {
@@ -336,57 +86,80 @@
             const tOut = activeChainConfig.tokens[document.getElementById('token-out').value];
             const amtStr = document.getElementById('amount-in').value;
             const slippage = parseFloat(document.getElementById('slippage').value || '0.5');
-
-            const provider = getEthersProvider();
-            const signer = await provider.getSigner();
-            const parsedIn = parseUnits(amtStr, tIn.decimals);
-            const slippageBps = BigInt(Math.floor(slippage * 100));
-            const amountOutMin = (expectedOutWei * (10000n - slippageBps)) / 10000n;
-
-            const router = new Contract(activeChainConfig.router, ROUTER_ABI, signer);
-            statusEl.textContent = 'Executing swapDirect via RotonRouter...';
-            const tx = await router.swapDirect(currentPoolAddr, tIn.address, tOut.address, parsedIn, amountOutMin);
+            const signer = await getProvider().getSigner();
+            const amountOutMin = (expectedOutWei * (10000n - BigInt(Math.floor(slippage * 100)))) / 10000n;
+            statusEl.textContent = 'Executing swapDirect...';
+            const tx = await new Contract(activeChainConfig.router, ROUTER_ABI, signer).swapDirect(currentPoolAddr, tIn.address, tOut.address, parseUnits(amtStr, tIn.decimals), amountOutMin);
             await tx.wait();
-
             statusEl.textContent = `Swap confirmed! Tx: ${tx.hash}`;
             await window.updateQuote();
           } catch (err) {
             statusEl.textContent = `Swap failed: ${err.reason || err.message}`;
           }
         });
+      }
+
+      if (document.readyState === 'loading') {
+        window.addEventListener('DOMContentLoaded', initUI);
+      } else {
+        initUI();
+      }
+
+      modal.subscribeAccount((state) => {
+        const connectBtn = document.getElementById('connect-wallet');
+        const disconnectBtn = document.getElementById('disconnect-wallet');
+        const chainSelect = document.getElementById('chain-select');
+        const addressEl = document.getElementById('wallet-address');
+        const swapCard = document.getElementById('roton-swap-card');
+
+        if (state.isConnected && state.address) {
+          window.userAddress = state.address;
+          if (connectBtn) {
+            connectBtn.textContent = `${state.address.slice(0, 6)}...${state.address.slice(-4)}`;
+            connectBtn.className = 'px-5 py-3 rounded-xl font-semibold bg-slate-800 text-emerald-400 border border-slate-700 cursor-pointer transition';
+          }
+          if (disconnectBtn) disconnectBtn.hidden = false;
+          if (chainSelect) chainSelect.hidden = false;
+          if (swapCard) swapCard.hidden = false;
+          if (addressEl) {
+            addressEl.textContent = `Connected: ${state.address}`;
+            addressEl.hidden = false;
+          }
+          window.refreshRotonUI?.();
+        } else {
+          window.userAddress = null;
+          if (connectBtn) {
+            connectBtn.textContent = 'Connect Wallet';
+            connectBtn.className = 'px-5 py-3 rounded-xl font-semibold bg-white text-slate-950 hover:bg-slate-200 cursor-pointer transition';
+          }
+          if (disconnectBtn) disconnectBtn.hidden = true;
+          if (chainSelect) chainSelect.hidden = true;
+          if (swapCard) swapCard.hidden = true;
+          if (addressEl) {
+            addressEl.textContent = '';
+            addressEl.hidden = true;
+          }
+        }
+      });
+
+      modal.subscribeNetwork((networkState) => {
+        const chainSelect = document.getElementById('chain-select');
+        if (chainSelect && networkState?.chainId && NETWORKS[networkState.chainId]) {
+          chainSelect.value = String(networkState.chainId);
+        }
+        window.refreshRotonUI?.();
       });
     </script>
   </head>
   <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col items-center justify-center gap-4 p-6">
     <div class="flex flex-wrap items-center justify-center gap-3">
-      <button
-        id="connect-wallet"
-        type="button"
-        class="px-5 py-3 rounded-xl font-semibold bg-white text-slate-950 hover:bg-slate-200 cursor-pointer transition"
-        hidden
-      >
-        Connect Wallet
-      </button>
-
-      <select
-        id="chain-select"
-        aria-label="Select Network"
-        class="px-4 py-3 rounded-xl font-semibold bg-slate-900 text-slate-100 border border-slate-700 focus:outline-none focus:border-emerald-500 cursor-pointer"
-        hidden
-      >
+      <button id="connect-wallet" type="button" class="px-5 py-3 rounded-xl font-semibold bg-white text-slate-950 hover:bg-slate-200 cursor-pointer transition" hidden>Connect Wallet</button>
+      <select id="chain-select" aria-label="Select Network" class="px-4 py-3 rounded-xl font-semibold bg-slate-900 text-slate-100 border border-slate-700 focus:outline-none focus:border-emerald-500 cursor-pointer" hidden>
         <option value="56">BNB Smart Chain (56)</option>
         <option value="137">Polygon (137)</option>
         <option value="1">Ethereum (1)</option>
       </select>
-
-      <button
-        id="disconnect-wallet"
-        type="button"
-        class="px-5 py-3 rounded-xl font-semibold bg-rose-950/60 text-rose-300 border border-rose-800/70 hover:bg-rose-900/60 cursor-pointer transition"
-        hidden
-      >
-        Disconnect
-      </button>
+      <button id="disconnect-wallet" type="button" class="px-5 py-3 rounded-xl font-semibold bg-rose-950/60 text-rose-300 border border-rose-800/70 hover:bg-rose-900/60 cursor-pointer transition" hidden>Disconnect</button>
     </div>
 
     <p id="wallet-address" class="text-sm font-mono text-emerald-400" hidden></p>
@@ -396,48 +169,29 @@
         <h2 class="text-lg font-bold text-white">Roton Direct Swap</h2>
         <span id="roton-chain-label" class="text-xs font-mono text-emerald-400"></span>
       </div>
-
       <div>
-        <label class="text-xs text-slate-400 flex justify-between">
-          <span>From Token</span>
-          <span>Balance: <span id="bal-in">0.0</span></span>
-        </label>
+        <label class="text-xs text-slate-400 flex justify-between"><span>From Token</span><span>Balance: <span id="bal-in">0.0</span></span></label>
         <select id="token-in" class="w-full mt-1 p-3 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none"></select>
       </div>
-
       <div>
         <label class="text-xs text-slate-400">Amount In</label>
         <input id="amount-in" type="number" step="any" placeholder="0.0" class="w-full mt-1 p-3 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none" />
       </div>
-
       <div>
-        <label class="text-xs text-slate-400 flex justify-between">
-          <span>To Token</span>
-          <span>Balance: <span id="bal-out">0.0</span></span>
-        </label>
+        <label class="text-xs text-slate-400 flex justify-between"><span>To Token</span><span>Balance: <span id="bal-out">0.0</span></span></label>
         <select id="token-out" class="w-full mt-1 p-3 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none"></select>
       </div>
-
       <div>
         <label class="text-xs text-slate-400">Slippage Tolerance (%)</label>
         <input id="slippage" type="number" step="0.1" value="0.5" class="w-full mt-1 p-3 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none" />
       </div>
-
       <div class="p-3 rounded-xl bg-slate-950 border border-dashed border-slate-700 text-xs space-y-1">
-        <div class="flex justify-between">
-          <span class="text-slate-400">Estimated Output:</span>
-          <strong id="est-out" class="text-emerald-400">-</strong>
-        </div>
+        <div class="flex justify-between"><span class="text-slate-400">Estimated Output:</span><strong id="est-out" class="text-emerald-400">-</strong></div>
         <div class="text-slate-500 truncate">Pool: <span id="pool-display">Select pair</span></div>
       </div>
-
       <div class="grid grid-cols-2 gap-3 pt-1">
-        <button id="approve-btn" type="button" disabled class="py-3 px-4 rounded-xl font-semibold bg-slate-700 text-white disabled:opacity-40 cursor-pointer">
-          1. Approve
-        </button>
-        <button id="swap-btn" type="button" disabled class="py-3 px-4 rounded-xl font-semibold bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-40 cursor-pointer">
-          2. Swap
-        </button>
+        <button id="approve-btn" type="button" disabled class="py-3 px-4 rounded-xl font-semibold bg-slate-700 text-white disabled:opacity-40 cursor-pointer">1. Approve</button>
+        <button id="swap-btn" type="button" disabled class="py-3 px-4 rounded-xl font-semibold bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-40 cursor-pointer">2. Swap</button>
       </div>
     </div>
 
