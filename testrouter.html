@@ -30,12 +30,22 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       margin-bottom: 18px;
-      flex-wrap: wrap;
     }
     .header h2 { margin: 0; font-size: 1.2rem; }
-    .wallet-controls { display: flex; align-items: center; gap: 6px; }
+    .connect-btn {
+      background: #3b82f6;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .connect-btn:hover { background: #2563eb; }
     select, input, button.action-btn {
       width: 100%;
       border-radius: 10px;
@@ -86,10 +96,7 @@
   <div class="card">
     <div class="header">
       <h2>Roton Direct Swap</h2>
-      <div class="wallet-controls">
-        <appkit-network-button></appkit-network-button>
-        <appkit-button></appkit-button>
-      </div>
+      <button id="connectBtn" class="connect-btn" type="button">Connect Wallet</button>
     </div>
 
     <label>Active Network</label>
@@ -124,39 +131,21 @@
       <div><span>Minimum Received:</span><span id="minOutDisplay">-</span></div>
     </div>
 
-    <button id="actionBtn" class="action-btn" disabled>Connect Wallet to Swap</button>
+    <button id="actionBtn" class="action-btn" type="button">Connect Wallet to Swap</button>
     <div id="status" class="status"></div>
   </div>
   <script type="module">
-    import { createAppKit } from "https://esm.sh";
-    import { EthersAdapter } from "https://esm.sh";
-    import { bsc, polygon } from "https://esm.sh";
-    import { BrowserProvider, Contract, isAddress, parseUnits, formatUnits, MaxUint256 } from "https://esm.sh";
+    import { createAppKit, EthersAdapter, networks } from "https://jsdelivr.net";
+    import { BrowserProvider, Contract, isAddress, parseUnits, formatUnits, MaxUint256 } from "https://jsdelivr.net";
 
-    // 1. REPLACE WITH YOUR PROJECT ID FROM https://dashboard.reown.com
-    const projectId = "db6af3372f722385b2e4c5df24341c63";
+    // 1. PASTE YOUR PROJECT ID FROM https://dashboard.reown.com
+    const projectId = "YOUR_REOWN_PROJECT_ID";
 
     // 2. YOUR DEPLOYED ROTON ROUTERS
     const ROUTERS = {
       56: "0x6c1F7E61Ce370414807e2a8Dd7a746F00dc7B56B",
       137: "0xa0365E4360e4Fc0Cf08597fAf5d72A384DdEf26e"
     };
-
-    const metadata = {
-      name: "Roton Direct Swap",
-      description: "Direct liquidity pool swaps on BSC and Polygon",
-      url: window.location.origin,
-      icons: ["https://avatars.githubusercontent.com/u/179229932"]
-    };
-
-    const modal = createAppKit({
-      adapters: [new EthersAdapter()],
-      networks: [bsc, polygon],
-      defaultNetwork: bsc,
-      metadata,
-      projectId,
-      features: { analytics: true }
-    });
 
     const ROUTER_ABI = [
       "function swapDirect(address poolAddress, address tokenIn, address tokenOut, uint256 amountIn, uint256 amountOutMin) external returns (uint256 amountOut)"
@@ -172,42 +161,76 @@
       "function approve(address spender, uint256 amount) returns (bool)"
     ];
 
-    let needsApproval = false;
-    let latestMinOut = 0n;
-
+    const connectBtn = document.getElementById("connectBtn");
     const chainSelect = document.getElementById("chainSelect");
     const actionBtn = document.getElementById("actionBtn");
+
+    let modal;
+    let needsApproval = false;
+    let latestMinOut = 0n;
 
     function setStatus(msg) {
       document.getElementById("status").innerText = msg;
     }
 
-    // Sync dropdown when user switches network inside Reown modal
-    modal.subscribeNetwork((state) => {
-      if (state?.chainId && (state.chainId === 56 || state.chainId === 137)) {
-        chainSelect.value = String(state.chainId);
-        updateQuote();
-      }
+    try {
+      modal = createAppKit({
+        adapters: [new EthersAdapter()],
+        networks: [networks.bsc, networks.polygon],
+        defaultNetwork: networks.bsc,
+        metadata: {
+          name: "Roton Direct Swap",
+          description: "Direct liquidity pool swaps on BSC and Polygon",
+          url: window.location.origin,
+          icons: ["https://githubusercontent.com"]
+        },
+        projectId,
+        features: { analytics: true }
+      });
+
+      modal.subscribeAccount((account) => {
+        if (account?.address) {
+          connectBtn.innerText = account.address.slice(0, 6) + "..." + account.address.slice(-4);
+          updateQuote();
+        } else {
+          connectBtn.innerText = "Connect Wallet";
+          actionBtn.disabled = false;
+          actionBtn.innerText = "Connect Wallet to Swap";
+        }
+      });
+
+      modal.subscribeNetwork((state) => {
+        if (state?.chainId && (state.chainId === 56 || state.chainId === 137)) {
+          chainSelect.value = String(state.chainId);
+          updateQuote();
+        }
+      });
+    } catch (err) {
+      setStatus("Init Error: " + err.message);
+    }
+
+    connectBtn.addEventListener("click", () => {
+      if (modal) modal.open();
+      else setStatus("Modal not initialized. Check Project ID.");
     });
 
-    // Switch Reown network when user changes the dropdown
     chainSelect.addEventListener("change", async () => {
-      const target = Number(chainSelect.value) === 56 ? bsc : polygon;
+      if (!modal) return;
+      const target = Number(chainSelect.value) === 56 ? networks.bsc : networks.polygon;
       try {
         await modal.switchNetwork(target);
       } catch (e) {
-        console.error(e);
+        setStatus("Network switch error: " + e.message);
       }
       updateQuote();
     });
-
-    modal.subscribeAccount(() => updateQuote());
 
     ["poolAddress", "tokenIn", "tokenOut", "amountIn", "slippage"].forEach((id) => {
       document.getElementById(id).addEventListener("input", updateQuote);
     });
 
     async function getEthersContext() {
+      if (!modal) return null;
       const walletProvider = modal.getWalletProvider();
       const userAddress = modal.getAddress();
       if (!walletProvider || !userAddress) return null;
@@ -219,7 +242,7 @@
     async function updateQuote() {
       const ctx = await getEthersContext();
       if (!ctx) {
-        actionBtn.disabled = true;
+        actionBtn.disabled = false;
         actionBtn.innerText = "Connect Wallet to Swap";
         return;
       }
@@ -277,7 +300,10 @@
 
     actionBtn.addEventListener("click", async () => {
       const ctx = await getEthersContext();
-      if (!ctx) return modal.open();
+      if (!ctx) {
+        if (modal) modal.open();
+        return;
+      }
 
       const chainId = Number(chainSelect.value);
       const routerAddr = ROUTERS[chainId];
@@ -316,3 +342,5 @@
   </script>
 </body>
 </html>
+
+  
