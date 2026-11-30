@@ -35,53 +35,59 @@
         'function swapDirect(address poolAddress, address tokenIn, address tokenOut, uint256 amountIn, uint256 amountOutMin) external returns (uint256 amountOut)'
       ];
 
+      function normAddr(addr) {
+        if (!addr) return '';
+        const s = String(addr).trim();
+        return s.startsWith('0x') || s.startsWith('0X') ? s.toLowerCase() : `0x${s.toLowerCase()}`;
+      }
+
       const CHAIN_CONFIG = {
         56: {
           name: 'BNB Smart Chain (56)',
           rpc: 'https://bsc-dataseed.binance.org',
-          router: '0x6c1F7E61Ce370414807e2a8Dd7a746F00dc7B56B',
+          router: normAddr('0x6c1F7E61Ce370414807e2a8Dd7a746F00dc7B56B'),
           tokens: [
-            { symbol: 'WBNB',  address: '0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c', decimals: 18 },
-            { symbol: 'USDT',  address: '0x55d398326f99059fF775485246999027B3197955', decimals: 18 },
-            { symbol: 'USDC',  address: '0x8AC76a51cc950d9822d68b83fe1ad97b32cd580d', decimals: 18 },
-            { symbol: 'BTCB',  address: '0x7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c', decimals: 18 },
-            { symbol: 'CAKE',  address: '0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82', decimals: 18 },
-            { symbol: 'WETH',  address: '0x2170Ed0880ac9A755fd29B2688956BD959F933F8', decimals: 18 },
-            { symbol: 'RRTR',  address: '0xE7c921e2f78a9BCA5e959acf4517501F426BfE30', decimals: 18 }
+            { symbol: 'WBNB',  address: normAddr('0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c'), decimals: 18 },
+            { symbol: 'USDT',  address: normAddr('0x55d398326f99059fF775485246999027B3197955'), decimals: 18 },
+            { symbol: 'USDC',  address: normAddr('0x8AC76a51cc950d9822d68b83fe1ad97b32cd580d'), decimals: 18 },
+            { symbol: 'BTCB',  address: normAddr('0x7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c'), decimals: 18 },
+            { symbol: 'CAKE',  address: normAddr('0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82'), decimals: 18 },
+            { symbol: 'WETH',  address: normAddr('0x2170Ed0880ac9A755fd29B2688956BD959F933F8'), decimals: 18 },
+            { symbol: 'RRTR',  address: normAddr('0xE7c921e2f78a9BCA5e959acf4517501F426BfE30'), decimals: 18 }
           ],
           pools: [
-            { pair: 'WBNB/USDT',  poolAddress: '0x16b9a82891338f9ba80e2d6970fdda79d1eb0dae' },
-            { pair: 'USDT/CAKE',  poolAddress: '0x58f876857a02d6762e0101bb5c46a8c1ed44dc16' },
-            { pair: 'WBNB/CAKE',  poolAddress: '0x58f876857a02d6762e0101bb5c46a8c1ed44dc16' },
-            { pair: 'USDC/WBNB',  poolAddress: '0xd99cc4f18635c75402a5078107775a7c2d96924d' },
-            { pair: 'BTCB/WBNB',  poolAddress: '0xf45cd23f666248d281e05d0487d60925dd7bc601' },
-            { pair: 'WETH/WBNB',  poolAddress: '0x7213a321F1855CF1779f42c0CD85d3D95291D34C' },
-            { pair: 'RRTR/RRTRN', poolAddress: '0x4444b60b02493Bc615238ae58d366FD33a271B64' }
+            { pair: 'WBNB/USDT',  poolAddress: normAddr('0x16b9a82891338f9ba80e2d6970fdda79d1eb0dae') },
+            { pair: 'USDT/CAKE',  poolAddress: normAddr('0x58f876857a02d6762e0101bb5c46a8c1ed44dc16') },
+            { pair: 'WBNB/CAKE',  poolAddress: normAddr('0x58f876857a02d6762e0101bb5c46a8c1ed44dc16') },
+            { pair: 'USDC/WBNB',  poolAddress: normAddr('0xd99cc4f18635c75402a5078107775a7c2d96924d') },
+            { pair: 'BTCB/WBNB',  poolAddress: normAddr('0xf45cd23f666248d281e05d0487d60925dd7bc601') },
+            { pair: 'WETH/WBNB',  poolAddress: normAddr('0x7213a321F1855CF1779f42c0CD85d3D95291D34C') },
+            { pair: 'RRTR/RRTRN', poolAddress: normAddr('0x4444b60b02493Bc615238ae58d366FD33a271B64') }
           ]
         },
         137: {
           name: 'Polygon Mainnet (137)',
           rpc: 'https://polygon-bor-rpc.publicnode.com',
-          router: '0xa0365E4360e4Fc0Cf08597fAf5d72A384DdEf26e',
+          router: normAddr('0xa0365E4360e4Fc0Cf08597fAf5d72A384DdEf26e'),
           tokens: [
-            { symbol: 'USDC',  address: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359', decimals: 6 },
-            { symbol: 'XSGD',  address: '0x769434dcA8b37780D87A42cB9839d34c5f0212b7', decimals: 6 },
-            { symbol: 'AUSD',  address: '0x00000000eFE302BE3ACB3b0802b61147e96572ba', decimals: 6 },
-            { symbol: 'EURC',  address: '0x259803fca7b5e6676B514dF306e3eEeE8CbF17CA', decimals: 6 },
-            { symbol: 'EURA',  address: '0x9485aca7bbac467ad86ee365592dd75ccd3d44cc', decimals: 18 },
-            { symbol: 'WPOL',  address: '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270', decimals: 18 },
-            { symbol: 'JPYC',  address: '0xE6A991fF16808B8c2E5C3b1235E2F11c9C4d4092', decimals: 18 },
-            { symbol: 'RRTR',  address: '0x41f00afb06cce7A7F5916f4BCe88AFe3F32A22C2', decimals: 18 },
-            { symbol: 'RRTRN', address: '0xE7c921e2f78a9BCA5e959acf4517501F426BfE30', decimals: 18 }
+            { symbol: 'USDC',  address: normAddr('0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359'), decimals: 6 },
+            { symbol: 'XSGD',  address: normAddr('0x769434dcA8b37780D87A42cB9839d34c5f0212b7'), decimals: 6 },
+            { symbol: 'AUSD',  address: normAddr('0x00000000eFE302BE3ACB3b0802b61147e96572ba'), decimals: 6 },
+            { symbol: 'EURC',  address: normAddr('0x259803fca7b5e6676B514dF306e3eEeE8CbF17CA'), decimals: 6 },
+            { symbol: 'EURA',  address: normAddr('0x9485aca7bbac467ad86ee365592dd75ccd3d44cc'), decimals: 18 },
+            { symbol: 'WPOL',  address: normAddr('0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270'), decimals: 18 },
+            { symbol: 'JPYC',  address: normAddr('0xE6A991fF16808B8c2E5C3b1235E2F11c9C4d4092'), decimals: 18 },
+            { symbol: 'RRTR',  address: normAddr('0x41f00afb06cce7A7F5916f4BCe88AFe3F32A22C2'), decimals: 18 },
+            { symbol: 'RRTRN', address: normAddr('0xE7c921e2f78a9BCA5e959acf4517501F426BfE30'), decimals: 18 }
           ],
           pools: [
-            { pair: 'WPOL/USDC',  poolAddress: '0x6d9e8dbb2779853db00418d4dcf96f3987cfc9d2' },
-            { pair: 'JPYC/USDC',  poolAddress: '0xF31AEAd34D7f7652BADc72dFeC7D6f4cB6019c98' },
-            { pair: 'EURe/USDC',  poolAddress: '0x259803fca7b5e6676B514dF306e3eEeE8CbF17CA' },
-            { pair: 'XSGD/USDC',  poolAddress: '0xD348735289D866d23019Bf9B85b760210A0431c5' },
-            { pair: 'TGBP/USDC',  poolAddress: '0x60bA63a602A4b597833ec0664376454344ff6D41' },
-            { pair: 'AUSD/USDC',  poolAddress: '0x3BFC53D1AF11c0D406cE65C15b8Ee874B5660110' },
-            { pair: 'RRTR/USDC',  poolAddress: '0xC5639Cfca615a647F0ebb6ad635510A490108B94' }
+            { pair: 'WPOL/USDC',  poolAddress: normAddr('0x6d9e8dbb2779853db00418d4dcf96f3987cfc9d2') },
+            { pair: 'JPYC/USDC',  poolAddress: normAddr('0xF31AEAd34D7f7652BADc72dFeC7D6f4cB6019c98') },
+            { pair: 'EURe/USDC',  poolAddress: normAddr('0x259803fca7b5e6676B514dF306e3eEeE8CbF17CA') },
+            { pair: 'XSGD/USDC',  poolAddress: normAddr('0xD348735289D866d23019Bf9B85b760210A0431c5') },
+            { pair: 'TGBP/USDC',  poolAddress: normAddr('0x60bA63a602A4b597833ec0664376454344ff6D41') },
+            { pair: 'AUSD/USDC',  poolAddress: normAddr('0x3BFC53D1AF11c0D406cE65C15b8Ee874B5660110') },
+            { pair: 'RRTR/USDC',  poolAddress: normAddr('0xC5639Cfca615a647F0ebb6ad635510A490108B94') }
           ]
         }
       };
@@ -133,7 +139,8 @@
         const b = norm(symOut);
         return (
           pools.find((p) => {
-            if (!p.poolAddress || p.poolAddress.length !== 42) return false;
+            const addr = normAddr(p.poolAddress);
+            if (!addr || addr.length !== 42) return false;
             const parts = (p.pair || '').split('/').map((x) => norm(x.trim()));
             if (parts.length !== 2) return false;
             return (parts[0] === a && parts[1] === b) || (parts[0] === b && parts[1] === a);
@@ -170,7 +177,7 @@
       async function refreshBalances() {
         const balInEl = document.getElementById('bal-in');
         const balOutEl = document.getElementById('bal-out');
-        const addr = window.userAddress;
+        const addr = normAddr(window.userAddress);
         const cfg = CHAIN_CONFIG[activeChainId];
         if (!addr || !cfg) {
           if (balInEl) balInEl.textContent = '0.0';
@@ -183,12 +190,12 @@
 
         try {
           if (tIn && balInEl) {
-            const cIn = new Contract(tIn.address, ERC20_ABI, provider);
+            const cIn = new Contract(normAddr(tIn.address), ERC20_ABI, provider);
             const rawIn = await cIn.balanceOf(addr);
             balInEl.textContent = Number(formatUnits(rawIn, tIn.decimals)).toFixed(4);
           }
           if (tOut && balOutEl) {
-            const cOut = new Contract(tOut.address, ERC20_ABI, provider);
+            const cOut = new Contract(normAddr(tOut.address), ERC20_ABI, provider);
             const rawOut = await cOut.balanceOf(addr);
             balOutEl.textContent = Number(formatUnits(rawOut, tOut.decimals)).toFixed(4);
           }
@@ -215,16 +222,16 @@
         const tOut = cfg.tokens[Number(document.getElementById('token-out')?.value || 1)];
         const amtStr = (document.getElementById('amount-in')?.value || '').trim();
         const poolMatch = findPoolForPair(tIn?.symbol, tOut?.symbol);
-        currentPoolAddr = poolMatch ? poolMatch.poolAddress : null;
+        currentPoolAddr = poolMatch ? normAddr(poolMatch.poolAddress) : null;
         expectedOutWei = 0n;
 
         if (poolEl) {
           poolEl.textContent = currentPoolAddr ? `${poolMatch.pair} (${currentPoolAddr})` : 'No V2 pool for pair';
         }
 
-        const validInputs = Boolean(
-          tIn && tOut && tIn.address !== tOut.address && currentPoolAddr && amtStr && Number(amtStr) > 0
-        );
+        const inAddr = normAddr(tIn?.address);
+        const outAddr = normAddr(tOut?.address);
+        const validInputs = Boolean(tIn && tOut && inAddr !== outAddr && currentPoolAddr && amtStr && Number(amtStr) > 0);
         if (approveBtn) approveBtn.disabled = !validInputs;
 
         if (!validInputs) {
@@ -237,7 +244,7 @@
           const provider = getReadProvider(activeChainId);
           const pool = new Contract(currentPoolAddr, V2_POOL_ABI, provider);
           const [t0, reserves] = await Promise.all([pool.token0(), pool.getReserves()]);
-          const isT0In = t0.toLowerCase() === tIn.address.toLowerCase();
+          const isT0In = normAddr(t0) === inAddr;
           const resIn = BigInt(isT0In ? reserves[0] : reserves[1]);
           const resOut = BigInt(isT0In ? reserves[1] : reserves[0]);
           const amtInWei = parseUnits(amtStr, tIn.decimals);
@@ -330,14 +337,14 @@
             if (!amtStr || Number(amtStr) <= 0) return alert('Enter Amount In first.');
             const signer = await getWalletProvider().getSigner();
             if (statusEl) statusEl.textContent = `Approving ${tIn.symbol}...`;
-            const tx = await new Contract(tIn.address, ERC20_ABI, signer).approve(
-              activeChainConfig.router,
+            const tx = await new Contract(normAddr(tIn.address), ERC20_ABI, signer).approve(
+              normAddr(activeChainConfig.router),
               parseUnits(amtStr, tIn.decimals)
             );
             await tx.wait();
             if (statusEl) statusEl.textContent = `Approved ${tIn.symbol}! Ready to swap.`;
           } catch (err) {
-            if (statusEl) statusEl.textContent = `Approval failed: ${err.reason || err.message}`;
+            if (statusEl) statusEl.textContent = `Approval failed: ${err.shortMessage || err.reason || err.message}`;
           }
         });
 
@@ -351,10 +358,10 @@
             const bps = BigInt(Math.max(0, Math.min(5000, Math.floor(slippage * 100))));
             const amountOutMin = (expectedOutWei * (10000n - bps)) / 10000n;
             if (statusEl) statusEl.textContent = 'Executing swapDirect...';
-            const tx = await new Contract(activeChainConfig.router, ROUTER_ABI, signer).swapDirect(
-              currentPoolAddr,
-              tIn.address,
-              tOut.address,
+            const tx = await new Contract(normAddr(activeChainConfig.router), ROUTER_ABI, signer).swapDirect(
+              normAddr(currentPoolAddr),
+              normAddr(tIn.address),
+              normAddr(tOut.address),
               parseUnits(amtStr, tIn.decimals),
               amountOutMin
             );
@@ -362,7 +369,7 @@
             if (statusEl) statusEl.textContent = `Swap confirmed! Tx: ${tx.hash}`;
             await window.updateQuote();
           } catch (err) {
-            if (statusEl) statusEl.textContent = `Swap failed: ${err.reason || err.message}`;
+            if (statusEl) statusEl.textContent = `Swap failed: ${err.shortMessage || err.reason || err.message}`;
           }
         });
       });
@@ -376,7 +383,7 @@
         const swapCard = document.getElementById('roton-swap-card');
 
         if (state.isConnected && state.address) {
-          window.userAddress = state.address;
+          window.userAddress = normAddr(state.address);
 
           if (connectBtn) {
             connectBtn.textContent = `${state.address.slice(0, 6)}...${state.address.slice(-4)}`;
