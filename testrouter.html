@@ -97,7 +97,7 @@
             hidden
             class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/50 bg-rose-500/10 p-4 text-sm"
           >
-            <span class="text-rose-200">Your wallet is on another network.</span>
+            <span id="wrong-chain-text" class="text-rose-200">Your wallet is on another network.</span>
             <button
               id="btn-switch-chain"
               type="button"
@@ -144,6 +144,7 @@
                 <input
                   id="swap-amount"
                   type="text"
+                  value="0.01"
                   placeholder="0.0"
                   class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 font-mono text-sm text-white focus:border-emerald-500 focus:outline-none"
                 />
@@ -162,6 +163,7 @@
                 <input
                   id="swap-min-out"
                   type="text"
+                  value="0"
                   placeholder="0.0"
                   class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 font-mono text-sm text-white focus:border-emerald-500 focus:outline-none"
                 />
@@ -205,6 +207,7 @@
               </div>
 
               <p id="swap-commission-info" class="text-sm text-slate-400"></p>
+              <p id="swap-ready-hint" class="text-xs font-mono text-slate-400"></p>
 
               <!-- Action Buttons -->
               <div class="space-y-2 pt-2">
@@ -466,38 +469,36 @@
         formatUnits
       } from 'https://esm.sh/ethers@6.13.0';
 
-      // Reown Cloud Project ID
       const PROJECT_ID = 'db6af3372f722385b2e4c5df24341c63';
-
-      const NETWORKS = {
-        polygon: polygon,
-        bsc: bsc,
-      };
 
       const CONTRACTS = {
         polygon: {
           chainId: 137,
+          chainHex: '0x89',
           network: polygon,
           rpc: 'https://polygon-bor-rpc.publicnode.com',
           defaultAddress: '0xa0365E4360e4Fc0Cf08597fAf5d72A384DdEf26e',
           explorer: 'https://polygonscan.com',
           label: 'Polygon',
+          nativeCurrency: { name: 'POL', symbol: 'POL', decimals: 18 },
         },
         bsc: {
           chainId: 56,
+          chainHex: '0x38',
           network: bsc,
           rpc: 'https://bsc-dataseed.binance.org',
           defaultAddress: '0x6c1F7E61Ce370414807e2a8Dd7a746F00dc7B56B',
           explorer: 'https://bscscan.com',
           label: 'BNB Chain',
+          nativeCurrency: { name: 'BNB', symbol: 'BNB', decimals: 18 },
         },
       };
 
       const DEFAULT_TOKENS = {
         polygon: [
-          { symbol: 'WPOL', address: '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270', decimals: 18 },
           { symbol: 'XSGD', address: '0x769434dcA8b37780D87A42cB9839d34c5f0212b7', decimals: 6 },
           { symbol: 'USDC', address: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359', decimals: 6 },
+          { symbol: 'WPOL', address: '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270', decimals: 18 },
           { symbol: 'JPYC', address: '0xE7C3D8C9a439feDe00D2600032D5dB0Be71C3c29', decimals: 18 },
           { symbol: 'EURe', address: '0xE0aEa583266584DafBB3f9C3211d5588c73fEa8d', decimals: 18 },
           { symbol: 'tGBP', address: '0x27f6c8289550fCE67f6B50BeD1F519966aFE5287', decimals: 18 },
@@ -545,7 +546,6 @@
         'function approve(address,uint256) returns (bool)',
       ];
 
-      // Initialize Reown AppKit
       const modal = createAppKit({
         adapters: [new EthersAdapter()],
         networks: [polygon, bsc],
@@ -560,7 +560,17 @@
         features: { analytics: false },
       });
 
-      // State
+      function parseChainId(raw) {
+        if (raw === null || raw === undefined) return null;
+        if (typeof raw === 'number') return raw;
+        const s = String(raw).trim();
+        if (s.includes(':')) {
+          const last = s.split(':').pop();
+          return Number(last);
+        }
+        return s.startsWith('0x') ? parseInt(s, 16) : Number(s);
+      }
+
       let chainKey = 'polygon';
       let walletAddress = null;
       let walletChainId = null;
@@ -579,7 +589,6 @@
       let utilTokenMeta = null;
       let busy = false;
 
-      // Load LocalStorage
       try {
         const savedAddrs = JSON.parse(localStorage.getItem('roton-addresses') || 'null');
         if (savedAddrs) contractAddresses = { ...contractAddresses, ...savedAddrs };
@@ -595,6 +604,26 @@
       const short = (a) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : '');
       const errMsg = (e) => e?.info?.error?.message || e?.shortMessage || e?.reason || e?.message || 'Something went wrong';
       const getPub = () => new JsonRpcProvider(CONTRACTS[chainKey].rpc, CONTRACTS[chainKey].chainId);
+
+      async function detectWalletChainId() {
+        const fromModal = parseChainId(modal.getChainId?.());
+        if (fromModal) {
+          walletChainId = fromModal;
+          return walletChainId;
+        }
+        try {
+          const raw = modal.getWalletProvider?.();
+          if (raw?.request) {
+            const hex = await raw.request({ method: 'eth_chainId' });
+            const parsed = parseChainId(hex);
+            if (parsed) {
+              walletChainId = parsed;
+              return walletChainId;
+            }
+          }
+        } catch (_) {}
+        return walletChainId;
+      }
 
       async function getSigner() {
         const raw = modal.getWalletProvider?.();
@@ -648,6 +677,7 @@
         const btnDisconnect = document.getElementById('btn-disconnect');
         const btnSwapConnect = document.getElementById('btn-swap-connect');
         const banner = document.getElementById('wrong-chain-banner');
+        const bannerText = document.getElementById('wrong-chain-text');
         const btnSwitch = document.getElementById('btn-switch-chain');
 
         if (walletAddress) {
@@ -664,15 +694,16 @@
         }
 
         const expectedChainId = CONTRACTS[chainKey].chainId;
-        if (walletAddress && walletChainId && Number(walletChainId) !== expectedChainId) {
+        if (walletAddress && walletChainId !== null && Number(walletChainId) !== expectedChainId) {
           banner.hidden = false;
+          bannerText.textContent = `Wallet is on chain ${walletChainId}, expected ${CONTRACTS[chainKey].label} (${expectedChainId}).`;
           btnSwitch.textContent = `Switch to ${CONTRACTS[chainKey].label}`;
         } else {
           banner.hidden = true;
         }
       }
 
-      function renderDropdownsAndLists() {
+      function renderDropdownsAndLists(selectDefaults = false) {
         const tokens = getAllTokens();
         const pools = getAllPools();
         const selIn = document.getElementById('swap-token-in');
@@ -686,21 +717,29 @@
         selIn.innerHTML = '<option value="">Select token</option>';
         selOut.innerHTML = '<option value="">Select token</option>';
         tokens.forEach((t) => {
-          const opt1 = new Option(`${t.symbol} · ${short(t.address)}`, t.address);
-          const opt2 = new Option(`${t.symbol} · ${short(t.address)}`, t.address);
-          selIn.add(opt1);
-          selOut.add(opt2);
+          selIn.add(new Option(`${t.symbol} · ${short(t.address)}`, t.address));
+          selOut.add(new Option(`${t.symbol} · ${short(t.address)}`, t.address));
         });
-        if (tokens.some((t) => t.address === prevIn)) selIn.value = prevIn;
-        if (tokens.some((t) => t.address === prevOut)) selOut.value = prevOut;
+
+        if (selectDefaults && tokens.length >= 2) {
+          selIn.value = tokens[0].address;
+          selOut.value = tokens[1].address;
+        } else {
+          if (tokens.some((t) => t.address === prevIn)) selIn.value = prevIn;
+          if (tokens.some((t) => t.address === prevOut)) selOut.value = prevOut;
+        }
 
         selPool.innerHTML = `<option value="">${pools.length ? 'Select pool' : 'Add a pool below first'}</option>`;
         pools.forEach((p) => {
           selPool.add(new Option(`${p.name} · ${short(p.address)}`, p.address));
         });
-        if (pools.some((p) => p.address === prevPool)) selPool.value = prevPool;
 
-        // Saved tokens list
+        if (selectDefaults && pools.length >= 1) {
+          selPool.value = pools[0].address;
+        } else if (pools.some((p) => p.address === prevPool)) {
+          selPool.value = prevPool;
+        }
+
         const tokList = document.getElementById('saved-tokens-list');
         tokList.innerHTML = '';
         savedData.tokens[chainKey].forEach((t) => {
@@ -714,13 +753,12 @@
           del.onclick = () => {
             savedData.tokens[chainKey] = savedData.tokens[chainKey].filter((x) => x.address !== t.address);
             persistSaved();
-            renderDropdownsAndLists();
+            renderDropdownsAndLists(false);
           };
           li.appendChild(del);
           tokList.appendChild(li);
         });
 
-        // Saved pools list
         const poolList = document.getElementById('saved-pools-list');
         poolList.innerHTML = '';
         savedData.pools[chainKey].forEach((p) => {
@@ -734,13 +772,12 @@
           del.onclick = () => {
             savedData.pools[chainKey] = savedData.pools[chainKey].filter((x) => x.address !== p.address);
             persistSaved();
-            renderDropdownsAndLists();
+            renderDropdownsAndLists(false);
           };
           li.appendChild(del);
           poolList.appendChild(li);
         });
 
-        // Watch assets grid (Polygon)
         const watchCard = document.getElementById('watch-assets-card');
         const watchGrid = document.getElementById('watch-assets-grid');
         if (chainKey === 'polygon') {
@@ -886,6 +923,7 @@
         const calldata = document.getElementById('swap-calldata').value.trim();
 
         const commEl = document.getElementById('swap-commission-info');
+        const readyHint = document.getElementById('swap-ready-hint');
         const btnApprove = document.getElementById('btn-swap-approve');
         const btnSwap = document.getElementById('btn-swap-execute');
         const approveHint = document.getElementById('swap-approve-hint');
@@ -907,9 +945,24 @@
           commEl.textContent = '';
         }
 
-        const onCorrectChain = !!walletAddress && Number(walletChainId) === CONTRACTS[chainKey].chainId;
+        const expectedId = CONTRACTS[chainKey].chainId;
+        const onCorrectChain = !!walletAddress && (walletChainId === null || Number(walletChainId) === expectedId);
         const needsApprove = !!currentTokenInMeta && amountWei !== null && amountWei > 0n && currentTokenInMeta.allowance < amountWei;
         const routeOk = swapMode === 'direct' ? isAddress(poolAddr) : isAddress(targetRouter) && isHexString(calldata);
+
+        if (!walletAddress) {
+          readyHint.textContent = 'Connect your wallet to enable swaps.';
+        } else if (walletChainId !== null && Number(walletChainId) !== expectedId) {
+          readyHint.textContent = `Switch wallet network to ${CONTRACTS[chainKey].label} (${expectedId}).`;
+        } else if (!isAddress(tokenIn) || !isAddress(tokenOut) || tokenIn.toLowerCase() === tokenOut.toLowerCase()) {
+          readyHint.textContent = 'Select two different tokens.';
+        } else if (!amountWei || amountWei <= 0n) {
+          readyHint.textContent = 'Enter a valid amount greater than 0.';
+        } else if (!routeOk) {
+          readyHint.textContent = swapMode === 'direct' ? 'Select or paste a V2 pool address.' : 'Enter allowed router and calldata.';
+        } else {
+          readyHint.textContent = `Ready on ${CONTRACTS[chainKey].label}`;
+        }
 
         const approvalReady = isAddress(contractAddr) && onCorrectChain && isAddress(tokenIn) && amountWei !== null && amountWei > 0n;
         const swapReady =
@@ -954,23 +1007,60 @@
         document.getElementById('contract-address').value = contractAddresses[chainKey] || '';
 
         updateHeaderAndBanner();
-        renderDropdownsAndLists();
+        renderDropdownsAndLists(true);
         await loadContractInfo();
         await refreshTokenInMeta();
         await refreshTokenOutDecimals();
       }
 
-      // Event Listeners
       document.getElementById('btn-connect').onclick = () => modal.open();
       document.getElementById('btn-swap-connect').onclick = () => modal.open();
       document.getElementById('btn-account').onclick = () => modal.open();
       document.getElementById('btn-disconnect').onclick = () => modal.disconnect();
 
       document.getElementById('btn-switch-chain').onclick = async () => {
+        const targetCfg = CONTRACTS[chainKey];
         try {
-          await modal.switchNetwork(CONTRACTS[chainKey].network);
-        } catch (e) {
-          showToast(errMsg(e), 'error');
+          await modal.switchNetwork(targetCfg.network);
+          walletChainId = targetCfg.chainId;
+          updateHeaderAndBanner();
+          evaluateSwapState();
+          evaluateUtilState();
+          showToast(`Switched to ${targetCfg.label}`, 'success');
+        } catch (err) {
+          // Fallback to raw EIP-1193 wallet_switchEthereumChain / wallet_addEthereumChain
+          try {
+            const raw = modal.getWalletProvider?.();
+            if (!raw?.request) throw err;
+            try {
+              await raw.request({
+                method: 'wallet_switchEthereumChain',
+                params: [{ chainId: targetCfg.chainHex }],
+              });
+            } catch (switchErr) {
+              if (switchErr?.code === 4902) {
+                await raw.request({
+                  method: 'wallet_addEthereumChain',
+                  params: [{
+                    chainId: targetCfg.chainHex,
+                    chainName: targetCfg.label,
+                    nativeCurrency: targetCfg.nativeCurrency,
+                    rpcUrls: [targetCfg.rpc],
+                    blockExplorerUrls: [targetCfg.explorer],
+                  }],
+                });
+              } else {
+                throw switchErr;
+              }
+            }
+            walletChainId = targetCfg.chainId;
+            updateHeaderAndBanner();
+            evaluateSwapState();
+            evaluateUtilState();
+            showToast(`Switched to ${targetCfg.label}`, 'success');
+          } catch (fallbackErr) {
+            showToast(`Switch failed: ${errMsg(fallbackErr)}`, 'error');
+          }
         }
       };
 
@@ -1009,7 +1099,6 @@
         document.getElementById(id).onchange = evaluateSwapState;
       });
 
-      // Approve Token
       document.getElementById('btn-swap-approve').onclick = async () => {
         const { contractAddr, tokenIn, amountWei } = evaluateSwapState();
         if (!contractAddr || !tokenIn || !amountWei) return;
@@ -1031,7 +1120,6 @@
         }
       };
 
-      // Execute Swap
       document.getElementById('btn-swap-execute').onclick = async () => {
         const { contractAddr, tokenIn, tokenOut, amountWei, minWei, poolAddr, targetRouter, calldata } = evaluateSwapState();
         if (!contractAddr || !tokenIn || !tokenOut || !amountWei || minWei === null) return;
@@ -1060,7 +1148,6 @@
         }
       };
 
-      // Add Custom Token & Pool
       const addTokInput = document.getElementById('add-token-addr');
       const btnAddTok = document.getElementById('btn-add-token');
       addTokInput.oninput = () => {
@@ -1080,7 +1167,7 @@
           ];
           persistSaved();
           addTokInput.value = '';
-          renderDropdownsAndLists();
+          renderDropdownsAndLists(false);
           showToast(`${symbol} added`, 'success');
         } catch (_) {
           showToast(`That isn't a valid token on ${CONTRACTS[chainKey].label}`, 'error');
@@ -1107,11 +1194,10 @@
         document.getElementById('add-pool-name').value = '';
         addPoolAddrInput.value = '';
         btnAddPool.disabled = true;
-        renderDropdownsAndLists();
+        renderDropdownsAndLists(false);
         showToast('Pool added', 'success');
       };
 
-      // Token Utilities Card
       async function refreshUtilToken() {
         const addr = document.getElementById('tok-util-addr').value.trim();
         const contractAddr = document.getElementById('contract-address').value.trim();
@@ -1141,7 +1227,7 @@
         const amt = document.getElementById('tok-util-amt').value.trim();
         const to = document.getElementById('tok-util-to').value.trim();
         const contractAddr = document.getElementById('contract-address').value.trim();
-        const onChain = !!walletAddress && Number(walletChainId) === CONTRACTS[chainKey].chainId;
+        const onChain = !!walletAddress && (walletChainId === null || Number(walletChainId) === CONTRACTS[chainKey].chainId);
         let wei = null;
         try {
           if (utilTokenMeta && amt) wei = parseUnits(amt, utilTokenMeta.decimals);
@@ -1189,7 +1275,6 @@
         }
       };
 
-      // Admin Controls
       const adminRouterInput = document.getElementById('admin-router');
       adminRouterInput.oninput = async () => {
         const r = adminRouterInput.value.trim();
@@ -1251,9 +1336,13 @@
         }
       };
 
-      // Reown AppKit Subscriptions
-      modal.subscribeAccount((state) => {
+      modal.subscribeAccount(async (state) => {
         walletAddress = state.isConnected && state.address ? state.address : null;
+        if (walletAddress) {
+          await detectWalletChainId();
+        } else {
+          walletChainId = null;
+        }
         updateHeaderAndBanner();
         loadContractInfo();
         refreshTokenInMeta();
@@ -1261,15 +1350,15 @@
       });
 
       modal.subscribeNetwork((netState) => {
-        if (netState?.chainId) {
-          walletChainId = Number(netState.chainId);
+        const parsed = parseChainId(netState?.chainId);
+        if (parsed) {
+          walletChainId = parsed;
           updateHeaderAndBanner();
           evaluateSwapState();
           evaluateUtilState();
         }
       });
 
-      // Initial Boot
       switchChainTab('polygon');
     </script>
   </body>
