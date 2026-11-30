@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Roton Swap</title>
+  <script src="https://cloudflare.com"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 24px; width: 100%; max-width: 420px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .header h2 { margin: 0; font-size: 1.25rem; }
+    select, input, button { width: 100%; box-sizing: border-box; border-radius: 10px; font-size: 0.95rem; }
+    select, input { background: #0f172a; border: 1px solid #334155; color: #f8fafc; padding: 12px; margin-top: 6px; margin-bottom: 14px; }
+    label { font-size: 0.8rem; color: #94a3b8; display: block; }
+    .row { display: flex; gap: 10px; }
+    .row > div { flex: 1; }
+    button { background: #3b82f6; color: white; border: none; padding: 14px; font-weight: 600; cursor: pointer; margin-top: 8px; transition: 0.2s; }
+    button:hover { background: #2563eb; }
+    button:disabled { background: #475569; cursor: not-allowed; }
+    .btn-sm { width: auto; padding: 8px 14px; margin: 0; font-size: 0.85rem; }
+    .info { background: #0f172a; border-radius: 10px; padding: 12px; font-size: 0.85rem; color: #cbd5e1; margin-bottom: 12px; }
+    .info div { display: flex; justify-content: space-between; margin-bottom: 4px; }
+    .status { font-size: 0.85rem; margin-top: 12px; text-align: center; word-break: break-all; color: #38bdf8; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <h2>Roton Direct Swap</h2>
+      <button id="connectBtn" class="btn-sm" onclick="connectWallet()">Connect Wallet</button>
+    </div>
+
+    <label>Network</label>
+    <select id="chainSelect" onchange="switchNetwork()">
+      <option value="56">BNB Smart Chain (BSC)</option>
+      <option value="137">Polygon Mainnet</option>
+    </select>
+
+    <label>Liquidity Pool Pair Address (V2 Pair)</label>
+    <input id="poolAddress" placeholder="0x... Pool Pair Address" oninput="updateQuote()" />
+
+    <label>Token In (ERC-20 Address)</label>
+    <input id="tokenIn" placeholder="0x... Token You Pay" oninput="updateQuote()" />
+
+    <label>Token Out (ERC-20 Address)</label>
+    <input id="tokenOut" placeholder="0x... Token You Receive" oninput="updateQuote()" />
+
+    <div class="row">
+      <div>
+        <label>Amount In</label>
+        <input id="amountIn" type="number" step="any" placeholder="0.0" oninput="updateQuote()" />
+      </div>
+      <div>
+        <label>Slippage (%)</label>
+        <input id="slippage" type="number" step="0.1" value="0.5" oninput="updateQuote()" />
+      </div>
+    </div>
+
+    <div class="info">
+      <div><span>Roton Fee (0.05%):</span><span id="feeDisplay">-</span></div>
+      <div><span>Estimated Output:</span><span id="quoteDisplay">-</span></div>
+      <div><span>Minimum Received:</span><span id="minOutDisplay">-</span></div>
+    </div>
+
+    <button id="actionBtn" onclick="handleAction()" disabled>Connect Wallet to Swap</button>
+    <div id="status" class="status"></div>
+  </div>
+
+  <script>
+    // 1. PASTE YOUR DEPLOYED ROTON ROUTER ADDRESSES HERE
+    const ROUTERS = {
+      56: "0xYOUR_BSC_ROUTER_ADDRESS",
+      137: "0xYOUR_POLYGON_ROUTER_ADDRESS"
+    };
+
+    const CHAIN_PARAMS = {
+      56: { chainId: "0x38", chainName: "BNB Smart Chain", rpcUrls: ["https://binance.org"], nativeCurrency: { name: "BNB", symbol: "BNB", decimals: 18 } },
+      137: { chainId: "0x89", chainName: "Polygon Mainnet", rpcUrls: ["https://polygon-rpc.com"], nativeCurrency: { name: "POL", symbol: "POL", decimals: 18 } }
+    };
+
+    const ROUTER_ABI = [
+      "function swapDirect(address poolAddress, address tokenIn, address tokenOut, uint256 amountIn, uint256 amountOutMin) external returns (uint256 amountOut)"
+    ];
+    const POOL_ABI = [
+      "function getReserves() external view returns (uint112 reserve0, uint112 reserve1, uint32 blockTimestampLast)",
+      "function token0() external view returns (address)"
+    ];
+    const ERC20_ABI = [
+      "function decimals() view returns (uint8)",
+      "function symbol() view returns (string)",
+      "function allowance(address owner, address spender) view returns (uint256)",
+      "function approve(address spender, uint256 amount) returns (bool)"
+    ];
+
+    let provider, signer, userAddress, needsApproval = false, latestMinOut = 0n;
+
+    async function connectWallet() {
+      if (!window.ethereum) return setStatus("Please install MetaMask or a Web3 wallet.");
+      provider = new ethers.BrowserProvider(window.ethereum);
+      await provider.send("eth_requestAccounts", []);
+      signer = await provider.getSigner();
+      userAddress = await signer.getAddress();
+      document.getElementById("connectBtn").innerText = userAddress.slice(0, 6) + "..." + userAddress.slice(-4);
+      await switchNetwork();
+      updateQuote();
+    }
+
+    async function switchNetwork() {
+      if (!window.ethereum) return;
+      const chainId = document.getElementById("chainSelect").value;
+      const hexChainId = CHAIN_PARAMS[chainId].chainId;
+      try {
+        await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: hexChainId }] });
+      } catch (err) {
+        if (err.code === 4902) {
+          await window.ethereum.request({ method: "wallet_addEthereumChain", params: [CHAIN_PARAMS[chainId]] });
+        }
+      }
+      if (signer) updateQuote();
+    }
+
+    async function updateQuote() {
+      const btn = document.getElementById("actionBtn");
+      if (!signer) return;
+
+      const chainId = document.getElementById("chainSelect").value;
+      const routerAddr = ROUTERS[chainId];
+      const poolAddr = document.getElementById("poolAddress").value.trim();
+      const tokenInAddr = document.getElementById("tokenIn").value.trim();
+      const tokenOutAddr = document.getElementById("tokenOut").value.trim();
+      const amountInStr = document.getElementById("amountIn").value;
+      const slippage = parseFloat(document.getElementById("slippage").value || "0.5");
+
+      if (!ethers.isAddress(poolAddr) || !ethers.isAddress(tokenInAddr) || !ethers.isAddress(tokenOutAddr) || !amountInStr || Number(amountInStr) <= 0) {
+        btn.disabled = true;
+        btn.innerText = "Enter Valid Addresses & Amount";
+        return;
+      }
+
+      try {
+        const tokenIn = new ethers.Contract(tokenInAddr, ERC20_ABI, provider);
+        const tokenOut = new ethers.Contract(tokenOutAddr, ERC20_ABI, provider);
+        const pool = new ethers.Contract(poolAddr, POOL_ABI, provider);
+
+        const [decIn, symIn, decOut, symOut, allowance, token0, reserves] = await Promise.all([
+          tokenIn.decimals(), tokenIn.symbol(), tokenOut.decimals(), tokenOut.symbol(),
+          tokenIn.allowance(userAddress, routerAddr), pool.token0(), pool.getReserves()
+        ]);
+
+        const amountInWei = ethers.parseUnits(amountInStr, decIn);
+
+        // Exact math from RotonRouter.sol
+        const commission = (amountInWei * 5n) / 10000n;
+        const amountToSwap = amountInWei - commission;
+        const isToken0 = token0.toLowerCase() === tokenInAddr.toLowerCase();
+        const reserveIn = isToken0 ? BigInt(reserves[0]) : BigInt(reserves[1]);
+        const reserveOut = isToken0 ? BigInt(reserves[1]) : BigInt(reserves[0]);
+
+        const amountInWithFee = amountToSwap * 997n;
+        const amountOutWei = (amountInWithFee * reserveOut) / ((reserveIn * 1000n) + amountInWithFee);
+
+        const slippageBps = BigInt(Math.floor(slippage * 100));
+        latestMinOut = (amountOutWei * (10000n - slippageBps)) / 10000n;
+
+        document.getElementById("feeDisplay").innerText = `${ethers.formatUnits(commission, decIn)} ${symIn}`;
+        document.getElementById("quoteDisplay").innerText = `${Number(ethers.formatUnits(amountOutWei, decOut)).toFixed(6)} ${symOut}`;
+        document.getElementById("minOutDisplay").innerText = `${Number(ethers.formatUnits(latestMinOut, decOut)).toFixed(6)} ${symOut}`;
+
+        needsApproval = allowance < amountInWei;
+        btn.disabled = false;
+        btn.innerText = needsApproval ? `Approve ${symIn}` : `Swap ${symIn} for ${symOut}`;
+      } catch (e) {
+        btn.disabled = true;
+        btn.innerText = "Error Fetching Pool Quote";
+      }
+    }
+
+    async function handleAction() {
+      const btn = document.getElementById("actionBtn");
+      const chainId = document.getElementById("chainSelect").value;
+      const routerAddr = ROUTERS[chainId];
+      const poolAddr = document.getElementById("poolAddress").value.trim();
+      const tokenInAddr = document.getElementById("tokenIn").value.trim();
+      const tokenOutAddr = document.getElementById("tokenOut").value.trim();
+      const amountInStr = document.getElementById("amountIn").value;
+
+      try {
+        btn.disabled = true;
+        const tokenIn = new ethers.Contract(tokenInAddr, ERC20_ABI, signer);
+        const decIn = await tokenIn.decimals();
+        const amountInWei = ethers.parseUnits(amountInStr, decIn);
+
+        if (needsApproval) {
+          setStatus("Approving token spend...");
+          const tx = await tokenIn.approve(routerAddr, ethers.MaxUint256);
+          await tx.wait();
+          setStatus("Approval confirmed!");
+          await updateQuote();
+          return;
+        }
+
+        setStatus("Executing swapDirect...");
+        const router = new ethers.Contract(routerAddr, ROUTER_ABI, signer);
+        const tx = await router.swapDirect(poolAddr, tokenInAddr, tokenOutAddr, amountInWei, latestMinOut);
+        setStatus(`Transaction sent: ${tx.hash}`);
+        await tx.wait();
