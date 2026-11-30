@@ -2,20 +2,21 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Roton Multi-Chain DEX</title>
-  <script src="https://cloudflare.com"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Roton Multi-Chain DEX (Reown)</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 480px; margin: 40px auto; padding: 20px; background: #0f172a; color: #f8fafc; }
-    .card { background: #1e293b; padding: 24px; border-radius: 16px; border: 1px solid #334155; }
-    .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    body { font-family: system-ui, sans-serif; max-width: 480px; margin: 30px auto; padding: 16px; background: #0f172a; color: #f8fafc; }
+    .card { background: #1e293b; padding: 22px; border-radius: 16px; border: 1px solid #334155; }
+    .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
     label { font-size: 0.85rem; color: #94a3b8; display: block; margin-top: 12px; }
     select, input, button { width: 100%; padding: 12px; margin-top: 6px; border-radius: 10px; border: 1px solid #334155; box-sizing: border-box; font-size: 1rem; }
     select, input { background: #0f172a; color: #fff; }
-    button { background: #3b82f6; color: white; font-weight: 600; cursor: pointer; border: none; margin-top: 16px; }
+    button { background: #3b82f6; color: white; font-weight: 600; cursor: pointer; border: none; margin-top: 12px; }
     button:hover { background: #2563eb; }
     button:disabled { background: #475569; cursor: not-allowed; }
-    .btn-secondary { background: #334155; }
-    .badge { background: #0284c7; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: bold; }
+    .btn-secondary { background: #334155; font-size: 0.85rem; padding: 10px; }
+    .btn-danger { background: #991b1b; font-size: 0.85rem; padding: 10px; }
+    .badge { background: #0284c7; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: bold; }
     .quote-box { background: #0f172a; padding: 12px; border-radius: 10px; margin-top: 14px; font-size: 0.9rem; border: 1px dashed #334155; }
     .status { font-size: 0.85rem; color: #38bdf8; margin-top: 12px; word-break: break-all; }
   </style>
@@ -27,10 +28,15 @@
       <span id="networkBadge" class="badge">Disconnected</span>
     </div>
 
-    <button id="connectBtn">Connect MetaMask</button>
-    <div style="display:flex; gap:8px;">
-      <button class="btn-secondary" onclick="switchChain('0x38')">Switch to BSC</button>
-      <button class="btn-secondary" onclick="switchChain('0x89')">Switch to Polygon</button>
+    <div class="row">
+      <button id="connectBtn">Connect Wallet</button>
+      <button id="disconnectBtn" class="btn-danger" style="display:none; width:auto;">Disconnect</button>
+    </div>
+
+    <div class="row">
+      <button class="btn-secondary" onclick="window.switchAppKitNetwork(56)">BSC (56)</button>
+      <button class="btn-secondary" onclick="window.switchAppKitNetwork(137)">Polygon (137)</button>
+      <button class="btn-secondary" onclick="window.switchAppKitNetwork(1)">Ethereum (1)</button>
     </div>
 
     <label>From Token (Wallet Balance: <span id="balIn">0.0</span>)</label>
@@ -55,10 +61,17 @@
     <div id="txStatus" class="status"></div>
   </div>
 
-  <script>
+  <script type="module">
+    import { createAppKit, EthersAdapter, mainnet, bsc, polygon } from 'https://jsdelivr.net';
+    import { ethers } from 'https://jsdelivr.net';
+
+    // 1. REPLACE WITH YOUR REOWN PROJECT ID FROM https://dashboard.reown.com
+    const projectId = 'YOUR_REOWN_PROJECT_ID';
+
     const NETWORKS = {
-      56: { // BNB Smart Chain Mainnet (0x38)
+      56: {
         name: "BSC (Base Tokens)",
+        caipNetwork: bsc,
         router: "0xYOUR_BSC_ROTON_ROUTER_ADDRESS",
         tokens: [
           { symbol: "WBNB", address: "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c", decimals: 18 },
@@ -73,8 +86,9 @@
           "USDT-USDC": "0xEc6557348085Aa57C72514D67070dC863C0a5A8c"
         }
       },
-      137: { // Polygon PoS Mainnet (0x89)
+      137: {
         name: "Polygon (Forex Tokens)",
+        caipNetwork: polygon,
         router: "0xYOUR_POLYGON_ROTON_ROUTER_ADDRESS",
         tokens: [
           { symbol: "JPYC", address: "0x431D5dfF03120AFA4bDf332c61A6e1766eF37BDB", decimals: 18 },
@@ -91,12 +105,24 @@
       }
     };
 
+    const modal = createAppKit({
+      adapters: [new EthersAdapter()],
+      networks: [polygon, bsc, mainnet],
+      defaultNetwork: polygon,
+      projectId,
+      metadata: {
+        name: 'Roton Swap',
+        description: 'Roton Multi-Chain Router',
+        url: window.location.origin,
+        icons: ['https://avatars.githubusercontent.com/u/179229932']
+      }
+    });
+
     const ROUTER_ABI = [
       "function swapDirect(address poolAddress, address tokenIn, address tokenOut, uint256 amountIn, uint256 amountOutMin) external returns (uint256 amountOut)"
     ];
     const ERC20_ABI = [
       "function approve(address spender, uint256 amount) external returns (bool)",
-      "function allowance(address owner, address spender) view returns (uint256)",
       "function balanceOf(address owner) view returns (uint256)"
     ];
     const POOL_ABI = [
@@ -104,87 +130,48 @@
       "function token0() view returns (address)"
     ];
 
-    const CHAIN_METADATA = {
-      56: {
-        chainId: "0x38",
-        chainName: "BNB Smart Chain Mainnet",
-        rpcUrls: ["https://binance.org"],
-        nativeCurrency: { name: "BNB", symbol: "BNB", decimals: 18 },
-        blockExplorerUrls: ["https://bscscan.com"]
-      },
-      137: {
-        chainId: "0x89",
-        chainName: "Polygon Mainnet",
-        rpcUrls: ["https://polygon-rpc.com"],
-        nativeCurrency: { name: "POL", symbol: "POL", decimals: 18 },
-        blockExplorerUrls: ["https://polygonscan.com"]
-      }
+    let provider, signer, userAddress, activeConfig, currentPoolAddress, latestExpectedOut = 0n;
+
+    window.switchAppKitNetwork = async (chainId) => {
+      const target = chainId === 56 ? bsc : chainId === 137 ? polygon : mainnet;
+      await modal.switchNetwork(target);
     };
 
-    let provider, signer, userAddress, activeConfig, currentPoolAddress, latestExpectedOut = 0n;
-    let targetChainId = 137; // Default to Polygon (137)
+    document.getElementById("connectBtn").onclick = () => modal.open();
+    document.getElementById("disconnectBtn").onclick = () => modal.disconnect();
 
-    async function ensureSyncedNetwork(desiredChainId = targetChainId) {
-      if (!window.ethereum) throw new Error("MetaMask not detected.");
-      targetChainId = Number(desiredChainId);
-      const targetHex = "0x" + targetChainId.toString(16);
-      const currentHex = await window.ethereum.request({ method: "eth_chainId" });
+    async function syncAppKitState() {
+      const walletProvider = modal.getWalletProvider();
+      const address = modal.getAddress();
+      const chainId = Number(modal.getChainId());
 
-      if (currentHex.toLowerCase() !== targetHex.toLowerCase()) {
-        document.getElementById("txStatus").innerText = `Syncing MetaMask to Chain ${targetChainId}...`;
-        try {
-          await window.ethereum.request({
-            method: "wallet_switchEthereumChain",
-            params: [{ chainId: targetHex }]
-          });
-        } catch (err) {
-          if (err.code === 4902 && CHAIN_METADATA[targetChainId]) {
-            await window.ethereum.request({
-              method: "wallet_addEthereumChain",
-              params: [CHAIN_METADATA[targetChainId]]
-            });
-          } else {
-            throw new Error(`Please switch MetaMask to Chain ${targetChainId} manually.`);
-          }
-        }
-      }
-
-      provider = new ethers.BrowserProvider(window.ethereum);
-      signer = await provider.getSigner();
-      userAddress = await signer.getAddress();
-      document.getElementById("txStatus").innerText = "";
-    }
-
-    async function connectWallet() {
-      try {
-        await ensureSyncedNetwork(targetChainId);
-        document.getElementById("connectBtn").innerText = userAddress.slice(0, 6) + "..." + userAddress.slice(-4);
-        await loadNetworkState();
-      } catch (err) {
-        document.getElementById("txStatus").innerText = "Connect Error: " + err.message;
-      }
-    }
-
-    async function switchChain(chainHex) {
-      try {
-        await ensureSyncedNetwork(parseInt(chainHex, 16));
-        await loadNetworkState();
-      } catch (err) {
-        document.getElementById("txStatus").innerText = "Switch Error: " + err.message;
-      }
-    }
-
-    async function loadNetworkState() {
-      await ensureSyncedNetwork(targetChainId);
-      const network = await provider.getNetwork();
-      const chainId = Number(network.chainId);
-      activeConfig = NETWORKS[chainId];
-
+      const connectBtn = document.getElementById("connectBtn");
+      const disconnectBtn = document.getElementById("disconnectBtn");
       const badge = document.getElementById("networkBadge");
-      if (!activeConfig) {
-        badge.innerText = `Unsupported Chain (${chainId})`;
+
+      if (!walletProvider || !address) {
+        userAddress = null;
+        connectBtn.innerText = "Connect Wallet";
+        disconnectBtn.style.display = "none";
+        badge.innerText = "Disconnected";
         return;
       }
+
+      userAddress = address;
+      connectBtn.innerText = `${address.slice(0, 6)}...${address.slice(-4)}`;
+      disconnectBtn.style.display = "block";
+
+      provider = new ethers.BrowserProvider(walletProvider);
+      signer = await provider.getSigner();
+      activeConfig = NETWORKS[chainId];
+
+      if (!activeConfig) {
+        badge.innerText = `Switch to BSC/Polygon (${chainId})`;
+        document.getElementById("approveBtn").disabled = true;
+        document.getElementById("swapBtn").disabled = true;
+        return;
+      }
+
       badge.innerText = `${activeConfig.name} [${chainId}]`;
 
       const inSel = document.getElementById("tokenInSelect");
@@ -201,6 +188,10 @@
       await updatePairAndQuote();
     }
 
+    // Subscribe to Reown AppKit account and network changes
+    modal.subscribeProviders(syncAppKitState);
+    modal.subscribeState(syncAppKitState);
+
     function findPoolAddress(symA, symB) {
       return activeConfig.pools[`${symA}-${symB}`] || activeConfig.pools[`${symB}-${symA}`] || null;
     }
@@ -208,7 +199,6 @@
     async function updatePairAndQuote() {
       if (!activeConfig || !userAddress) return;
       try {
-        await ensureSyncedNetwork(targetChainId);
         const tIn = activeConfig.tokens[document.getElementById("tokenInSelect").value];
         const tOut = activeConfig.tokens[document.getElementById("tokenOutSelect").value];
 
@@ -233,7 +223,7 @@
 
         const code = await provider.getCode(currentPoolAddress);
         if (code === "0x") {
-          poolLabel.innerText = `No bytecode at ${currentPoolAddress} on Chain ${targetChainId}`;
+          poolLabel.innerText = `No bytecode at ${currentPoolAddress}`;
           approveBtn.disabled = true;
           swapBtn.disabled = true;
           return;
@@ -268,27 +258,12 @@
       }
     }
 
-    document.getElementById("connectBtn").onclick = connectWallet;
     document.getElementById("tokenInSelect").onchange = updatePairAndQuote;
     document.getElementById("tokenOutSelect").onchange = updatePairAndQuote;
     document.getElementById("amountIn").oninput = updatePairAndQuote;
 
-    if (window.ethereum) {
-      window.ethereum.on("chainChanged", async (newChainHex) => {
-        const newId = parseInt(newChainHex, 16);
-        if (NETWORKS[newId]) {
-          targetChainId = newId;
-          await loadNetworkState();
-        } else {
-          document.getElementById("networkBadge").innerText = `Unsupported Chain (${newId})`;
-        }
-      });
-      window.ethereum.on("accountsChanged", connectWallet);
-    }
-
     document.getElementById("approveBtn").onclick = async () => {
       try {
-        await ensureSyncedNetwork(targetChainId);
         const tIn = activeConfig.tokens[document.getElementById("tokenInSelect").value];
         const amtStr = document.getElementById("amountIn").value;
         if (!amtStr) return alert("Enter an amount first.");
@@ -296,7 +271,7 @@
         const parsedIn = ethers.parseUnits(amtStr, tIn.decimals);
         const tokenContract = new ethers.Contract(tIn.address, ERC20_ABI, signer);
 
-        document.getElementById("txStatus").innerText = "Sending approval...";
+        document.getElementById("txStatus").innerText = "Sending approval via WalletConnect...";
         const tx = await tokenContract.approve(activeConfig.router, parsedIn);
         await tx.wait();
         document.getElementById("txStatus").innerText = "Approved! Ready to swap.";
@@ -307,7 +282,6 @@
 
     document.getElementById("swapBtn").onclick = async () => {
       try {
-        await ensureSyncedNetwork(targetChainId);
         const tIn = activeConfig.tokens[document.getElementById("tokenInSelect").value];
         const tOut = activeConfig.tokens[document.getElementById("tokenOutSelect").value];
         const amtStr = document.getElementById("amountIn").value;
@@ -318,7 +292,7 @@
         const amountOutMin = (latestExpectedOut * (10000n - slippageBps)) / 10000n;
 
         const router = new ethers.Contract(activeConfig.router, ROUTER_ABI, signer);
-        document.getElementById("txStatus").innerText = "Executing Roton swap...";
+        document.getElementById("txStatus").innerText = "Confirm swap in your wallet...";
         const tx = await router.swapDirect(currentPoolAddress, tIn.address, tOut.address, parsedIn, amountOutMin);
         await tx.wait();
 
