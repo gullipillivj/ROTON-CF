@@ -2,58 +2,119 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Roton Swap</title>
-  <script src="https://cloudflare.com"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Roton Direct Swap</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
-    .card { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 24px; width: 100%; max-width: 420px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
-    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-    .header h2 { margin: 0; font-size: 1.25rem; }
-    select, input, button { width: 100%; box-sizing: border-box; border-radius: 10px; font-size: 0.95rem; }
-    select, input { background: #0f172a; border: 1px solid #334155; color: #f8fafc; padding: 12px; margin-top: 6px; margin-bottom: 14px; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 16px;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 20px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .header h2 { margin: 0; font-size: 1.2rem; }
+    .wallet-controls { display: flex; align-items: center; gap: 6px; }
+    select, input, button.action-btn {
+      width: 100%;
+      border-radius: 10px;
+      font-size: 0.95rem;
+    }
+    select, input {
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #f8fafc;
+      padding: 12px;
+      margin-top: 6px;
+      margin-bottom: 14px;
+    }
     label { font-size: 0.8rem; color: #94a3b8; display: block; }
     .row { display: flex; gap: 10px; }
     .row > div { flex: 1; }
-    button { background: #3b82f6; color: white; border: none; padding: 14px; font-weight: 600; cursor: pointer; margin-top: 8px; transition: 0.2s; }
-    button:hover { background: #2563eb; }
-    button:disabled { background: #475569; cursor: not-allowed; }
-    .btn-sm { width: auto; padding: 8px 14px; margin: 0; font-size: 0.85rem; }
-    .info { background: #0f172a; border-radius: 10px; padding: 12px; font-size: 0.85rem; color: #cbd5e1; margin-bottom: 12px; }
+    button.action-btn {
+      background: #3b82f6;
+      color: white;
+      border: none;
+      padding: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: 0.2s;
+    }
+    button.action-btn:hover { background: #2563eb; }
+    button.action-btn:disabled { background: #475569; cursor: not-allowed; }
+    .info {
+      background: #0f172a;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      margin-bottom: 12px;
+    }
     .info div { display: flex; justify-content: space-between; margin-bottom: 4px; }
-    .status { font-size: 0.85rem; margin-top: 12px; text-align: center; word-break: break-all; color: #38bdf8; }
+    .status {
+      font-size: 0.85rem;
+      margin-top: 12px;
+      text-align: center;
+      word-break: break-all;
+      color: #38bdf8;
+    }
   </style>
 </head>
 <body>
   <div class="card">
     <div class="header">
       <h2>Roton Direct Swap</h2>
-      <button id="connectBtn" class="btn-sm" onclick="connectWallet()">Connect Wallet</button>
+      <div class="wallet-controls">
+        <appkit-network-button></appkit-network-button>
+        <appkit-button></appkit-button>
+      </div>
     </div>
 
-    <label>Network</label>
-    <select id="chainSelect" onchange="switchNetwork()">
-      <option value="56">BNB Smart Chain (BSC)</option>
-      <option value="137">Polygon Mainnet</option>
+    <label>Active Network</label>
+    <select id="chainSelect">
+      <option value="56">BNB Smart Chain (56)</option>
+      <option value="137">Polygon Mainnet (137)</option>
     </select>
 
     <label>Liquidity Pool Pair Address (V2 Pair)</label>
-    <input id="poolAddress" placeholder="0x... Pool Pair Address" oninput="updateQuote()" />
+    <input id="poolAddress" placeholder="0x... Pool Pair Address" />
 
     <label>Token In (ERC-20 Address)</label>
-    <input id="tokenIn" placeholder="0x... Token You Pay" oninput="updateQuote()" />
+    <input id="tokenIn" placeholder="0x... Token You Pay" />
 
     <label>Token Out (ERC-20 Address)</label>
-    <input id="tokenOut" placeholder="0x... Token You Receive" oninput="updateQuote()" />
+    <input id="tokenOut" placeholder="0x... Token You Receive" />
 
     <div class="row">
       <div>
         <label>Amount In</label>
-        <input id="amountIn" type="number" step="any" placeholder="0.0" oninput="updateQuote()" />
+        <input id="amountIn" type="number" step="any" placeholder="0.0" />
       </div>
       <div>
         <label>Slippage (%)</label>
-        <input id="slippage" type="number" step="0.1" value="0.5" oninput="updateQuote()" />
+        <input id="slippage" type="number" step="0.1" value="0.5" />
       </div>
     </div>
 
@@ -63,111 +124,39 @@
       <div><span>Minimum Received:</span><span id="minOutDisplay">-</span></div>
     </div>
 
-    <button id="actionBtn" onclick="handleAction()" disabled>Connect Wallet to Swap</button>
+    <button id="actionBtn" class="action-btn" disabled>Connect Wallet to Swap</button>
     <div id="status" class="status"></div>
   </div>
+  <script type="module">
+    import { createAppKit } from "https://esm.sh";
+    import { EthersAdapter } from "https://esm.sh";
+    import { bsc, polygon } from "https://esm.sh";
+    import { BrowserProvider, Contract, isAddress, parseUnits, formatUnits, MaxUint256 } from "https://esm.sh";
 
-  <script>
-    // 1. PASTE YOUR DEPLOYED ROTON ROUTER ADDRESSES HERE
+    // 1. REPLACE WITH YOUR PROJECT ID FROM https://dashboard.reown.com
+    const projectId = "YOUR_REOWN_PROJECT_ID";
+
+    // 2. YOUR DEPLOYED ROTON ROUTERS
     const ROUTERS = {
-      56: "0xYOUR_BSC_ROUTER_ADDRESS",
-      137: "0xYOUR_POLYGON_ROUTER_ADDRESS"
+      56: "0x6c1F7E61Ce370414807e2a8Dd7a746F00dc7B56B",
+      137: "0xa0365E4360e4Fc0Cf08597fAf5d72A384DdEf26e"
     };
 
-    const CHAIN_PARAMS = {
-      56: { chainId: "0x38", chainName: "BNB Smart Chain", rpcUrls: ["https://binance.org"], nativeCurrency: { name: "BNB", symbol: "BNB", decimals: 18 } },
-      137: { chainId: "0x89", chainName: "Polygon Mainnet", rpcUrls: ["https://polygon-rpc.com"], nativeCurrency: { name: "POL", symbol: "POL", decimals: 18 } }
+    const metadata = {
+      name: "Roton Direct Swap",
+      description: "Direct liquidity pool swaps on BSC and Polygon",
+      url: window.location.origin,
+      icons: ["https://avatars.githubusercontent.com/u/179229932"]
     };
 
-    const ROUTER_ABI = [
-      "function swapDirect(address poolAddress, address tokenIn, address tokenOut, uint256 amountIn, uint256 amountOutMin) external returns (uint256 amountOut)"
-    ];
-    const POOL_ABI = [
-      "function getReserves() external view returns (uint112 reserve0, uint112 reserve1, uint32 blockTimestampLast)",
-      "function token0() external view returns (address)"
-    ];
-    const ERC20_ABI = [
-      "function decimals() view returns (uint8)",
-      "function symbol() view returns (string)",
-      "function allowance(address owner, address spender) view returns (uint256)",
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Roton Swap</title>
-  <script src="https://cloudflare.com"></script>
-  <style>
-    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
-    .card { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 24px; width: 100%; max-width: 420px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
-    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-    .header h2 { margin: 0; font-size: 1.25rem; }
-    select, input, button { width: 100%; box-sizing: border-box; border-radius: 10px; font-size: 0.95rem; }
-    select, input { background: #0f172a; border: 1px solid #334155; color: #f8fafc; padding: 12px; margin-top: 6px; margin-bottom: 14px; }
-    label { font-size: 0.8rem; color: #94a3b8; display: block; }
-    .row { display: flex; gap: 10px; }
-    .row > div { flex: 1; }
-    button { background: #3b82f6; color: white; border: none; padding: 14px; font-weight: 600; cursor: pointer; margin-top: 8px; transition: 0.2s; }
-    button:hover { background: #2563eb; }
-    button:disabled { background: #475569; cursor: not-allowed; }
-    .btn-sm { width: auto; padding: 8px 14px; margin: 0; font-size: 0.85rem; }
-    .info { background: #0f172a; border-radius: 10px; padding: 12px; font-size: 0.85rem; color: #cbd5e1; margin-bottom: 12px; }
-    .info div { display: flex; justify-content: space-between; margin-bottom: 4px; }
-    .status { font-size: 0.85rem; margin-top: 12px; text-align: center; word-break: break-all; color: #38bdf8; }
-  </style>
-</head>
-<body>
-  <div class="card">
-    <div class="header">
-      <h2>Roton Direct Swap</h2>
-      <button id="connectBtn" class="btn-sm" onclick="connectWallet()">Connect Wallet</button>
-    </div>
-
-    <label>Network</label>
-    <select id="chainSelect" onchange="switchNetwork()">
-      <option value="56">BNB Smart Chain (BSC)</option>
-      <option value="137">Polygon Mainnet</option>
-    </select>
-
-    <label>Liquidity Pool Pair Address (V2 Pair)</label>
-    <input id="poolAddress" placeholder="0x... Pool Pair Address" oninput="updateQuote()" />
-
-    <label>Token In (ERC-20 Address)</label>
-    <input id="tokenIn" placeholder="0x... Token You Pay" oninput="updateQuote()" />
-
-    <label>Token Out (ERC-20 Address)</label>
-    <input id="tokenOut" placeholder="0x... Token You Receive" oninput="updateQuote()" />
-
-    <div class="row">
-      <div>
-        <label>Amount In</label>
-        <input id="amountIn" type="number" step="any" placeholder="0.0" oninput="updateQuote()" />
-      </div>
-      <div>
-        <label>Slippage (%)</label>
-        <input id="slippage" type="number" step="0.1" value="0.5" oninput="updateQuote()" />
-      </div>
-    </div>
-
-    <div class="info">
-      <div><span>Roton Fee (0.05%):</span><span id="feeDisplay">-</span></div>
-      <div><span>Estimated Output:</span><span id="quoteDisplay">-</span></div>
-      <div><span>Minimum Received:</span><span id="minOutDisplay">-</span></div>
-    </div>
-
-    <button id="actionBtn" onclick="handleAction()" disabled>Connect Wallet to Swap</button>
-    <div id="status" class="status"></div>
-  </div>
-  <script>
-    const ROUTERS = {
-      56: "0xYOUR_BSC_ROUTER_ADDRESS",
-      137: "0xYOUR_POLYGON_ROUTER_ADDRESS"
-    };
-
-    const CHAIN_PARAMS = {
-      56: { chainId: "0x38", chainName: "BNB Smart Chain", rpcUrls: ["https://binance.org"], nativeCurrency: { name: "BNB", symbol: "BNB", decimals: 18 } },
-      137: { chainId: "0x89", chainName: "Polygon Mainnet", rpcUrls: ["https://polygon-rpc.com"], nativeCurrency: { name: "POL", symbol: "POL", decimals: 18 } }
-    };
+    const modal = createAppKit({
+      adapters: [new EthersAdapter()],
+      networks: [bsc, polygon],
+      defaultNetwork: bsc,
+      metadata,
+      projectId,
+      features: { analytics: true }
+    });
 
     const ROUTER_ABI = [
       "function swapDirect(address poolAddress, address tokenIn, address tokenOut, uint256 amountIn, uint256 amountOutMin) external returns (uint256 amountOut)"
@@ -183,38 +172,59 @@
       "function approve(address spender, uint256 amount) returns (bool)"
     ];
 
-    let provider, signer, userAddress, needsApproval = false, latestMinOut = 0n;
+    let needsApproval = false;
+    let latestMinOut = 0n;
 
-    async function connectWallet() {
-      if (!window.ethereum) return setStatus("Please install MetaMask or a Web3 wallet.");
-      provider = new ethers.BrowserProvider(window.ethereum);
-      await provider.send("eth_requestAccounts", []);
-      signer = await provider.getSigner();
-      userAddress = await signer.getAddress();
-      document.getElementById("connectBtn").innerText = userAddress.slice(0, 6) + "..." + userAddress.slice(-4);
-      await switchNetwork();
-      updateQuote();
+    const chainSelect = document.getElementById("chainSelect");
+    const actionBtn = document.getElementById("actionBtn");
+
+    function setStatus(msg) {
+      document.getElementById("status").innerText = msg;
     }
 
-    async function switchNetwork() {
-      if (!window.ethereum) return;
-      const chainId = document.getElementById("chainSelect").value;
-      const hexChainId = CHAIN_PARAMS[chainId].chainId;
-      try {
-        await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: hexChainId }] });
-      } catch (err) {
-        if (err.code === 4902) {
-          await window.ethereum.request({ method: "wallet_addEthereumChain", params: [CHAIN_PARAMS[chainId]] });
-        }
+    // Sync dropdown when user switches network inside Reown modal
+    modal.subscribeNetwork((state) => {
+      if (state?.chainId && (state.chainId === 56 || state.chainId === 137)) {
+        chainSelect.value = String(state.chainId);
+        updateQuote();
       }
-      if (signer) updateQuote();
+    });
+
+    // Switch Reown network when user changes the dropdown
+    chainSelect.addEventListener("change", async () => {
+      const target = Number(chainSelect.value) === 56 ? bsc : polygon;
+      try {
+        await modal.switchNetwork(target);
+      } catch (e) {
+        console.error(e);
+      }
+      updateQuote();
+    });
+
+    modal.subscribeAccount(() => updateQuote());
+
+    ["poolAddress", "tokenIn", "tokenOut", "amountIn", "slippage"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", updateQuote);
+    });
+
+    async function getEthersContext() {
+      const walletProvider = modal.getWalletProvider();
+      const userAddress = modal.getAddress();
+      if (!walletProvider || !userAddress) return null;
+      const provider = new BrowserProvider(walletProvider);
+      const signer = await provider.getSigner();
+      return { provider, signer, userAddress };
     }
 
     async function updateQuote() {
-      const btn = document.getElementById("actionBtn");
-      if (!signer) return;
+      const ctx = await getEthersContext();
+      if (!ctx) {
+        actionBtn.disabled = true;
+        actionBtn.innerText = "Connect Wallet to Swap";
+        return;
+      }
 
-      const chainId = document.getElementById("chainSelect").value;
+      const chainId = Number(chainSelect.value);
       const routerAddr = ROUTERS[chainId];
       const poolAddr = document.getElementById("poolAddress").value.trim();
       const tokenInAddr = document.getElementById("tokenIn").value.trim();
@@ -222,26 +232,26 @@
       const amountInStr = document.getElementById("amountIn").value;
       const slippage = parseFloat(document.getElementById("slippage").value || "0.5");
 
-      if (!ethers.isAddress(poolAddr) || !ethers.isAddress(tokenInAddr) || !ethers.isAddress(tokenOutAddr) || !amountInStr || Number(amountInStr) <= 0) {
-        btn.disabled = true;
-        btn.innerText = "Enter Valid Addresses & Amount";
+      if (!isAddress(poolAddr) || !isAddress(tokenInAddr) || !isAddress(tokenOutAddr) || !amountInStr || Number(amountInStr) <= 0) {
+        actionBtn.disabled = true;
+        actionBtn.innerText = "Enter Valid Addresses & Amount";
         return;
       }
 
       try {
-        const tokenIn = new ethers.Contract(tokenInAddr, ERC20_ABI, provider);
-        const tokenOut = new ethers.Contract(tokenOutAddr, ERC20_ABI, provider);
-        const pool = new ethers.Contract(poolAddr, POOL_ABI, provider);
+        const tokenIn = new Contract(tokenInAddr, ERC20_ABI, ctx.provider);
+        const tokenOut = new Contract(tokenOutAddr, ERC20_ABI, ctx.provider);
+        const pool = new Contract(poolAddr, POOL_ABI, ctx.provider);
 
         const [decIn, symIn, decOut, symOut, allowance, token0, reserves] = await Promise.all([
           tokenIn.decimals(), tokenIn.symbol(), tokenOut.decimals(), tokenOut.symbol(),
-          tokenIn.allowance(userAddress, routerAddr), pool.token0(), pool.getReserves()
+          tokenIn.allowance(ctx.userAddress, routerAddr), pool.token0(), pool.getReserves()
         ]);
 
-        const amountInWei = ethers.parseUnits(amountInStr, decIn);
-
+        const amountInWei = parseUnits(amountInStr, decIn);
         const commission = (amountInWei * 5n) / 10000n;
         const amountToSwap = amountInWei - commission;
+
         const isToken0 = token0.toLowerCase() === tokenInAddr.toLowerCase();
         const reserveIn = isToken0 ? BigInt(reserves.reserve0) : BigInt(reserves.reserve1);
         const reserveOut = isToken0 ? BigInt(reserves.reserve1) : BigInt(reserves.reserve0);
@@ -252,22 +262,24 @@
         const slippageBps = BigInt(Math.floor(slippage * 100));
         latestMinOut = (amountOutWei * (10000n - slippageBps)) / 10000n;
 
-        document.getElementById("feeDisplay").innerText = `${ethers.formatUnits(commission, decIn)} ${symIn}`;
-        document.getElementById("quoteDisplay").innerText = `${Number(ethers.formatUnits(amountOutWei, decOut)).toFixed(6)} ${symOut}`;
-        document.getElementById("minOutDisplay").innerText = `${Number(ethers.formatUnits(latestMinOut, decOut)).toFixed(6)} ${symOut}`;
+        document.getElementById("feeDisplay").innerText = `${formatUnits(commission, decIn)} ${symIn}`;
+        document.getElementById("quoteDisplay").innerText = `${Number(formatUnits(amountOutWei, decOut)).toFixed(6)} ${symOut}`;
+        document.getElementById("minOutDisplay").innerText = `${Number(formatUnits(latestMinOut, decOut)).toFixed(6)} ${symOut}`;
 
         needsApproval = allowance < amountInWei;
-        btn.disabled = false;
-        btn.innerText = needsApproval ? `Approve ${symIn}` : `Swap ${symIn} for ${symOut}`;
+        actionBtn.disabled = false;
+        actionBtn.innerText = needsApproval ? `Approve ${symIn}` : `Swap ${symIn} for ${symOut}`;
       } catch (e) {
-        btn.disabled = true;
-        btn.innerText = "Error Fetching Pool Quote";
+        actionBtn.disabled = true;
+        actionBtn.innerText = "Error Fetching Pool Quote";
       }
     }
 
-    async function handleAction() {
-      const btn = document.getElementById("actionBtn");
-      const chainId = document.getElementById("chainSelect").value;
+    actionBtn.addEventListener("click", async () => {
+      const ctx = await getEthersContext();
+      if (!ctx) return modal.open();
+
+      const chainId = Number(chainSelect.value);
       const routerAddr = ROUTERS[chainId];
       const poolAddr = document.getElementById("poolAddress").value.trim();
       const tokenInAddr = document.getElementById("tokenIn").value.trim();
@@ -275,14 +287,14 @@
       const amountInStr = document.getElementById("amountIn").value;
 
       try {
-        btn.disabled = true;
-        const tokenIn = new ethers.Contract(tokenInAddr, ERC20_ABI, signer);
+        actionBtn.disabled = true;
+        const tokenIn = new Contract(tokenInAddr, ERC20_ABI, ctx.signer);
         const decIn = await tokenIn.decimals();
-        const amountInWei = ethers.parseUnits(amountInStr, decIn);
+        const amountInWei = parseUnits(amountInStr, decIn);
 
         if (needsApproval) {
           setStatus("Approving token spend...");
-          const tx = await tokenIn.approve(routerAddr, ethers.MaxUint256);
+          const tx = await tokenIn.approve(routerAddr, MaxUint256);
           await tx.wait();
           setStatus("Approval confirmed!");
           await updateQuote();
@@ -290,7 +302,7 @@
         }
 
         setStatus("Executing swapDirect...");
-        const router = new ethers.Contract(routerAddr, ROUTER_ABI, signer);
+        const router = new Contract(routerAddr, ROUTER_ABI, ctx.signer);
         const tx = await router.swapDirect(poolAddr, tokenInAddr, tokenOutAddr, amountInWei, latestMinOut);
         setStatus(`Transaction sent: ${tx.hash}`);
         await tx.wait();
@@ -298,14 +310,9 @@
         await updateQuote();
       } catch (err) {
         setStatus(`Error: ${err.reason || err.message}`);
-        btn.disabled = false;
+        actionBtn.disabled = false;
       }
-    }
-
-    function setStatus(msg) {
-      document.getElementById("status").innerText = msg;
-    }
+    });
   </script>
 </body>
 </html>
-
