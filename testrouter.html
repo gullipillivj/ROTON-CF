@@ -184,6 +184,7 @@
               </div>
 
               <p id="swap-commission-info" class="text-sm text-slate-400"></p>
+              <p id="swap-gas-estimate" class="text-xs font-mono text-emerald-400/90"></p>
 
               <div class="space-y-2 pt-2">
                 <button
@@ -202,6 +203,63 @@
                 </button>
               </div>
             </div>
+          </section>
+
+          <section id="gas-coin-card" class="rounded-xl border border-slate-800 bg-slate-900/80 p-6 backdrop-blur-sm">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 id="gas-coin-title" class="font-display text-lg font-bold">Gas coin · POL</h2>
+              <button
+                id="btn-gas-refresh"
+                type="button"
+                class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800 transition cursor-pointer"
+              >
+                Refresh balances
+              </button>
+            </div>
+            <dl class="mb-4 grid grid-cols-2 gap-3 text-sm">
+              <div class="rounded-lg bg-slate-950 p-3 border border-slate-800">
+                <dt id="gas-native-label" class="text-slate-400">POL</dt>
+                <dd id="gas-native-bal" class="break-all font-mono text-white">—</dd>
+              </div>
+              <div class="rounded-lg bg-slate-950 p-3 border border-slate-800">
+                <dt id="gas-wrapped-label" class="text-slate-400">WPOL</dt>
+                <dd id="gas-wrapped-bal" class="break-all font-mono text-white">—</dd>
+              </div>
+            </dl>
+            <p id="gas-coin-note" class="mb-4 text-sm text-slate-400"></p>
+            <div class="mb-4 flex gap-2">
+              <button
+                id="gas-mode-wrap"
+                type="button"
+                class="rounded-lg bg-slate-800 px-3 py-1.5 text-sm font-medium text-white cursor-pointer"
+              >
+                Wrap
+              </button>
+              <button
+                id="gas-mode-unwrap"
+                type="button"
+                class="rounded-lg border border-slate-700 px-3 py-1.5 text-sm font-medium text-slate-400 hover:text-white cursor-pointer"
+              >
+                Unwrap
+              </button>
+            </div>
+            <div>
+              <label id="gas-amount-label" class="text-xs uppercase tracking-widest text-slate-400">POL amount</label>
+              <input
+                id="gas-amount"
+                type="text"
+                placeholder="0.0"
+                class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 font-mono text-sm text-white focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+            <p id="gas-validation-msg" class="mt-2 text-xs text-rose-400"></p>
+            <button
+              id="btn-gas-convert"
+              type="button"
+              class="mt-4 h-11 w-full rounded-lg bg-emerald-500 font-semibold text-slate-950 hover:bg-emerald-400 transition cursor-pointer"
+            >
+              Wrap POL → WPOL
+            </button>
           </section>
 
           <section class="rounded-xl border border-slate-800 bg-slate-900/80 p-6 backdrop-blur-sm">
@@ -447,6 +505,17 @@
         },
       };
 
+      const GAS_TOKENS = {
+        polygon: {
+          symbol: 'POL',
+          wrapped: { symbol: 'WPOL', address: '0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270', decimals: 18 },
+        },
+        bsc: {
+          symbol: 'BNB',
+          wrapped: { symbol: 'WBNB', address: '0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c', decimals: 18 },
+        },
+      };
+
       const DEFAULT_TOKENS = {
         polygon: [
           { symbol: 'XSGD', address: '0x769434dca8b37780d87a42cb9839d34c5f0212b7', decimals: 6 },
@@ -499,6 +568,12 @@
         'function approve(address,uint256) returns (bool)',
       ];
 
+      const WRAPPED_COIN_ABI = [
+        'function deposit() payable',
+        'function withdraw(uint256 wad)',
+        'function balanceOf(address) view returns (uint256)',
+      ];
+
       const modal = createAppKit({
         adapters: [new EthersAdapter()],
         networks: [polygon, bsc],
@@ -516,6 +591,9 @@
       let chainKey = 'polygon';
       let walletAddress = null;
       let swapMode = 'direct';
+      let gasMode = 'wrap';
+      let nativeGasBal = null;
+      let wrappedGasBal = null;
       let contractAddresses = {
         polygon: CONTRACTS.polygon.defaultAddress,
         bsc: CONTRACTS.bsc.defaultAddress,
@@ -550,6 +628,16 @@
         const raw = modal.getWalletProvider?.();
         if (!raw) throw new Error('Connect your wallet first.');
         return new BrowserProvider(raw).getSigner();
+      }
+
+      // Simulate call and estimate gas with a 20% safety buffer before signing/broadcasting.
+      async function simulateAndEstimate(readContract, writeContract, method, args, overrides = {}) {
+        if (typeof readContract[method]?.staticCall === 'function') {
+          await readContract[method].staticCall(...args, overrides);
+        }
+        const estimated = await writeContract[method].estimateGas(...args, overrides);
+        const gasLimit = (estimated * 120n) / 100n;
+        return { estimated, gasLimit };
       }
 
       function showToast(msg, type = 'info', linkUrl = null) {
@@ -605,6 +693,64 @@
           btnAccount.hidden = true;
           btnDisconnect.hidden = true;
         }
+      }
+
+      function renderGasCoinUi() {
+        const coin = GAS_TOKENS[chainKey];
+        document.getElementById('gas-coin-title').textContent = `Gas coin · ${coin.symbol}`;
+        document.getElementById('gas-native-label').textContent = coin.symbol;
+        document.getElementById('gas-wrapped-label').textContent = coin.wrapped.symbol;
+        document.getElementById('gas-native-bal').textContent = nativeGasBal === null ? '—' : formatUnits(nativeGasBal, 18);
+        document.getElementById('gas-wrapped-bal').textContent = wrappedGasBal === null ? '—' : formatUnits(wrappedGasBal, 18);
+        document.getElementById('gas-coin-note').textContent =
+          `${coin.symbol} is native and has no token address. Your swap contract accepts ${coin.wrapped.symbol}, not native ${coin.symbol}. Keep some ${coin.symbol} for gas.`;
+
+        const btnWrap = document.getElementById('gas-mode-wrap');
+        const btnUnwrap = document.getElementById('gas-mode-unwrap');
+        if (gasMode === 'wrap') {
+          btnWrap.className = 'rounded-lg bg-slate-800 px-3 py-1.5 text-sm font-medium text-white cursor-pointer';
+          btnUnwrap.className = 'rounded-lg border border-slate-700 px-3 py-1.5 text-sm font-medium text-slate-400 hover:text-white cursor-pointer';
+          document.getElementById('gas-amount-label').textContent = `${coin.symbol} amount`;
+          document.getElementById('btn-gas-convert').textContent = `Wrap ${coin.symbol} → ${coin.wrapped.symbol}`;
+        } else {
+          btnUnwrap.className = 'rounded-lg bg-slate-800 px-3 py-1.5 text-sm font-medium text-white cursor-pointer';
+          btnWrap.className = 'rounded-lg border border-slate-700 px-3 py-1.5 text-sm font-medium text-slate-400 hover:text-white cursor-pointer';
+          document.getElementById('gas-amount-label').textContent = `${coin.wrapped.symbol} amount`;
+          document.getElementById('btn-gas-convert').textContent = `Unwrap ${coin.wrapped.symbol} → ${coin.symbol}`;
+        }
+
+        const amtStr = document.getElementById('gas-amount').value.trim();
+        const msgEl = document.getElementById('gas-validation-msg');
+        msgEl.textContent = '';
+        let val = 0n;
+        try {
+          if (amtStr && /^\d+(\.\d{0,18})?$/.test(amtStr)) val = parseUnits(amtStr, 18);
+        } catch (_) {}
+        const srcBal = gasMode === 'wrap' ? nativeGasBal : wrappedGasBal;
+        if (val > 0n && srcBal !== null && val > srcBal) {
+          msgEl.textContent = 'Insufficient balance.';
+        } else if (val > 0n && nativeGasBal !== null && gasMode === 'wrap' && val >= nativeGasBal) {
+          msgEl.textContent = `Leave some ${coin.symbol} to pay gas.`;
+        }
+      }
+
+      async function refreshGasBalances() {
+        nativeGasBal = null;
+        wrappedGasBal = null;
+        renderGasCoinUi();
+        if (!walletAddress) return;
+        try {
+          const pub = getPub();
+          const coin = GAS_TOKENS[chainKey];
+          const wContract = new Contract(normAddr(coin.wrapped.address), WRAPPED_COIN_ABI, pub);
+          const [nat, wrp] = await Promise.all([
+            pub.getBalance(normAddr(walletAddress)),
+            wContract.balanceOf(normAddr(walletAddress)),
+          ]);
+          nativeGasBal = BigInt(nat);
+          wrappedGasBal = BigInt(wrp);
+          renderGasCoinUi();
+        } catch (_) {}
       }
 
       function renderDropdownsAndLists(selectDefaults = false) {
@@ -880,12 +1026,17 @@
         document.getElementById('contract-label').textContent = `Address on ${CONTRACTS[chainKey].label}`;
         document.getElementById('saved-title').textContent = `My tokens & pools on ${CONTRACTS[chainKey].label}`;
         document.getElementById('contract-address').value = contractAddresses[chainKey] || '';
+        document.getElementById('swap-gas-estimate').textContent = '';
 
         updateHeader();
         renderDropdownsAndLists(true);
-        await loadContractInfo();
-        await refreshTokenInMeta();
-        await refreshTokenOutDecimals();
+        renderGasCoinUi();
+        await Promise.all([
+          loadContractInfo(),
+          refreshTokenInMeta(),
+          refreshTokenOutDecimals(),
+          refreshGasBalances(),
+        ]);
       }
 
       document.getElementById('btn-connect').onclick = () => modal.open();
@@ -911,6 +1062,68 @@
         document.getElementById('router-fields').hidden = false;
       };
 
+      document.getElementById('gas-mode-wrap').onclick = () => {
+        gasMode = 'wrap';
+        document.getElementById('gas-amount').value = '';
+        renderGasCoinUi();
+      };
+
+      document.getElementById('gas-mode-unwrap').onclick = () => {
+        gasMode = 'unwrap';
+        document.getElementById('gas-amount').value = '';
+        renderGasCoinUi();
+      };
+
+      document.getElementById('gas-amount').oninput = renderGasCoinUi;
+      document.getElementById('btn-gas-refresh').onclick = refreshGasBalances;
+
+      document.getElementById('btn-gas-convert').onclick = async () => {
+        if (busy) return;
+        const amtStr = document.getElementById('gas-amount').value.trim();
+        let val = 0n;
+        try {
+          if (amtStr && /^\d+(\.\d{0,18})?$/.test(amtStr)) val = parseUnits(amtStr, 18);
+        } catch (_) {}
+        if (val <= 0n) {
+          showToast('Enter an amount greater than 0.', 'error');
+          return;
+        }
+        const srcBal = gasMode === 'wrap' ? nativeGasBal : wrappedGasBal;
+        if (srcBal !== null && val > srcBal) {
+          showToast('Insufficient balance.', 'error');
+          return;
+        }
+        if (gasMode === 'wrap' && nativeGasBal !== null && val >= nativeGasBal) {
+          showToast(`Leave some ${GAS_TOKENS[chainKey].symbol} to pay gas.`, 'error');
+          return;
+        }
+        busy = true;
+        try {
+          const signer = await getSigner();
+          const pub = getPub();
+          const wAddr = normAddr(GAS_TOKENS[chainKey].wrapped.address);
+          const readC = new Contract(wAddr, WRAPPED_COIN_ABI, pub);
+          const writeC = new Contract(wAddr, WRAPPED_COIN_ABI, signer);
+          let tx;
+          if (gasMode === 'wrap') {
+            const { gasLimit } = await simulateAndEstimate(readC, writeC, 'deposit', [], { value: val });
+            tx = await writeC.deposit({ value: val, gasLimit });
+          } else {
+            const { gasLimit } = await simulateAndEstimate(readC, writeC, 'withdraw', [val]);
+            tx = await writeC.withdraw(val, { gasLimit });
+          }
+          showToast(`${gasMode === 'wrap' ? 'Wrap' : 'Unwrap'} sent…`, 'info', `${CONTRACTS[chainKey].explorer}/tx/${tx.hash}`);
+          await tx.wait();
+          showToast(`${gasMode === 'wrap' ? 'Wrap' : 'Unwrap'} confirmed`, 'success', `${CONTRACTS[chainKey].explorer}/tx/${tx.hash}`);
+          document.getElementById('gas-amount').value = '';
+          await refreshGasBalances();
+        } catch (e) {
+          showToast(errMsg(e), 'error');
+        } finally {
+          busy = false;
+        }
+      };
+
       document.getElementById('contract-address').oninput = (e) => {
         contractAddresses[chainKey] = e.target.value.trim();
         localStorage.setItem('roton-addresses', JSON.stringify(contractAddresses));
@@ -932,8 +1145,13 @@
         busy = true;
         try {
           const signer = await getSigner();
-          const erc20 = new Contract(normAddr(tokenIn), ERC20_ABI, signer);
-          const tx = await erc20.approve(normAddr(contractAddr), amountWei);
+          const pub = getPub();
+          const tAddr = normAddr(tokenIn);
+          const cAddr = normAddr(contractAddr);
+          const readErc20 = new Contract(tAddr, ERC20_ABI, pub);
+          const writeErc20 = new Contract(tAddr, ERC20_ABI, signer);
+          const { gasLimit } = await simulateAndEstimate(readErc20, writeErc20, 'approve', [cAddr, amountWei]);
+          const tx = await writeErc20.approve(cAddr, amountWei, { gasLimit });
           showToast('Approval sent…', 'info', `${CONTRACTS[chainKey].explorer}/tx/${tx.hash}`);
           await tx.wait();
           showToast('Approval confirmed', 'success', `${CONTRACTS[chainKey].explorer}/tx/${tx.hash}`);
@@ -961,24 +1179,37 @@
           return;
         }
         busy = true;
+        const gasEl = document.getElementById('swap-gas-estimate');
+        gasEl.textContent = 'Simulating & estimating gas…';
         try {
           const signer = await getSigner();
-          const router = new Contract(normAddr(contractAddr), SWAP_ABI, signer);
+          const pub = getPub();
+          const cAddr = normAddr(contractAddr);
+          const readRouter = new Contract(cAddr, SWAP_ABI, pub);
+          const writeRouter = new Contract(cAddr, SWAP_ABI, signer);
           let tx;
           if (swapMode === 'direct') {
             if (!validAddr(poolAddr)) {
               showToast('Select or enter a valid V2 pool address.', 'error');
+              gasEl.textContent = '';
               return;
             }
-            tx = await router.swapDirect(normAddr(poolAddr), normAddr(tokenIn), normAddr(tokenOut), amountWei, minWei);
+            const args = [normAddr(poolAddr), normAddr(tokenIn), normAddr(tokenOut), amountWei, minWei];
+            const { estimated, gasLimit } = await simulateAndEstimate(readRouter, writeRouter, 'swapDirect', args);
+            gasEl.textContent = `Simulated ok · est. gas ${estimated.toString()} (limit ${gasLimit.toString()})`;
+            tx = await writeRouter.swapDirect(...args, { gasLimit });
           } else {
-            tx = await router.swapViaRouter(normAddr(targetRouter), normAddr(tokenIn), normAddr(tokenOut), amountWei, minWei, calldata);
+            const args = [normAddr(targetRouter), normAddr(tokenIn), normAddr(tokenOut), amountWei, minWei, calldata];
+            const { estimated, gasLimit } = await simulateAndEstimate(readRouter, writeRouter, 'swapViaRouter', args);
+            gasEl.textContent = `Simulated ok · est. gas ${estimated.toString()} (limit ${gasLimit.toString()})`;
+            tx = await writeRouter.swapViaRouter(...args, { gasLimit });
           }
           showToast('Swap sent…', 'info', `${CONTRACTS[chainKey].explorer}/tx/${tx.hash}`);
           await tx.wait();
           showToast('Swap confirmed', 'success', `${CONTRACTS[chainKey].explorer}/tx/${tx.hash}`);
-          await refreshTokenInMeta();
+          await Promise.all([refreshTokenInMeta(), refreshGasBalances()]);
         } catch (e) {
+          gasEl.textContent = '';
           showToast(errMsg(e), 'error');
         } finally {
           busy = false;
@@ -1056,8 +1287,14 @@
         const to = document.getElementById('tok-util-to').value.trim();
         try {
           const signer = await getSigner();
-          const t = new Contract(normAddr(addr), ERC20_ABI, signer);
-          const tx = await t.transfer(normAddr(to), parseUnits(amt, utilTokenMeta?.decimals ?? 6));
+          const pub = getPub();
+          const tAddr = normAddr(addr);
+          const recipient = normAddr(to);
+          const wei = parseUnits(amt, utilTokenMeta?.decimals ?? 6);
+          const readT = new Contract(tAddr, ERC20_ABI, pub);
+          const writeT = new Contract(tAddr, ERC20_ABI, signer);
+          const { gasLimit } = await simulateAndEstimate(readT, writeT, 'transfer', [recipient, wei]);
+          const tx = await writeT.transfer(recipient, wei, { gasLimit });
           showToast('Transfer sent…', 'info');
           await tx.wait();
           showToast('Transfer confirmed', 'success');
@@ -1073,8 +1310,14 @@
         const contractAddr = document.getElementById('contract-address').value.trim();
         try {
           const signer = await getSigner();
-          const t = new Contract(normAddr(addr), ERC20_ABI, signer);
-          const tx = await t.approve(normAddr(contractAddr), parseUnits(amt, utilTokenMeta?.decimals ?? 6));
+          const pub = getPub();
+          const tAddr = normAddr(addr);
+          const cAddr = normAddr(contractAddr);
+          const wei = parseUnits(amt, utilTokenMeta?.decimals ?? 6);
+          const readT = new Contract(tAddr, ERC20_ABI, pub);
+          const writeT = new Contract(tAddr, ERC20_ABI, signer);
+          const { gasLimit } = await simulateAndEstimate(readT, writeT, 'approve', [cAddr, wei]);
+          const tx = await writeT.approve(cAddr, wei, { gasLimit });
           showToast('Approval sent…', 'info');
           await tx.wait();
           showToast('Approval confirmed', 'success');
@@ -1103,7 +1346,13 @@
         const contractAddr = document.getElementById('contract-address').value.trim();
         try {
           const signer = await getSigner();
-          const tx = await new Contract(normAddr(contractAddr), SWAP_ABI, signer).setAllowedRouter(normAddr(r), true);
+          const pub = getPub();
+          const cAddr = normAddr(contractAddr);
+          const router = normAddr(r);
+          const readC = new Contract(cAddr, SWAP_ABI, pub);
+          const writeC = new Contract(cAddr, SWAP_ABI, signer);
+          const { gasLimit } = await simulateAndEstimate(readC, writeC, 'setAllowedRouter', [router, true]);
+          const tx = await writeC.setAllowedRouter(router, true, { gasLimit });
           await tx.wait();
           showToast('Router allowed', 'success');
         } catch (e) {
@@ -1116,7 +1365,13 @@
         const contractAddr = document.getElementById('contract-address').value.trim();
         try {
           const signer = await getSigner();
-          const tx = await new Contract(normAddr(contractAddr), SWAP_ABI, signer).setAllowedRouter(normAddr(r), false);
+          const pub = getPub();
+          const cAddr = normAddr(contractAddr);
+          const router = normAddr(r);
+          const readC = new Contract(cAddr, SWAP_ABI, pub);
+          const writeC = new Contract(cAddr, SWAP_ABI, signer);
+          const { gasLimit } = await simulateAndEstimate(readC, writeC, 'setAllowedRouter', [router, false]);
+          const tx = await writeC.setAllowedRouter(router, false, { gasLimit });
           await tx.wait();
           showToast('Router disallowed', 'success');
         } catch (e) {
@@ -1129,7 +1384,13 @@
         const contractAddr = document.getElementById('contract-address').value.trim();
         try {
           const signer = await getSigner();
-          const tx = await new Contract(normAddr(contractAddr), SWAP_ABI, signer).setFeeRecipient(normAddr(feeAddr));
+          const pub = getPub();
+          const cAddr = normAddr(contractAddr);
+          const fee = normAddr(feeAddr);
+          const readC = new Contract(cAddr, SWAP_ABI, pub);
+          const writeC = new Contract(cAddr, SWAP_ABI, signer);
+          const { gasLimit } = await simulateAndEstimate(readC, writeC, 'setFeeRecipient', [fee]);
+          const tx = await writeC.setFeeRecipient(fee, { gasLimit });
           await tx.wait();
           showToast('Fee recipient updated', 'success');
           loadContractInfo();
@@ -1144,6 +1405,7 @@
         loadContractInfo();
         refreshTokenInMeta();
         refreshUtilToken();
+        refreshGasBalances();
       });
 
       switchChainTab('polygon');
