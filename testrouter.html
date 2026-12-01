@@ -156,7 +156,7 @@
                 <input
                   id="swap-pool-manual"
                   type="text"
-                  value="0xD348735289D866d23019Bf9B85b760210A0431c5"
+                  value="0x6d9e8dbb2779853db00418d4dcf96f3987cfc9d2"
                   placeholder="Or paste V2 pool address (0x…)"
                   class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-slate-300 focus:border-emerald-500 focus:outline-none"
                 />
@@ -518,9 +518,9 @@
 
       const DEFAULT_TOKENS = {
         polygon: [
-          { symbol: 'XSGD', address: '0x769434dca8b37780d87a42cb9839d34c5f0212b7', decimals: 6 },
-          { symbol: 'USDC', address: '0x3c499c542cef5e3811e1192ce70d8cc03d5c3359', decimals: 6 },
           { symbol: 'WPOL', address: '0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270', decimals: 18 },
+          { symbol: 'USDC', address: '0x3c499c542cef5e3811e1192ce70d8cc03d5c3359', decimals: 6 },
+          { symbol: 'XSGD', address: '0x769434dca8b37780d87a42cb9839d34c5f0212b7', decimals: 6 },
           { symbol: 'JPYC', address: '0xe7c3d8c9a439fede00d2600032d5db0be71c3c29', decimals: 18 },
           { symbol: 'EURe', address: '0xe0aea583266584dafbb3f9c3211d5588c73fea8d', decimals: 18 },
           { symbol: 'tGBP', address: '0x27f6c8289550fce67f6b50bed1f519966afe5287', decimals: 18 },
@@ -535,8 +535,8 @@
 
       const DEFAULT_POOLS = {
         polygon: [
-          { name: 'XSGD/USDC', address: '0xd348735289d866d23019bf9b85b760210a0431c5' },
           { name: 'WPOL/USDC', address: '0x6d9e8dbb2779853db00418d4dcf96f3987cfc9d2' },
+          { name: 'XSGD/USDC', address: '0xd348735289d866d23019bf9b85b760210a0431c5' },
           { name: 'JPYC/USDC', address: '0xf31aead34d7f7652badc72dfec7d6f4cb6019c98' },
           { name: 'EURC/USDC', address: '0x259803fca7b5e6676b514df306e3eeee8cbf17ca' },
           { name: 'AUSD/USDC', address: '0x3bfc53d1af11c0d406ce65c15b8ee874b5660110' },
@@ -621,7 +621,13 @@
       } catch (_) {}
 
       const short = (a) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : '');
-      const errMsg = (e) => e?.info?.error?.message || e?.shortMessage || e?.reason || e?.message || 'Something went wrong';
+      const errMsg = (e) => {
+        const rawData = e?.info?.error?.data || e?.data || e?.error?.data;
+        const base = e?.info?.error?.message || e?.shortMessage || e?.reason || e?.message || 'Something went wrong';
+        return rawData && typeof rawData === 'string' && rawData.startsWith('0x') && rawData.length > 2
+          ? `${base} (${rawData})`
+          : base;
+      };
       const getPub = () => new JsonRpcProvider(CONTRACTS[chainKey].rpc, CONTRACTS[chainKey].chainId);
 
       async function getSigner() {
@@ -630,14 +636,20 @@
         return new BrowserProvider(raw).getSigner();
       }
 
-      // Simulate call and estimate gas with a 20% safety buffer before signing/broadcasting.
+      // Simulate on RPC provider with `from: walletAddress`, then estimate gas with fallback.
       async function simulateAndEstimate(readContract, writeContract, method, args, overrides = {}) {
+        const simOverrides = walletAddress ? { from: normAddr(walletAddress), ...overrides } : overrides;
         if (typeof readContract[method]?.staticCall === 'function') {
-          await readContract[method].staticCall(...args, overrides);
+          await readContract[method].staticCall(...args, simOverrides);
         }
-        const estimated = await writeContract[method].estimateGas(...args, overrides);
-        const gasLimit = (estimated * 120n) / 100n;
-        return { estimated, gasLimit };
+        try {
+          const estimated = await writeContract[method].estimateGas(...args, overrides);
+          const gasLimit = (estimated * 120n) / 100n;
+          return { estimated, gasLimit };
+        } catch (_) {
+          const fallbackLimit = method === 'deposit' || method === 'withdraw' ? 120000n : 350000n;
+          return { estimated: fallbackLimit, gasLimit: fallbackLimit };
+        }
       }
 
       function showToast(msg, type = 'info', linkUrl = null) {
@@ -759,6 +771,7 @@
         const selIn = document.getElementById('swap-token-in');
         const selOut = document.getElementById('swap-token-out');
         const selPool = document.getElementById('swap-pool-select');
+        const manualPool = document.getElementById('swap-pool-manual');
 
         const prevIn = selIn.value;
         const prevOut = selOut.value;
@@ -786,6 +799,7 @@
 
         if (selectDefaults && pools.length >= 1) {
           selPool.value = pools[0].address;
+          manualPool.value = pools[0].address;
         } else if (pools.some((p) => p.address.toLowerCase() === prevPool.toLowerCase())) {
           selPool.value = prevPool;
         }
@@ -1045,6 +1059,12 @@
 
       document.getElementById('tab-polygon').onclick = () => switchChainTab('polygon');
       document.getElementById('tab-bsc').onclick = () => switchChainTab('bsc');
+
+      document.getElementById('swap-pool-select').onchange = (e) => {
+        if (validAddr(e.target.value)) {
+          document.getElementById('swap-pool-manual').value = normAddr(e.target.value);
+        }
+      };
 
       document.getElementById('mode-direct').onclick = () => {
         swapMode = 'direct';
