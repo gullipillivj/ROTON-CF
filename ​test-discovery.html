@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ROTON — Mobile 24h V2 Discovery Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="min-h-screen bg-slate-950 text-slate-100 p-4 font-sans">
+    <div class="mx-auto max-w-2xl space-y-4">
+      <header class="rounded-xl border border-slate-800 bg-slate-900 p-4">
+        <h1 class="text-lg font-bold text-emerald-400">24h V2 Pool Discovery Test</h1>
+        <p class="text-xs text-slate-400 mt-1">
+          Runs <code class="text-slate-200">v2-discovery.js</code> in memory (no VPS files) and displays results on mobile.
+        </p>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <button
+            id="btn-test-bsc"
+            type="button"
+            class="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400 cursor-pointer"
+          >
+            Test BSC (24h)
+          </button>
+          <button
+            id="btn-test-polygon"
+            type="button"
+            class="rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-sky-400 cursor-pointer"
+          >
+            Test Polygon (24h)
+          </button>
+          <button
+            id="btn-clear"
+            type="button"
+            class="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800 cursor-pointer"
+          >
+            Clear
+          </button>
+        </div>
+      </header>
+
+      <section class="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-2">
+        <div class="flex items-center justify-between text-xs text-slate-400">
+          <span>Status</span>
+          <span id="result-count" class="font-mono text-emerald-400">0 verified pools</span>
+        </div>
+        <div id="status-box" class="rounded-lg bg-slate-950 border border-slate-800 p-3 font-mono text-xs text-slate-300">
+          Ready. Tap Test BSC or Test Polygon.
+        </div>
+      </section>
+
+      <section class="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-2">
+        <h2 class="text-sm font-semibold text-slate-200">Verified Pools (Tap to inspect JSON)</h2>
+        <div id="pool-cards" class="max-h-80 overflow-y-auto space-y-2 text-xs"></div>
+      </section>
+
+      <section class="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-2">
+        <h2 class="text-sm font-semibold text-slate-200">Selected Pool / Raw Output</h2>
+        <pre
+          id="raw-json"
+          class="max-h-72 overflow-auto rounded-lg bg-slate-950 border border-slate-800 p-3 font-mono text-[11px] text-emerald-300 whitespace-pre-wrap break-all"
+        >{}</pre>
+      </section>
+    </div>
+
+    <script type="module">
+      import { discover24hV2PoolsInMemory } from './v2-discovery.js';
+
+      let memoryPools = [];
+
+      const statusBox = document.getElementById('status-box');
+      const countEl = document.getElementById('result-count');
+      const cardsEl = document.getElementById('pool-cards');
+      const rawJsonEl = document.getElementById('raw-json');
+
+      function setStatus(msg, isError = false) {
+        statusBox.textContent = msg;
+        statusBox.className = isError
+          ? 'rounded-lg bg-rose-950/50 border border-rose-800 p-3 font-mono text-xs text-rose-300'
+          : 'rounded-lg bg-slate-950 border border-slate-800 p-3 font-mono text-xs text-emerald-300';
+      }
+
+      function renderCards(pools) {
+        cardsEl.innerHTML = '';
+        countEl.textContent = `${pools.length} verified pools`;
+
+        if (!pools.length) {
+          cardsEl.innerHTML = '<div class="text-slate-400">No verified V2 pools matched filters.</div>';
+          rawJsonEl.textContent = '[]';
+          return;
+        }
+
+        rawJsonEl.textContent = JSON.stringify(pools[0], null, 2);
+
+        pools.forEach((p, idx) => {
+          const chg = Number(p.change24hPct || 0);
+          const chgColor = chg >= 0 ? 'text-emerald-400' : 'text-rose-400';
+          const sign = chg >= 0 ? '+' : '';
+
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className =
+            'w-full text-left rounded-lg border border-slate-800 bg-slate-950 hover:border-emerald-500/60 p-3 transition cursor-pointer';
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold text-white">${idx + 1}. ${p.name}</span>
+              <span class="font-mono font-semibold ${chgColor}">${sign}${chg.toFixed(2)}% (24h)</span>
+            </div>
+            <div class="mt-1 flex flex-wrap justify-between gap-2 font-mono text-[11px] text-slate-400">
+              <span>DEX: ${p.dex}</span>
+              <span>Dec: ${p.decimals}</span>
+              <span>Liq: $${Math.round(p.liquidityUsd || 0).toLocaleString()}</span>
+            </div>
+            <div class="mt-1 font-mono text-[11px] text-slate-500 break-all">
+              Pool: ${p.poolAddress}
+            </div>
+          `;
+          card.onclick = () => {
+            rawJsonEl.textContent = JSON.stringify(p, null, 2);
+            setStatus(`Selected #${idx + 1}: ${p.name} (${sign}${chg.toFixed(2)}%)`);
+          };
+          cardsEl.appendChild(card);
+        });
+      }
+
+      async function runTest(chainKey) {
+        memoryPools = [];
+        cardsEl.innerHTML = '';
+        countEl.textContent = 'Scanning…';
+        setStatus(`Fetching & verifying 24h V2 pools on ${chainKey.toUpperCase()} in memory…`);
+
+        try {
+          const pools = await discover24hV2PoolsInMemory(chainKey, {
+            minLiquidityUsd: 1000,
+            minVolume24hUsd: 0,
+            verifyLimit: 20,
+          });
+          memoryPools = pools;
+          renderCards(memoryPools);
+          setStatus(`Done (${chainKey.toUpperCase()}): ${pools.length} V2 pools verified in memory.`);
+        } catch (err) {
+          setStatus(`Error: ${err?.message || String(err)}`, true);
+          rawJsonEl.textContent = JSON.stringify({ error: err?.message || String(err) }, null, 2);
+        }
+      }
+
+      document.getElementById('btn-test-bsc').onclick = () => runTest('bsc');
+      document.getElementById('btn-test-polygon').onclick = () => runTest('polygon');
+      document.getElementById('btn-clear').onclick = () => {
+        memoryPools = [];
+        cardsEl.innerHTML = '';
+        countEl.textContent = '0 verified pools';
+        rawJsonEl.textContent = '{}';
+        setStatus('Cleared in-memory list.');
+      };
+    </script>
+  </body>
+</html>
