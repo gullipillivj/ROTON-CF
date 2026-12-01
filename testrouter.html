@@ -148,7 +148,16 @@
               </div>
 
               <div id="direct-fields" class="space-y-2">
-                <label class="text-xs uppercase tracking-widest text-slate-400">Pool</label>
+                <div class="flex items-center justify-between gap-2">
+                  <label class="text-xs uppercase tracking-widest text-slate-400">Pool</label>
+                  <button
+                    id="btn-find-route"
+                    type="button"
+                    class="rounded border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20 transition cursor-pointer"
+                  >
+                    Find route
+                  </button>
+                </div>
                 <select
                   id="swap-pool-select"
                   class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none"
@@ -160,6 +169,18 @@
                   placeholder="Or paste V2 pool address (0x…)"
                   class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-slate-300 focus:border-emerald-500 focus:outline-none"
                 />
+                <div id="route-discovery-box" class="rounded-lg border border-slate-800 bg-slate-950/90 p-3 text-xs space-y-2">
+                  <div id="route-discovery-status" class="font-mono text-slate-300">Route lookup idle</div>
+                  <div id="route-hops-list" class="space-y-1 font-mono text-slate-400"></div>
+                  <button
+                    id="btn-next-hop"
+                    type="button"
+                    hidden
+                    class="rounded bg-sky-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-sky-400 transition cursor-pointer"
+                  >
+                    Load Hop 2 into Swap
+                  </button>
+                </div>
               </div>
 
               <div id="router-fields" hidden class="space-y-4">
@@ -478,6 +499,7 @@
       } from 'https://esm.sh/ethers@6.13.0';
 
       const PROJECT_ID = 'db6af3372f722385b2e4c5df24341c63';
+      const ZERO_ADDR = '0x0000000000000000000000000000000000000000';
 
       const validAddr = (a) => typeof a === 'string' && /^0x[0-9a-fA-F]{40}$/.test(a.trim());
       const normAddr = (a) => getAddress(a.trim().toLowerCase());
@@ -488,6 +510,11 @@
           chainHex: '0x89',
           network: polygon,
           rpc: 'https://polygon-bor-rpc.publicnode.com',
+          factory: '0x5757371414417b8C6CAad45bAeF941aBc7d3Ab32',
+          bridges: [
+            { symbol: 'USDC', address: '0x3c499c542cef5e3811e1192ce70d8cc03d5c3359' },
+            { symbol: 'WPOL', address: '0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270' },
+          ],
           defaultAddress: '0xa0365E4360e4Fc0Cf08597fAf5d72A384DdEf26e',
           explorer: 'https://polygonscan.com',
           label: 'Polygon',
@@ -498,12 +525,20 @@
           chainHex: '0x38',
           network: bsc,
           rpc: 'https://bsc-dataseed.binance.org',
+          factory: '0xcA143Ce32Fe78f1f7019d7d551a6402fC5350c73',
+          bridges: [
+            { symbol: 'USDT', address: '0x55d398326f99059ff775485246999027b3197955' },
+            { symbol: 'USDC', address: '0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d' },
+            { symbol: 'WBNB', address: '0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c' },
+          ],
           defaultAddress: '0x6c1F7E61Ce370414807e2a8Dd7a746F00dc7B56B',
           explorer: 'https://bscscan.com',
           label: 'BNB Chain',
           nativeCurrency: { name: 'BNB', symbol: 'BNB', decimals: 18 },
         },
       };
+
+      const FACTORY_ABI = ['function getPair(address tokenA, address tokenB) external view returns (address pair)'];
 
       const GAS_TOKENS = {
         polygon: {
@@ -518,12 +553,12 @@
 
       const DEFAULT_TOKENS = {
         polygon: [
+          { symbol: 'JPYC', address: '0xe7c3d8c9a439fede00d2600032d5db0be71c3c29', decimals: 18 },
+          { symbol: 'tGBP', address: '0x27f6c8289550fce67f6b50bed1f519966afe5287', decimals: 18 },
           { symbol: 'WPOL', address: '0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270', decimals: 18 },
           { symbol: 'USDC', address: '0x3c499c542cef5e3811e1192ce70d8cc03d5c3359', decimals: 6 },
           { symbol: 'XSGD', address: '0x769434dca8b37780d87a42cb9839d34c5f0212b7', decimals: 6 },
-          { symbol: 'JPYC', address: '0xe7c3d8c9a439fede00d2600032d5db0be71c3c29', decimals: 18 },
           { symbol: 'EURe', address: '0xe0aea583266584dafbb3f9c3211d5588c73fea8d', decimals: 18 },
-          { symbol: 'tGBP', address: '0x27f6c8289550fce67f6b50bed1f519966afe5287', decimals: 18 },
           { symbol: 'AUSD', address: '0x00000000efe302beaa2b3e6e1b18d08d69a9012a', decimals: 6 },
         ],
         bsc: [
@@ -594,6 +629,7 @@
       let gasMode = 'wrap';
       let nativeGasBal = null;
       let wrappedGasBal = null;
+      let discoveredRoute = null;
       let contractAddresses = {
         polygon: CONTRACTS.polygon.defaultAddress,
         bsc: CONTRACTS.bsc.defaultAddress,
@@ -649,6 +685,135 @@
         } catch (_) {
           const fallbackLimit = method === 'deposit' || method === 'withdraw' ? 120000n : 350000n;
           return { estimated: fallbackLimit, gasLimit: fallbackLimit };
+        }
+      }
+
+      // Discover direct or 2-hop V2 pools via factory `getPair` using ethers.js.
+      async function findV2Route(provider, tokenInAddr, tokenOutAddr) {
+        const cfg = CONTRACTS[chainKey];
+        const factory = new Contract(normAddr(cfg.factory), FACTORY_ABI, provider);
+        const a = normAddr(tokenInAddr);
+        const b = normAddr(tokenOutAddr);
+        const labelFor = (addr) => {
+          const found = getAllTokens().find((t) => t.address.toLowerCase() === addr.toLowerCase());
+          return found ? found.symbol : short(addr);
+        };
+
+        const directPair = await factory.getPair(a, b);
+        if (directPair && directPair !== ZERO_ADDR) {
+          return {
+            type: 'direct',
+            hops: [
+              {
+                from: a,
+                to: b,
+                fromSymbol: labelFor(a),
+                toSymbol: labelFor(b),
+                pool: normAddr(directPair),
+              },
+            ],
+          };
+        }
+
+        for (const br of cfg.bridges) {
+          const mid = normAddr(br.address);
+          if (mid.toLowerCase() === a.toLowerCase() || mid.toLowerCase() === b.toLowerCase()) continue;
+          const [pair1, pair2] = await Promise.all([factory.getPair(a, mid), factory.getPair(mid, b)]);
+          if (pair1 && pair1 !== ZERO_ADDR && pair2 && pair2 !== ZERO_ADDR) {
+            return {
+              type: 'two-hop',
+              hops: [
+                {
+                  from: a,
+                  to: mid,
+                  fromSymbol: labelFor(a),
+                  toSymbol: br.symbol,
+                  pool: normAddr(pair1),
+                },
+                {
+                  from: mid,
+                  to: b,
+                  fromSymbol: br.symbol,
+                  toSymbol: labelFor(b),
+                  pool: normAddr(pair2),
+                },
+              ],
+            };
+          }
+        }
+
+        return null;
+      }
+
+      function renderRouteUi() {
+        const statusEl = document.getElementById('route-discovery-status');
+        const hopsEl = document.getElementById('route-hops-list');
+        const nextHopBtn = document.getElementById('btn-next-hop');
+        hopsEl.innerHTML = '';
+        nextHopBtn.hidden = true;
+
+        if (!discoveredRoute) {
+          statusEl.textContent = 'No direct or 2-hop V2 pool found via factory.';
+          statusEl.className = 'font-mono text-amber-300';
+          return;
+        }
+
+        if (discoveredRoute.type === 'direct') {
+          const h = discoveredRoute.hops[0];
+          statusEl.textContent = `Direct pool found: ${h.fromSymbol} → ${h.toSymbol}`;
+          statusEl.className = 'font-mono text-emerald-400';
+          hopsEl.innerHTML = `<div>Pool: <span class="text-slate-200">${h.pool}</span></div>`;
+        } else {
+          const [h1, h2] = discoveredRoute.hops;
+          statusEl.textContent = `2-hop route found: ${h1.fromSymbol} → ${h1.toSymbol} → ${h2.toSymbol}`;
+          statusEl.className = 'font-mono text-emerald-400';
+          hopsEl.innerHTML = `
+            <div>Hop 1 (${h1.fromSymbol}→${h1.toSymbol}): <span class="text-slate-200">${h1.pool}</span></div>
+            <div>Hop 2 (${h2.fromSymbol}→${h2.toSymbol}): <span class="text-slate-200">${h2.pool}</span></div>
+            <div class="text-slate-400">Hop 1 is loaded now. After Hop 1 confirms, click below for Hop 2.</div>
+          `;
+          nextHopBtn.hidden = false;
+        }
+      }
+
+      async function discoverAndApplyRoute(autoSelectPool = true) {
+        const tokenIn = document.getElementById('swap-token-in').value.trim();
+        const tokenOut = document.getElementById('swap-token-out').value.trim();
+        const statusEl = document.getElementById('route-discovery-status');
+        const hopsEl = document.getElementById('route-hops-list');
+        const nextHopBtn = document.getElementById('btn-next-hop');
+
+        discoveredRoute = null;
+        hopsEl.innerHTML = '';
+        nextHopBtn.hidden = true;
+
+        if (!validAddr(tokenIn) || !validAddr(tokenOut)) {
+          statusEl.textContent = 'Select From and To tokens to search pools.';
+          statusEl.className = 'font-mono text-slate-400';
+          return;
+        }
+        if (tokenIn.toLowerCase() === tokenOut.toLowerCase()) {
+          statusEl.textContent = 'From and To tokens are identical.';
+          statusEl.className = 'font-mono text-amber-300';
+          return;
+        }
+
+        statusEl.textContent = 'Searching V2 factory pools…';
+        statusEl.className = 'font-mono text-slate-300';
+        try {
+          const route = await findV2Route(getPub(), tokenIn, tokenOut);
+          discoveredRoute = route;
+          renderRouteUi();
+          if (route && autoSelectPool && route.hops.length > 0) {
+            const firstPool = route.hops[0].pool;
+            document.getElementById('swap-pool-manual').value = firstPool;
+            const selPool = document.getElementById('swap-pool-select');
+            const matchOpt = Array.from(selPool.options).find((o) => o.value.toLowerCase() === firstPool.toLowerCase());
+            if (matchOpt) selPool.value = matchOpt.value;
+          }
+        } catch (e) {
+          statusEl.textContent = `Route lookup failed: ${errMsg(e)}`;
+          statusEl.className = 'font-mono text-rose-400';
         }
       }
 
@@ -1051,6 +1216,7 @@
           refreshTokenOutDecimals(),
           refreshGasBalances(),
         ]);
+        await discoverAndApplyRoute(true);
       }
 
       document.getElementById('btn-connect').onclick = () => modal.open();
@@ -1059,6 +1225,31 @@
 
       document.getElementById('tab-polygon').onclick = () => switchChainTab('polygon');
       document.getElementById('tab-bsc').onclick = () => switchChainTab('bsc');
+
+      document.getElementById('btn-find-route').onclick = () => discoverAndApplyRoute(true);
+
+      document.getElementById('btn-next-hop').onclick = async () => {
+        if (!discoveredRoute || discoveredRoute.type !== 'two-hop' || discoveredRoute.hops.length < 2) return;
+        const hop2 = discoveredRoute.hops[1];
+        const selIn = document.getElementById('swap-token-in');
+        const selOut = document.getElementById('swap-token-out');
+        selIn.value = hop2.from;
+        selOut.value = hop2.to;
+        document.getElementById('swap-pool-manual').value = hop2.pool;
+        await Promise.all([refreshTokenInMeta(), refreshTokenOutDecimals()]);
+        try {
+          if (walletAddress && validAddr(hop2.from)) {
+            const t = new Contract(normAddr(hop2.from), ERC20_ABI, getPub());
+            const [bal, dec] = await Promise.all([t.balanceOf(normAddr(walletAddress)), t.decimals()]);
+            const formatted = formatUnits(bal, dec);
+            if (Number(formatted) > 0) {
+              document.getElementById('swap-amount').value = formatted;
+              updateCommissionDisplay();
+            }
+          }
+        } catch (_) {}
+        showToast(`Loaded Hop 2 (${hop2.fromSymbol} → ${hop2.toSymbol})`, 'info');
+      };
 
       document.getElementById('swap-pool-select').onchange = (e) => {
         if (validAddr(e.target.value)) {
@@ -1151,8 +1342,16 @@
         refreshTokenInMeta();
       };
 
-      document.getElementById('swap-token-in').onchange = refreshTokenInMeta;
-      document.getElementById('swap-token-out').onchange = refreshTokenOutDecimals;
+      document.getElementById('swap-token-in').onchange = async () => {
+        await refreshTokenInMeta();
+        await discoverAndApplyRoute(true);
+      };
+
+      document.getElementById('swap-token-out').onchange = async () => {
+        await refreshTokenOutDecimals();
+        await discoverAndApplyRoute(true);
+      };
+
       document.getElementById('swap-amount').oninput = updateCommissionDisplay;
 
       document.getElementById('btn-swap-approve').onclick = async () => {
