@@ -3,15 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ROTON — Mobile 24h V2 Discovery Test</title>
+    <title>ROTON — Mobile 3-List 24h V2 Discovery Test</title>
     <script src="https://cdn.tailwindcss.com"></script>
   </head>
   <body class="min-h-screen bg-slate-950 text-slate-100 p-4 font-sans">
     <div class="mx-auto max-w-2xl space-y-4">
       <header class="rounded-xl border border-slate-800 bg-slate-900 p-4">
-        <h1 class="text-lg font-bold text-emerald-400">24h V2 Pool Discovery Test</h1>
+        <h1 class="text-lg font-bold text-emerald-400">3-List 24h V2 Pool Discovery Test</h1>
         <p class="text-xs text-slate-400 mt-1">
-          Self-contained inline module: fetches 24h V2 pools in memory and checks V2 reserves on-chain.
+          Builds Base, 24h Trending, and Forex lists in memory, checks V2 reserves on-chain, and writes no VPS files.
         </p>
         <div class="mt-3 flex flex-wrap gap-2">
           <button
@@ -19,14 +19,14 @@
             type="button"
             class="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400 cursor-pointer"
           >
-            Test BSC (24h)
+            Test BSC (3 Lists)
           </button>
           <button
             id="btn-test-polygon"
             type="button"
             class="rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-sky-400 cursor-pointer"
           >
-            Test Polygon (24h)
+            Test Polygon (3 Lists)
           </button>
           <button
             id="btn-clear"
@@ -41,20 +41,55 @@
       <section class="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-2">
         <div class="flex items-center justify-between text-xs text-slate-400">
           <span>Status</span>
-          <span id="result-count" class="font-mono text-emerald-400">0 verified pools</span>
+          <span id="result-summary" class="font-mono text-emerald-400">Base: 0 | 24h: 0 | Forex: 0</span>
         </div>
-        <div id="status-box" class="rounded-lg bg-slate-950 border border-slate-800 p-3 font-mono text-xs text-slate-300">
+        <div
+          id="status-box"
+          class="rounded-lg bg-slate-950 border border-slate-800 p-3 font-mono text-xs text-slate-300"
+        >
           Ready. Tap Test BSC or Test Polygon.
         </div>
       </section>
 
-      <section class="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-2">
-        <h2 class="text-sm font-semibold text-slate-200">Verified Pools (Tap to inspect JSON)</h2>
+      <section class="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold text-slate-200">In-Memory Lists (Tap card for JSON)</h2>
+          <div id="list-tabs" class="flex flex-wrap gap-1.5 text-xs">
+            <button
+              type="button"
+              data-list="all"
+              class="list-tab rounded-md bg-emerald-500 px-2.5 py-1 font-semibold text-slate-950 cursor-pointer"
+            >
+              All
+            </button>
+            <button
+              type="button"
+              data-list="base"
+              class="list-tab rounded-md bg-slate-800 px-2.5 py-1 text-slate-300 hover:bg-slate-700 cursor-pointer"
+            >
+              Base
+            </button>
+            <button
+              type="button"
+              data-list="trending24h"
+              class="list-tab rounded-md bg-slate-800 px-2.5 py-1 text-slate-300 hover:bg-slate-700 cursor-pointer"
+            >
+              24h Trending
+            </button>
+            <button
+              type="button"
+              data-list="forex"
+              class="list-tab rounded-md bg-slate-800 px-2.5 py-1 text-slate-300 hover:bg-slate-700 cursor-pointer"
+            >
+              Forex
+            </button>
+          </div>
+        </div>
         <div id="pool-cards" class="max-h-80 overflow-y-auto space-y-2 text-xs"></div>
       </section>
 
       <section class="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-2">
-        <h2 class="text-sm font-semibold text-slate-200">Selected Pool / Raw JSON Output</h2>
+        <h2 class="text-sm font-semibold text-slate-200">Selected Item / Raw JSON Output</h2>
         <pre
           id="raw-json"
           class="max-h-72 overflow-auto rounded-lg bg-slate-950 border border-slate-800 p-3 font-mono text-[11px] text-emerald-300 whitespace-pre-wrap break-all"
@@ -75,6 +110,7 @@
 
       const ERC20_META_ABI = [
         'function decimals() external view returns (uint8)',
+        'function symbol() external view returns (string)',
       ];
 
       const CHAIN_CONFIG = {
@@ -86,6 +122,20 @@
           ],
           gtNetwork: 'bsc',
           dexes: ['pancakeswap_v2', 'biswap'],
+          baseTokens: [
+            { symbol: 'WBNB', address: '0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c', knownPool: '0x16b9a82891338f9ba80e2d6970fdda79d1eb0dae' },
+            { symbol: 'USDT', address: '0x55d398326f99059fF775485246999027B3197955', knownPool: '0x16b9a82891338f9ba80e2d6970fdda79d1eb0dae' },
+            { symbol: 'USDC', address: '0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d', knownPool: '0xd99cc4f18635c75402a5078107775a7c2d96924d' },
+            { symbol: 'CAKE', address: '0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82', knownPool: '0x0ed7e52944161450477ee417de9cd3a859b14fd0' },
+            { symbol: 'BTCB', address: '0x7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c', knownPool: '0xf45cd23f666248d281e05d0487d60925dd7bc601' },
+            { symbol: 'RRTRN', address: '0xE7c921e2f78a9BCA5e959acf4517501F426BfE30', knownPool: null },
+          ],
+          forexTokens: [
+            { symbol: 'EURC', address: '0x8a972ed397bed7c0cbc84cc3efbc760bb07f80bb', knownPool: null },
+            { symbol: 'JPYC', address: '0xd3f65678abd59e8990a761ae9a6f6caafae54444', knownPool: null },
+            { symbol: 'XSGD', address: '0x7d6fa5b66d581c817293a3880629df8350bc822a', knownPool: null },
+            { symbol: 'AUDD', address: '0x4cce605ed955295432958d8951d0b176c10720d5', knownPool: null },
+          ],
         },
         polygon: {
           chainId: 137,
@@ -95,6 +145,18 @@
           ],
           gtNetwork: 'polygon_pos',
           dexes: ['quickswap', 'sushiswap'],
+          baseTokens: [
+            { symbol: 'WPOL', address: '0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270', knownPool: null },
+            { symbol: 'USDC', address: '0x3c499c542cef5e3811e1192ce70d8cc03d5c3359', knownPool: null },
+            { symbol: 'USDT', address: '0xc2132D05D31c914a87C6611C10748AEb04B58e8F', knownPool: null },
+          ],
+          forexTokens: [
+            { symbol: 'JPYC', address: '0xE7C3D8C9a439feDe00D2600032D5dB0Be71C3c29', knownPool: null },
+            { symbol: 'EURA', address: '0xE0B52e49357Fd4DAf2c15e02058DCE6BC0057db4', knownPool: null },
+            { symbol: 'XSGD', address: '0xDC3326e71D45186F113a2F448984CA0e8D201995', knownPool: null },
+            { symbol: 'tGBP', address: '0x27f6c8289550fCE67f6B50BeD1F519966aFE5287', knownPool: null },
+            { symbol: 'AUSD', address: '0x00000000eFE302BEAA2b3e6e1b18d08D69a9012a', knownPool: null },
+          ],
         },
       };
 
@@ -125,11 +187,11 @@
 
       async function fetchJsonSafe(url) {
         const res = await fetch(url, { headers: { Accept: 'application/json' } });
-        if (!res.ok) throw new Error(`HTTP ${res.status} from ${url}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
       }
 
-      function parsePoolRecord(pool, gtNetwork, dexLabel) {
+      function parsePoolRecord(pool, gtNetwork, dexLabel, listType, overrideSymbol = null) {
         const attrs = pool?.attributes || {};
         const rels = pool?.relationships || {};
         const rawPoolId = rels?.pool?.data?.id || pool?.id || '';
@@ -143,11 +205,12 @@
         if (!tokenAddr || !quoteAddr || tokenAddr === quoteAddr) return null;
 
         const nameParts = String(attrs.name || '').split('/').map((s) => s.trim());
-        const tokenSymbol = (nameParts[0] || 'TOKEN').toUpperCase();
+        const tokenSymbol = (overrideSymbol || nameParts[0] || 'TOKEN').toUpperCase();
         const quoteSymbol = (nameParts[1] || 'BASE').toUpperCase();
 
         return {
-          id: `${tokenAddr.toLowerCase()}-${poolAddr.toLowerCase()}`,
+          id: `${listType}:${tokenAddr.toLowerCase()}:${poolAddr.toLowerCase()}`,
+          listType,
           name: `${tokenSymbol}/${quoteSymbol}`,
           symbol: tokenSymbol,
           tokenAddress: tokenAddr,
@@ -206,67 +269,166 @@
         }
       }
 
-      async function discover24hV2PoolsInMemory(chainKey = 'bsc', options = {}) {
+      async function fetchSeededTokenPools(gtNetwork, tokenEntries, listType, minLiqUsd) {
+        const found = [];
+        for (const entry of tokenEntries) {
+          const tokChk = safeChecksum(entry.address);
+          if (!tokChk) continue;
+
+          let poolsData = [];
+          const knownPoolChk = safeChecksum(entry.knownPool);
+          if (knownPoolChk) {
+            try {
+              const pJson = await fetchJsonSafe(
+                `https://api.geckoterminal.com/api/v2/networks/${gtNetwork}/pools/${knownPoolChk.toLowerCase()}`
+              );
+              if (pJson?.data) poolsData.push(pJson.data);
+            } catch (_) {}
+          }
+
+          try {
+            const tJson = await fetchJsonSafe(
+              `https://api.geckoterminal.com/api/v2/networks/${gtNetwork}/tokens/${tokChk.toLowerCase()}/pools?page=1`
+            );
+            for (const p of tJson?.data || []) {
+              poolsData.push(p);
+            }
+          } catch (_) {}
+
+          let best = null;
+          for (const p of poolsData) {
+            const dexId = String(p?.relationships?.dex?.data?.id || 'dex');
+            const parsed = parsePoolRecord(p, gtNetwork, dexId, listType, entry.symbol);
+            if (!parsed) continue;
+            if (parsed.liquidityUsd < minLiqUsd) continue;
+            if (!best || parsed.liquidityUsd > best.liquidityUsd) {
+              best = parsed;
+            }
+          }
+
+          if (best) {
+            found.push(best);
+          } else {
+            found.push({
+              id: `${listType}:${tokChk.toLowerCase()}:unverified`,
+              listType,
+              name: `${entry.symbol}/POOL`,
+              symbol: entry.symbol,
+              tokenAddress: tokChk,
+              quoteSymbol: 'N/A',
+              quoteAddress: ZERO_ADDR,
+              poolAddress: knownPoolChk || ZERO_ADDR,
+              dex: 'none',
+              priceUsd: 0,
+              change24hPct: 0,
+              liquidityUsd: 0,
+              volume24h: 0,
+              verifiedV2: false,
+              decimals: 18,
+            });
+          }
+        }
+        return found;
+      }
+
+      async function verifyListOnChain(provider, items) {
+        const out = [];
+        for (const item of items) {
+          if (item.poolAddress && item.poolAddress !== ZERO_ADDR && item.quoteAddress !== ZERO_ADDR) {
+            const check = await validateV2PoolOnChain(
+              provider,
+              item.poolAddress,
+              item.tokenAddress,
+              item.quoteAddress
+            );
+            if (check.valid) {
+              out.push({ ...item, verifiedV2: true, decimals: check.decimals });
+              continue;
+            }
+          }
+          // Keep tracked entries visible even if pool isn't a direct 20-byte V2 pair yet
+          let decimals = 18;
+          try {
+            const erc20 = new Contract(item.tokenAddress, ERC20_META_ABI, provider);
+            decimals = Number(await erc20.decimals());
+          } catch (_) {}
+          out.push({ ...item, verifiedV2: false, decimals });
+        }
+        return out;
+      }
+
+      /**
+       * Builds 3 separate in-memory lists for the selected chain:
+       * { baseList, trending24hList, forexList }
+       */
+      async function discoverThreeListsInMemory(chainKey = 'bsc') {
         const key = chainKey === 'polygon' ? 'polygon' : 'bsc';
         const cfg = CHAIN_CONFIG[key];
-        const minLiquidityUsd = Number(options.minLiquidityUsd ?? 1000);
-        const minVolume24hUsd = Number(options.minVolume24hUsd ?? 0);
-        const verifyLimit = Number(options.verifyLimit ?? 20);
+        const provider = await getWorkingProvider(key);
 
-        const candidates = new Map();
+        // 1. Base tokens (with 24h change & pool check)
+        const rawBase = await fetchSeededTokenPools(cfg.gtNetwork, cfg.baseTokens, 'base', 0);
+        const baseList = await verifyListOnChain(provider, rawBase);
 
+        // 2. 24h Trending & V2 DEX pools
+        const trendingMap = new Map();
         try {
-          const trendingUrl = `https://api.geckoterminal.com/api/v2/networks/${cfg.gtNetwork}/trending_pools?duration=24h`;
-          const trendingJson = await fetchJsonSafe(trendingUrl);
+          const trendingJson = await fetchJsonSafe(
+            `https://api.geckoterminal.com/api/v2/networks/${cfg.gtNetwork}/trending_pools?duration=24h`
+          );
           for (const pool of trendingJson?.data || []) {
             const dexId = String(pool?.relationships?.dex?.data?.id || 'dex');
-            const parsed = parsePoolRecord(pool, cfg.gtNetwork, dexId);
-            if (parsed && parsed.liquidityUsd >= minLiquidityUsd && parsed.volume24h >= minVolume24hUsd) {
-              candidates.set(parsed.id, parsed);
+            const parsed = parsePoolRecord(pool, cfg.gtNetwork, dexId, 'trending24h');
+            if (parsed && parsed.liquidityUsd >= 1000) {
+              trendingMap.set(parsed.id, parsed);
             }
           }
         } catch (_) {}
 
         for (const dexId of cfg.dexes) {
           try {
-            const dexUrl = `https://api.geckoterminal.com/api/v2/networks/${cfg.gtNetwork}/dexes/${dexId}/pools?page=1`;
-            const dexJson = await fetchJsonSafe(dexUrl);
+            const dexJson = await fetchJsonSafe(
+              `https://api.geckoterminal.com/api/v2/networks/${cfg.gtNetwork}/dexes/${dexId}/pools?page=1`
+            );
             for (const pool of dexJson?.data || []) {
-              const parsed = parsePoolRecord(pool, cfg.gtNetwork, dexId);
-              if (parsed && parsed.liquidityUsd >= minLiquidityUsd && parsed.volume24h >= minVolume24hUsd) {
-                if (!candidates.has(parsed.id)) {
-                  candidates.set(parsed.id, parsed);
-                }
+              const parsed = parsePoolRecord(pool, cfg.gtNetwork, dexId, 'trending24h');
+              if (parsed && parsed.liquidityUsd >= 1000 && !trendingMap.has(parsed.id)) {
+                trendingMap.set(parsed.id, parsed);
               }
             }
           } catch (_) {}
         }
 
-        const sorted = Array.from(candidates.values()).sort(
-          (a, b) => Math.abs(b.change24hPct) - Math.abs(a.change24hPct) || b.volume24h - a.volume24h
-        );
+        const sortedTrending = Array.from(trendingMap.values())
+          .sort((a, b) => Math.abs(b.change24hPct) - Math.abs(a.change24hPct) || b.volume24h - a.volume24h)
+          .slice(0, 15);
 
-        const provider = await getWorkingProvider(key);
-        const verified = [];
-
-        for (const item of sorted.slice(0, verifyLimit)) {
-          const check = await validateV2PoolOnChain(provider, item.poolAddress, item.tokenAddress, item.quoteAddress);
+        const trending24hList = [];
+        for (const item of sortedTrending) {
+          const check = await validateV2PoolOnChain(
+            provider,
+            item.poolAddress,
+            item.tokenAddress,
+            item.quoteAddress
+          );
           if (check.valid) {
-            verified.push({
-              ...item,
-              verifiedV2: true,
-              decimals: check.decimals,
-            });
+            trending24hList.push({ ...item, verifiedV2: true, decimals: check.decimals });
           }
         }
 
-        return verified;
+        // 3. Forex / Currency tokens (low liquidity threshold so holding/niche pegs still show)
+        const rawForex = await fetchSeededTokenPools(cfg.gtNetwork, cfg.forexTokens, 'forex', 0);
+        const forexList = await verifyListOnChain(provider, rawForex);
+
+        return { baseList, trending24hList, forexList };
       }
 
-      let memoryPools = [];
+      // In-memory state for current scan only (replaced on new scan or Clear)
+      let memoryLists = { baseList: [], trending24hList: [], forexList: [] };
+      let activeTab = 'all';
 
       const statusBox = document.getElementById('status-box');
-      const countEl = document.getElementById('result-count');
+      const summaryEl = document.getElementById('result-summary');
       const cardsEl = document.getElementById('pool-cards');
       const rawJsonEl = document.getElementById('raw-json');
 
@@ -277,22 +439,47 @@
           : 'rounded-lg bg-slate-950 border border-slate-800 p-3 font-mono text-xs text-emerald-300';
       }
 
-      function renderCards(pools) {
-        cardsEl.innerHTML = '';
-        countEl.textContent = `${pools.length} verified pools`;
+      function updateSummary() {
+        summaryEl.textContent = `Base: ${memoryLists.baseList.length} | 24h: ${memoryLists.trending24hList.length} | Forex: ${memoryLists.forexList.length}`;
+      }
 
-        if (!pools.length) {
-          cardsEl.innerHTML = '<div class="text-slate-400">No verified V2 pools matched filters.</div>';
+      function getFilteredItems() {
+        if (activeTab === 'base') return memoryLists.baseList;
+        if (activeTab === 'trending24h') return memoryLists.trending24hList;
+        if (activeTab === 'forex') return memoryLists.forexList;
+        return [
+          ...memoryLists.baseList,
+          ...memoryLists.trending24hList,
+          ...memoryLists.forexList,
+        ];
+      }
+
+      function renderCards() {
+        updateSummary();
+        cardsEl.innerHTML = '';
+        const items = getFilteredItems();
+
+        if (!items.length) {
+          cardsEl.innerHTML = '<div class="text-slate-400">No items in this list yet.</div>';
           rawJsonEl.textContent = '[]';
           return;
         }
 
-        rawJsonEl.textContent = JSON.stringify(pools[0], null, 2);
+        rawJsonEl.textContent = JSON.stringify(items[0], null, 2);
 
-        pools.forEach((p, idx) => {
+        const badgeMap = {
+          base: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+          trending24h: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+          forex: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
+        };
+
+        items.forEach((p, idx) => {
           const chg = Number(p.change24hPct || 0);
           const chgColor = chg >= 0 ? 'text-emerald-400' : 'text-rose-400';
           const sign = chg >= 0 ? '+' : '';
+          const v2Badge = p.verifiedV2
+            ? '<span class="rounded bg-emerald-950 border border-emerald-700 px-1.5 py-0.5 text-[10px] text-emerald-300">V2 OK</span>'
+            : '<span class="rounded bg-slate-800 border border-slate-700 px-1.5 py-0.5 text-[10px] text-slate-400">Token/Check</span>';
 
           const card = document.createElement('button');
           card.type = 'button';
@@ -300,7 +487,11 @@
             'w-full text-left rounded-lg border border-slate-800 bg-slate-950 hover:border-emerald-500/60 p-3 transition cursor-pointer';
           card.innerHTML = `
             <div class="flex items-center justify-between gap-2">
-              <span class="font-semibold text-white">${idx + 1}. ${p.name}</span>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-semibold text-white">${idx + 1}. ${p.name}</span>
+                <span class="rounded border px-1.5 py-0.5 text-[10px] uppercase ${badgeMap[p.listType] || ''}">${p.listType}</span>
+                ${v2Badge}
+              </div>
               <span class="font-mono font-semibold ${chgColor}">${sign}${chg.toFixed(2)}% (24h)</span>
             </div>
             <div class="mt-1 flex flex-wrap justify-between gap-2 font-mono text-[11px] text-slate-400">
@@ -309,46 +500,54 @@
               <span>Liq: $${Math.round(p.liquidityUsd || 0).toLocaleString()}</span>
             </div>
             <div class="mt-1 font-mono text-[11px] text-slate-500 break-all">
-              Pool: ${p.poolAddress}
+              Token: ${p.tokenAddress} | Pool: ${p.poolAddress}
             </div>
           `;
           card.onclick = () => {
             rawJsonEl.textContent = JSON.stringify(p, null, 2);
-            setStatus(`Selected #${idx + 1}: ${p.name} (${sign}${chg.toFixed(2)}%)`);
+            setStatus(`Selected [${p.listType}] ${p.name} (${sign}${chg.toFixed(2)}%)`);
           };
           cardsEl.appendChild(card);
         });
       }
 
       async function runTest(chainKey) {
-        memoryPools = [];
+        memoryLists = { baseList: [], trending24hList: [], forexList: [] };
         cardsEl.innerHTML = '';
-        countEl.textContent = 'Scanning…';
-        setStatus(`Fetching & verifying 24h V2 pools on ${chainKey.toUpperCase()} in memory…`);
+        summaryEl.textContent = 'Scanning…';
+        setStatus(`Building Base, 24h Trending, and Forex lists on ${chainKey.toUpperCase()} in memory…`);
 
         try {
-          const pools = await discover24hV2PoolsInMemory(chainKey, {
-            minLiquidityUsd: 1000,
-            minVolume24hUsd: 0,
-            verifyLimit: 20,
-          });
-          memoryPools = pools;
-          renderCards(memoryPools);
-          setStatus(`Done (${chainKey.toUpperCase()}): ${pools.length} V2 pools verified in memory.`);
+          memoryLists = await discoverThreeListsInMemory(chainKey);
+          renderCards();
+          setStatus(
+            `Done (${chainKey.toUpperCase()}): Base=${memoryLists.baseList.length}, 24h=${memoryLists.trending24hList.length}, Forex=${memoryLists.forexList.length}`
+          );
         } catch (err) {
           setStatus(`Error: ${err?.message || String(err)}`, true);
           rawJsonEl.textContent = JSON.stringify({ error: err?.message || String(err) }, null, 2);
         }
       }
 
+      document.querySelectorAll('.list-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeTab = btn.dataset.list || 'all';
+          document.querySelectorAll('.list-tab').forEach((b) => {
+            const isActive = b.dataset.list === activeTab;
+            b.className = isActive
+              ? 'list-tab rounded-md bg-emerald-500 px-2.5 py-1 font-semibold text-slate-950 cursor-pointer'
+              : 'list-tab rounded-md bg-slate-800 px-2.5 py-1 text-slate-300 hover:bg-slate-700 cursor-pointer';
+          });
+          renderCards();
+        });
+      });
+
       document.getElementById('btn-test-bsc').onclick = () => runTest('bsc');
       document.getElementById('btn-test-polygon').onclick = () => runTest('polygon');
       document.getElementById('btn-clear').onclick = () => {
-        memoryPools = [];
-        cardsEl.innerHTML = '';
-        countEl.textContent = '0 verified pools';
-        rawJsonEl.textContent = '{}';
-        setStatus('Cleared in-memory list.');
+        memoryLists = { baseList: [], trending24hList: [], forexList: [] };
+        renderCards();
+        setStatus('Cleared all 3 in-memory lists.');
       };
     </script>
   </body>
