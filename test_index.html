@@ -697,15 +697,17 @@
         }
       }
 
-      async function ensureAllowanceIfErc20(pub, signer, tokenAddr, spenderAddr, amountInWei) {
+      async function ensureAllowanceIfErc20(pub, walletProvider, signer, tokenAddr, spenderAddr, amountInWei) {
         if (!validAddr(tokenAddr) || tokenAddr.toLowerCase() === NATIVE_SENTINEL.toLowerCase()) return;
         const tAddr = normAddr(tokenAddr);
         const sAddr = normAddr(spenderAddr);
+        const ownerAddr = normAddr(walletAddress);
         const readErc20 = new Contract(tAddr, ERC20_ABI, pub);
+        const walletReadErc20 = new Contract(tAddr, ERC20_ABI, walletProvider);
         const writeErc20 = new Contract(tAddr, ERC20_ABI, signer);
-        const currentAllowance = BigInt(await readErc20.allowance(normAddr(walletAddress), sAddr));
         const needed = BigInt(amountInWei);
 
+        let currentAllowance = BigInt(await walletReadErc20.allowance(ownerAddr, sAddr));
         if (currentAllowance < needed) {
           if (currentAllowance > 0n) {
             logMsg(`[APPROVE] Resetting existing allowance for ${tAddr}...`);
@@ -717,6 +719,16 @@
           const { gasLimit: appGas } = await simulateAndEstimate(readErc20, writeErc20, 'approve', [sAddr, ethers.MaxUint256]);
           const approveTx = await writeErc20.approve(sAddr, ethers.MaxUint256, { gasLimit: appGas });
           await approveTx.wait();
+
+          for (let attempt = 0; attempt < 8; attempt++) {
+            const pubAllow = BigInt(await readErc20.allowance(ownerAddr, sAddr));
+            const walAllow = BigInt(await walletReadErc20.allowance(ownerAddr, sAddr));
+            if (pubAllow >= needed && walAllow >= needed) {
+              logMsg(`[APPROVE] Confirmed allowance (${pubAllow.toString()}) for ${sAddr}.`);
+              return;
+            }
+            await new Promise((r) => setTimeout(r, 1000));
+          }
         }
       }
 
@@ -875,7 +887,7 @@
         return bal;
       }
 
-      async function executeKyberSwap(chainId, tokenIn, tokenOut, amountInWei, raw, pub, signer) {
+      async function executeKyberSwap(chainId, tokenIn, tokenOut, amountInWei, raw, walletProvider, pub, signer) {
         const slug = CHAIN_META[chainId].slug;
         const clientId = (document.getElementById('ks-client-id').value || 'RotonBot').trim();
         const headers = {
@@ -923,7 +935,7 @@
             ? ethers.toBeHex(BigInt(bJson.data.transactionValue))
             : '0x0';
 
-        await ensureAllowanceIfErc20(pub, signer, tokenIn, routerAddr, amountInWei);
+        await ensureAllowanceIfErc20(pub, walletProvider, signer, tokenIn, routerAddr, amountInWei);
 
         await pub.call({
           from: normAddr(walletAddress),
@@ -938,13 +950,13 @@
         });
       }
 
-      async function executeRotonSwap(chainId, poolAddress, tokenIn, tokenOut, amountInWei, pub, signer) {
+      async function executeRotonSwap(chainId, poolAddress, tokenIn, tokenOut, amountInWei, walletProvider, pub, signer) {
         const routerAddr = CHAIN_META[chainId].rotonRouter;
         if (!validAddr(routerAddr)) throw new Error(`No RotonRouter configured for chain ${chainId}`);
         if (!validAddr(poolAddress)) throw new Error('Pool address required for RotonRouter swapDirect.');
 
         const rAddr = normAddr(routerAddr);
-        await ensureAllowanceIfErc20(pub, signer, tokenIn, rAddr, amountInWei);
+        await ensureAllowanceIfErc20(pub, walletProvider, signer, tokenIn, rAddr, amountInWei);
 
         const readRouter = new Contract(rAddr, ROTON_ROUTER_ABI, pub);
         const writeRouter = new Contract(rAddr, ROTON_ROUTER_ABI, signer);
@@ -985,8 +997,8 @@
 
         const txHash =
           chainId === 4663
-            ? await executeKyberSwap(chainId, srcTok.address, dstTok.address, amountWei, raw, pub, signer)
-            : await executeRotonSwap(chainId, toTok.poolAddress, srcTok.address, dstTok.address, amountWei, pub, signer);
+            ? await executeKyberSwap(chainId, srcTok.address, dstTok.address, amountWei, raw, walletProvider, pub, signer)
+            : await executeRotonSwap(chainId, toTok.poolAddress, srcTok.address, dstTok.address, amountWei, walletProvider, pub, signer);
 
         if (!isSellBack) pnlState.swaps += 1;
         pnlState.lastNote = `${isSellBack ? 'Sell-Back' : 'Swap'}: ${cleanAmt} ${srcTok.symbol} → ${dstTok.symbol}`;
