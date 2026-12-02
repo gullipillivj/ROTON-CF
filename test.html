@@ -3,30 +3,30 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ROTON — 3-Button V2 Discovery Test</title>
+    <title>ROTON — Multi-Chain V2 Discovery Test</title>
     <script src="https://cdn.tailwindcss.com"></script>
   </head>
   <body class="min-h-screen bg-slate-950 text-slate-100 p-4 font-sans">
     <div class="mx-auto max-w-2xl space-y-4">
       <header class="rounded-xl border border-slate-800 bg-slate-900 p-4">
-        <h1 class="text-lg font-bold text-emerald-400">ROTON V2 Discovery (3 Lists)</h1>
+        <h1 class="text-lg font-bold text-emerald-400">ROTON V2 Discovery (BSC, Polygon &amp; Robinhood Test)</h1>
         <p class="text-xs text-slate-400 mt-1">
-          Tap any of the 3 buttons to fetch &amp; verify in memory with no VPS file writes.
+          Tap any list button or test a custom Chain ID + Pool/Token address in memory with no VPS file writes.
         </p>
-        <div class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div class="mt-3 grid grid-cols-2 sm:grid-cols-5 gap-2">
           <button
             id="btn-base"
             type="button"
             class="rounded-lg bg-amber-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300 cursor-pointer"
           >
-            1. Base Tokens
+            1. BSC Base
           </button>
           <button
             id="btn-nonbase"
             type="button"
             class="rounded-lg bg-emerald-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-300 cursor-pointer"
           >
-            2. Non-Base Tokens
+            2. BSC Non-Base
           </button>
           <button
             id="btn-forex"
@@ -36,12 +36,49 @@
             3. Polygon Forex
           </button>
           <button
+            id="btn-robinhood"
+            type="button"
+            class="rounded-lg bg-lime-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-lime-300 cursor-pointer"
+          >
+            4. Robinhood (4663)
+          </button>
+          <button
             id="btn-clear"
             type="button"
             class="rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800 cursor-pointer"
           >
             Clear
           </button>
+        </div>
+
+        <!-- Custom Chain ID + Pool/Token Tester -->
+        <div class="mt-4 pt-3 border-t border-slate-800 space-y-2">
+          <div class="text-xs font-semibold text-slate-300">
+            Test Custom Chain ID &amp; Pool / Token Address (or Symbol Search)
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+            <select
+              id="custom-chain"
+              class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-slate-200"
+            >
+              <option value="4663">4663 — Robinhood</option>
+              <option value="56">56 — BSC</option>
+              <option value="137">137 — Polygon</option>
+            </select>
+            <input
+              id="custom-query"
+              type="text"
+              placeholder="0xPool / 0xToken or AMZN"
+              class="sm:col-span-2 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-slate-100 placeholder:text-slate-500"
+            />
+            <button
+              id="btn-test-custom"
+              type="button"
+              class="rounded-lg bg-violet-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-violet-300 cursor-pointer"
+            >
+              Test / Search
+            </button>
+          </div>
         </div>
       </header>
 
@@ -54,7 +91,7 @@
           id="status-box"
           class="rounded-lg bg-slate-950 border border-slate-800 p-3 font-mono text-xs text-slate-300"
         >
-          Ready. Tap 1. Base Tokens, 2. Non-Base Tokens, or 3. Polygon Forex.
+          Ready. Tap any button above or test a custom Chain ID + Pool/Token address.
         </div>
       </section>
 
@@ -83,19 +120,37 @@
         'function getReserves() external view returns (uint112 reserve0, uint112 reserve1, uint32 blockTimestampLast)',
       ];
 
-      const ERC20_DECIMALS_ABI = [
+      const ERC20_META_ABI = [
+        'function symbol() external view returns (string)',
         'function decimals() external view returns (uint8)',
       ];
 
-      const BSC_RPCS = [
-        'https://bsc-dataseed.binance.org/',
-        'https://bsc-rpc.publicnode.com',
-      ];
-
-      const POLYGON_RPCS = [
-        'https://polygon-bor-rpc.publicnode.com',
-        'https://polygon-rpc.com',
-      ];
+      const CHAIN_CONFIGS = {
+        56: {
+          name: 'BSC',
+          gtNetwork: 'bsc',
+          rpcs: [
+            'https://bsc-dataseed.binance.org/',
+            'https://bsc-rpc.publicnode.com',
+          ],
+        },
+        137: {
+          name: 'Polygon',
+          gtNetwork: 'polygon_pos',
+          rpcs: [
+            'https://polygon-bor-rpc.publicnode.com',
+            'https://polygon-rpc.com',
+          ],
+        },
+        4663: {
+          name: 'Robinhood Chain',
+          gtNetwork: 'robinhood',
+          rpcs: [
+            'https://rpc.mainnet.chain.robinhood.com',
+            'https://edge.goldsky.com/standard/evm/4663?key=demo',
+          ],
+        },
+      };
 
       // 1. BSC Base Tokens
       const BSC_BASE_TOKENS = [
@@ -107,7 +162,7 @@
         { symbol: 'RRTRN', address: '0xE7c921e2f78a9BCA5e959acf4517501F426BfE30' },
       ];
 
-      // 2. BSC Seeded Non-Base Tokens (merged with 24h trending & PancakeSwap V2 / Biswap)
+      // 2. BSC Seeded Non-Base Tokens
       const BSC_NONBASE_SEEDS = [
         { symbol: 'TWT', address: '0x4B0F1812e5Df2A09796481Ff14017e6005508003' },
         { symbol: 'SFP', address: '0xD41FDb03Ba84762dD66a0af1a6C8540FF1ba5dfb' },
@@ -129,6 +184,11 @@
         { symbol: 'AUSD', address: '0x00000000eFE302BEAA2b3e6e1b18d08D69a9012a' },
       ];
 
+      // 4. Optional Robinhood Chain Seeded Pools / Tokens (add custom pool or token addresses here during testing)
+      const ROBINHOOD_SEED_POOLS = [
+        // Example: { poolAddress: '0x...', label: 'AMZN/WETH' }
+      ];
+
       function safeChecksum(addr) {
         if (typeof addr !== 'string') return null;
         const trimmed = addr.trim();
@@ -140,15 +200,17 @@
         }
       }
 
-      async function getProvider(chainId, rpcs) {
-        for (const url of rpcs) {
+      async function getProvider(chainId) {
+        const cfg = CHAIN_CONFIGS[chainId];
+        if (!cfg) throw new Error(`Unsupported chainId ${chainId}`);
+        for (const url of cfg.rpcs) {
           try {
-            const p = new JsonRpcProvider(url, chainId);
+            const p = new JsonRpcProvider(url, Number(chainId));
             await p.getBlockNumber();
             return p;
           } catch (_) {}
         }
-        throw new Error(`No working RPC for chainId ${chainId}`);
+        throw new Error(`No working RPC for ${cfg.name} (${chainId})`);
       }
 
       async function fetchJson(url) {
@@ -157,7 +219,7 @@
         return res.json();
       }
 
-      function parsePoolItem(pool, gtNetwork, dexLabel, listType, forcedSymbol = null) {
+      function parsePoolItem(pool, chainId, gtNetwork, dexLabel, listType, forcedSymbol = null) {
         const attrs = pool?.attributes || {};
         const rels = pool?.relationships || {};
         const rawPoolId = rels?.pool?.data?.id || pool?.id || '';
@@ -175,6 +237,8 @@
         const quoteSymbol = (parts[1] || 'QUOTE').toUpperCase();
 
         return {
+          chainId: Number(chainId),
+          network: gtNetwork,
           listType,
           name: forcedSymbol ? `${symbol} (${parts.join('/') || 'V2'})` : `${symbol}/${quoteSymbol}`,
           symbol,
@@ -200,7 +264,7 @@
         let decimals = 18;
         if (addrA) {
           try {
-            const erc20 = new Contract(addrA, ERC20_DECIMALS_ABI, provider);
+            const erc20 = new Contract(addrA, ERC20_META_ABI, provider);
             decimals = Number(await erc20.decimals());
           } catch (_) {}
         }
@@ -228,13 +292,75 @@
           if (!pairSet.has(addrA.toLowerCase()) || !pairSet.has(addrB.toLowerCase())) {
             return { valid: false, decimals };
           }
-          return { valid: true, decimals };
+          return { valid: true, decimals, reserve0: r0.toString(), reserve1: r1.toString() };
         } catch (_) {
           return { valid: false, decimals };
         }
       }
 
-      async function fetchSeededTokenList(gtNetwork, provider, entries, listType) {
+      async function inspectDirectPoolOnChain(chainId, poolAddress) {
+        const cfg = CHAIN_CONFIGS[chainId];
+        const provider = await getProvider(chainId);
+        const poolChk = safeChecksum(poolAddress);
+        if (!poolChk) throw new Error('Invalid 0x pool address');
+
+        // 1. Try GeckoTerminal pool metadata first
+        let gtItem = null;
+        try {
+          const json = await fetchJson(
+            `https://api.geckoterminal.com/api/v2/networks/${cfg.gtNetwork}/pools/${poolChk.toLowerCase()}`
+          );
+          if (json?.data) {
+            const dexId = String(json.data?.relationships?.dex?.data?.id || 'dex');
+            gtItem = parsePoolItem(json.data, chainId, cfg.gtNetwork, dexId, 'custom-pool');
+          }
+        } catch (_) {}
+
+        // 2. Directly read V2 pair contract on-chain
+        const pair = new Contract(poolChk, PAIR_V2_ABI, provider);
+        const [t0, t1, reserves] = await Promise.all([
+          pair.token0(),
+          pair.token1(),
+          pair.getReserves(),
+        ]);
+        const c0 = safeChecksum(t0);
+        const c1 = safeChecksum(t1);
+        const r0 = BigInt(reserves[0] ?? reserves.reserve0 ?? 0);
+        const r1 = BigInt(reserves[1] ?? reserves.reserve1 ?? 0);
+
+        const tok0Contract = new Contract(c0, ERC20_META_ABI, provider);
+        const tok1Contract = new Contract(c1, ERC20_META_ABI, provider);
+        const [sym0, dec0, sym1, dec1] = await Promise.all([
+          tok0Contract.symbol().catch(() => 'TOK0'),
+          tok0Contract.decimals().then(Number).catch(() => 18),
+          tok1Contract.symbol().catch(() => 'TOK1'),
+          tok1Contract.decimals().then(Number).catch(() => 18),
+        ]);
+
+        return {
+          chainId: Number(chainId),
+          network: cfg.gtNetwork,
+          listType: 'custom-pool',
+          name: gtItem?.name || `${sym0}/${sym1}`,
+          symbol: gtItem?.symbol || sym0,
+          tokenAddress: gtItem?.tokenAddress || c0,
+          quoteSymbol: gtItem?.quoteSymbol || sym1,
+          quoteAddress: gtItem?.quoteAddress || c1,
+          poolAddress: poolChk,
+          dex: gtItem?.dex || 'direct-v2',
+          priceUsd: gtItem?.priceUsd || 0,
+          change24hPct: gtItem?.change24hPct || 0,
+          liquidityUsd: gtItem?.liquidityUsd || 0,
+          volume24h: gtItem?.volume24h || 0,
+          verifiedV2: r0 > 0n && r1 > 0n,
+          decimals: dec0,
+          quoteDecimals: dec1,
+          reserve0: r0.toString(),
+          reserve1: r1.toString(),
+        };
+      }
+
+      async function fetchSeededTokenList(chainId, gtNetwork, provider, entries, listType) {
         const results = [];
         for (const entry of entries) {
           const tokChk = safeChecksum(entry.address);
@@ -247,7 +373,7 @@
             );
             for (const p of json?.data || []) {
               const dexId = String(p?.relationships?.dex?.data?.id || 'dex');
-              const parsed = parsePoolItem(p, gtNetwork, dexId, listType, entry.symbol);
+              const parsed = parsePoolItem(p, chainId, gtNetwork, dexId, listType, entry.symbol);
               if (!parsed) continue;
               const check = await checkV2PoolAndDecimals(
                 provider,
@@ -260,7 +386,6 @@
                 verifiedV2: check.valid,
                 decimals: check.decimals,
               };
-              // Prefer highest-liquidity verified V2 pool; fallback to highest liquidity pool
               if (!best) {
                 best = candidate;
               } else if (candidate.verifiedV2 && !best.verifiedV2) {
@@ -276,6 +401,8 @@
           } else {
             const check = await checkV2PoolAndDecimals(provider, ZERO_ADDR, tokChk, ZERO_ADDR);
             results.push({
+              chainId: Number(chainId),
+              network: gtNetwork,
               listType,
               name: `${entry.symbol} (No Pool Found)`,
               symbol: entry.symbol,
@@ -297,12 +424,12 @@
       }
 
       async function buildBaseTokensList() {
-        const provider = await getProvider(56, BSC_RPCS);
-        return fetchSeededTokenList('bsc', provider, BSC_BASE_TOKENS, 'base');
+        const provider = await getProvider(56);
+        return fetchSeededTokenList(56, 'bsc', provider, BSC_BASE_TOKENS, 'base');
       }
 
       async function buildNonBaseTokensList() {
-        const provider = await getProvider(56, BSC_RPCS);
+        const provider = await getProvider(56);
         const map = new Map();
 
         try {
@@ -311,7 +438,7 @@
           );
           for (const p of tJson?.data || []) {
             const dexId = String(p?.relationships?.dex?.data?.id || 'dex');
-            const parsed = parsePoolItem(p, 'bsc', dexId, 'nonbase');
+            const parsed = parsePoolItem(p, 56, 'bsc', dexId, 'nonbase');
             if (parsed && parsed.liquidityUsd >= 1000) {
               map.set(`${parsed.tokenAddress.toLowerCase()}:${parsed.poolAddress.toLowerCase()}`, parsed);
             }
@@ -324,7 +451,7 @@
               `https://api.geckoterminal.com/api/v2/networks/bsc/dexes/${dexId}/pools?page=1`
             );
             for (const p of dJson?.data || []) {
-              const parsed = parsePoolItem(p, 'bsc', dexId, 'nonbase');
+              const parsed = parsePoolItem(p, 56, 'bsc', dexId, 'nonbase');
               if (parsed && parsed.liquidityUsd >= 1000) {
                 const key = `${parsed.tokenAddress.toLowerCase()}:${parsed.poolAddress.toLowerCase()}`;
                 if (!map.has(key)) map.set(key, parsed);
@@ -350,7 +477,7 @@
           }
         }
 
-        const extraSeeded = await fetchSeededTokenList('bsc', provider, BSC_NONBASE_SEEDS, 'nonbase');
+        const extraSeeded = await fetchSeededTokenList(56, 'bsc', provider, BSC_NONBASE_SEEDS, 'nonbase');
         for (const s of extraSeeded) {
           if (!verified.some((v) => v.tokenAddress.toLowerCase() === s.tokenAddress.toLowerCase())) {
             verified.push(s);
@@ -361,8 +488,102 @@
       }
 
       async function buildPolygonForexList() {
-        const provider = await getProvider(137, POLYGON_RPCS);
-        return fetchSeededTokenList('polygon_pos', provider, POLYGON_FOREX_TOKENS, 'forex');
+        const provider = await getProvider(137);
+        return fetchSeededTokenList(137, 'polygon_pos', provider, POLYGON_FOREX_TOKENS, 'forex');
+      }
+
+      async function buildRobinhoodList() {
+        const provider = await getProvider(4663);
+        const results = [];
+
+        // 1. Check any hardcoded/seeded Robinhood pool addresses first
+        for (const seed of ROBINHOOD_SEED_POOLS) {
+          try {
+            const direct = await inspectDirectPoolOnChain(4663, seed.poolAddress);
+            results.push(direct);
+          } catch (_) {}
+        }
+
+        // 2. Fetch trending pools on GeckoTerminal for Robinhood Chain
+        const tJson = await fetchJson(
+          'https://api.geckoterminal.com/api/v2/networks/robinhood/trending_pools?duration=24h'
+        );
+        const candidates = (tJson?.data || []).slice(0, 20);
+
+        for (const p of candidates) {
+          const dexId = String(p?.relationships?.dex?.data?.id || 'dex');
+          const parsed = parsePoolItem(p, 4663, 'robinhood', dexId, 'robinhood');
+          if (!parsed) continue;
+          if (results.some((r) => r.poolAddress.toLowerCase() === parsed.poolAddress.toLowerCase())) {
+            continue;
+          }
+          const check = await checkV2PoolAndDecimals(
+            provider,
+            parsed.poolAddress,
+            parsed.tokenAddress,
+            parsed.quoteAddress
+          );
+          results.push({
+            ...parsed,
+            verifiedV2: check.valid,
+            decimals: check.decimals,
+          });
+        }
+
+        return results;
+      }
+
+      async function runCustomTest(chainId, rawInput) {
+        const cfg = CHAIN_CONFIGS[chainId];
+        const provider = await getProvider(chainId);
+        const query = rawInput.trim();
+        if (!query) throw new Error('Enter a 0x pool/token address or symbol (e.g., AMZN)');
+
+        const addr = safeChecksum(query);
+        if (addr) {
+          // Try direct V2 pool read first; if that fails, treat as token address & fetch pools
+          try {
+            const poolItem = await inspectDirectPoolOnChain(chainId, addr);
+            return [poolItem];
+          } catch (_) {
+            const json = await fetchJson(
+              `https://api.geckoterminal.com/api/v2/networks/${cfg.gtNetwork}/tokens/${addr.toLowerCase()}/pools?page=1`
+            );
+            const items = [];
+            for (const p of (json?.data || []).slice(0, 15)) {
+              const dexId = String(p?.relationships?.dex?.data?.id || 'dex');
+              const parsed = parsePoolItem(p, chainId, cfg.gtNetwork, dexId, 'custom-token');
+              if (!parsed) continue;
+              const check = await checkV2PoolAndDecimals(
+                provider,
+                parsed.poolAddress,
+                parsed.tokenAddress,
+                parsed.quoteAddress
+              );
+              items.push({ ...parsed, verifiedV2: check.valid, decimals: check.decimals });
+            }
+            return items;
+          }
+        }
+
+        // Symbol / keyword search on GeckoTerminal scoped to selected network
+        const sJson = await fetchJson(
+          `https://api.geckoterminal.com/api/v2/search/pools?query=${encodeURIComponent(query)}&network=${cfg.gtNetwork}`
+        );
+        const items = [];
+        for (const p of (sJson?.data || []).slice(0, 15)) {
+          const dexId = String(p?.relationships?.dex?.data?.id || 'dex');
+          const parsed = parsePoolItem(p, chainId, cfg.gtNetwork, dexId, 'search');
+          if (!parsed) continue;
+          const check = await checkV2PoolAndDecimals(
+            provider,
+            parsed.poolAddress,
+            parsed.tokenAddress,
+            parsed.quoteAddress
+          );
+          items.push({ ...parsed, verifiedV2: check.valid, decimals: check.decimals });
+        }
+        return items;
       }
 
       let currentList = [];
@@ -400,7 +621,7 @@
           const sign = chg >= 0 ? '+' : '';
           const v2Badge = p.verifiedV2
             ? '<span class="rounded bg-emerald-950 border border-emerald-700 px-1.5 py-0.5 text-[10px] text-emerald-300">V2 OK</span>'
-            : '<span class="rounded bg-slate-800 border border-slate-700 px-1.5 py-0.5 text-[10px] text-slate-400">No V2 Pool</span>';
+            : '<span class="rounded bg-amber-950/60 border border-amber-700/70 px-1.5 py-0.5 text-[10px] text-amber-300">Non-V2 / V3</span>';
 
           const card = document.createElement('button');
           card.type = 'button';
@@ -410,6 +631,7 @@
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="font-semibold text-white">${idx + 1}. ${p.name}</span>
+                <span class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">Chain ${p.chainId}</span>
                 ${v2Badge}
               </div>
               <span class="font-mono font-semibold ${chgColor}">${sign}${chg.toFixed(2)}% (24h)</span>
@@ -440,7 +662,8 @@
         try {
           const items = await fn();
           renderList(title, items);
-          setStatus(`Loaded ${items.length} items for ${title} in memory.`);
+          const v2Count = items.filter((i) => i.verifiedV2).length;
+          setStatus(`Loaded ${items.length} items (${v2Count} V2 OK) for ${title} in memory.`);
         } catch (err) {
           setStatus(`Error (${title}): ${err?.message || String(err)}`, true);
           rawJsonEl.textContent = JSON.stringify({ error: err?.message || String(err) }, null, 2);
@@ -453,6 +676,18 @@
         handleButton('2. Non-Base Tokens (BSC)', buildNonBaseTokensList);
       document.getElementById('btn-forex').onclick = () =>
         handleButton('3. Polygon Forex Tokens', buildPolygonForexList);
+      document.getElementById('btn-robinhood').onclick = () =>
+        handleButton('4. Robinhood Chain (4663)', buildRobinhoodList);
+
+      document.getElementById('btn-test-custom').onclick = () => {
+        const chainId = Number(document.getElementById('custom-chain').value);
+        const query = document.getElementById('custom-query').value;
+        const chainName = CHAIN_CONFIGS[chainId]?.name || chainId;
+        handleButton(`Custom Test (${chainName}: ${query.trim()})`, () =>
+          runCustomTest(chainId, query)
+        );
+      };
+
       document.getElementById('btn-clear').onclick = () => {
         currentList = [];
         cardsEl.innerHTML = '';
