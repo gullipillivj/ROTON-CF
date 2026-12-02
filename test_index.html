@@ -27,7 +27,7 @@
           <button
             id="disconnect-wallet"
             type="button"
-            hidden
+            style="display: none;"
             class="rounded-lg border border-slate-700 px-3 py-2 text-sm font-semibold text-slate-300 hover:bg-slate-800 transition cursor-pointer"
           >
             Disconnect
@@ -81,8 +81,8 @@
           <div>
             <h2 class="text-lg font-semibold text-white">Execution Mode &amp; Controls</h2>
             <p class="text-xs text-slate-400 mt-0.5">
-              <b>Manual:</b> Pick a token from the table, Add Token if needed, then Select &amp; swap.<br />
-              <b>Automatic:</b> Auto-selects tokens by % rise across 3 stages (Base → Non-Base incl. Robinhood → Forex).
+              <b>Manual:</b> Choose a token from the drop-down or table, view its balance, and set your trade amount.<br />
+              <b>Automatic:</b> Auto-selects rising tokens across 3 stages (Base → Non-Base incl. Robinhood → Forex).
             </p>
           </div>
           <div class="inline-flex rounded-xl bg-slate-950 border border-slate-700 p-1">
@@ -103,9 +103,25 @@
           </div>
         </div>
 
+        <!-- Token Drop-Down + Balance + Corresponding Amount Input -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Trade Amount (Input Units)</label>
+            <label for="token-dropdown" class="block text-xs text-slate-400 mb-1">Active Token</label>
+            <select
+              id="token-dropdown"
+              class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-white"
+            ></select>
+            <div class="mt-1 flex items-center justify-between text-[11px] font-mono">
+              <span class="text-slate-400">Held: <span id="dropdown-token-balance" class="text-emerald-400">0.0000</span></span>
+              <button id="btn-use-held-bal" type="button" class="text-sky-400 hover:underline cursor-pointer">
+                Use Held
+              </button>
+            </div>
+          </div>
+          <div>
+            <label for="trade-amount" class="block text-xs text-slate-400 mb-1">
+              Trade Amount (<span id="amount-token-symbol" class="text-emerald-300">WBNB</span>)
+            </label>
             <input
               id="trade-amount"
               type="text"
@@ -114,7 +130,7 @@
             />
           </div>
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Hold Duration Before Sell-Back (sec)</label>
+            <label for="hold-seconds" class="block text-xs text-slate-400 mb-1">Hold Duration Before Sell-Back (sec)</label>
             <input
               id="hold-seconds"
               type="number"
@@ -125,7 +141,7 @@
             />
           </div>
           <div>
-            <label class="block text-xs text-slate-400 mb-1">KyberSwap Client ID (for Robinhood)</label>
+            <label for="ks-client-id" class="block text-xs text-slate-400 mb-1">KyberSwap Client ID (Robinhood)</label>
             <input
               id="ks-client-id"
               type="text"
@@ -133,20 +149,9 @@
               class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-white"
             />
           </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Commission Fee (bps, optional)</label>
-            <input
-              id="ks-fee-bps"
-              type="number"
-              value="0"
-              min="0"
-              max="500"
-              class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-white"
-            />
-          </div>
         </div>
 
-        <!-- Manual Mode Panel (Hidden in Automatic Mode) -->
+        <!-- Manual Mode Panel (Shown only in Manual Mode) -->
         <div id="manual-panel" class="rounded-xl bg-slate-950 border border-slate-800 p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="text-xs font-mono text-slate-300">
@@ -174,8 +179,8 @@
           </div>
         </div>
 
-        <!-- Automatic Mode Panel (Only shown in Automatic Mode) -->
-        <div id="auto-panel" hidden class="rounded-xl bg-slate-950 border border-emerald-800/60 p-4 flex flex-wrap items-center justify-between gap-3">
+        <!-- Automatic Mode Panel (Hidden in Manual Mode) -->
+        <div id="auto-panel" style="display: none;" class="rounded-xl bg-slate-950 border border-emerald-800/60 p-4 flex-wrap items-center justify-between gap-3">
           <div class="text-xs text-slate-300">
             <b>Automatic % Rise Selector:</b> Picks rising tokens automatically across Stage 1 (Base) → Stage 2 (Non-Base incl. Robinhood) → Stage 3 (Forex).
           </div>
@@ -189,7 +194,7 @@
         </div>
       </section>
 
-      <!-- Swapable Tokens Table (Only shown in Manual Mode) -->
+      <!-- Swapable Tokens Table (Shown only in Manual Mode) -->
       <section id="manual-tokens-section" class="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -274,13 +279,14 @@
         BrowserProvider,
         JsonRpcProvider,
         Contract,
-        ethers,
         getAddress,
         formatUnits,
+        isAddress,
       } from 'https://esm.sh/ethers@6.13.0';
 
       const PROJECT_ID = 'db6af3372f722385b2e4c5df24341c63';
       const NATIVE_SENTINEL = '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE';
+      const ZERO_ADDR = '0x0000000000000000000000000000000000000000';
 
       const robinhoodChain = defineChain({
         id: 4663,
@@ -300,6 +306,7 @@
           slug: 'bsc',
           chainHex: '0x38',
           rpcs: ['https://bsc-dataseed.binance.org/'],
+          nativeSymbol: 'BNB',
           wrappedSymbol: 'WBNB',
           wrappedAddress: '0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c',
           usdtAddress: '0x55d398326f99059fF775485246999027B3197955',
@@ -309,6 +316,7 @@
           slug: 'polygon',
           chainHex: '0x89',
           rpcs: ['https://polygon-bor-rpc.publicnode.com'],
+          nativeSymbol: 'POL',
           wrappedSymbol: 'WPOL',
           wrappedAddress: '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270',
           usdtAddress: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359',
@@ -318,6 +326,7 @@
           slug: 'robinhood',
           chainHex: '0x1237',
           rpcs: ['https://rpc.mainnet.chain.robinhood.com', 'https://robinhood-rpc.publicnode.com'],
+          nativeSymbol: 'ETH',
           wrappedSymbol: 'WETH',
           wrappedAddress: '0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73',
           usdtAddress: null,
@@ -325,87 +334,15 @@
       };
 
       const TOKEN_CATALOG = [
-        {
-          id: 'bsc-wbnb',
-          category: 'base',
-          symbol: 'WBNB',
-          address: '0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c',
-          decimals: 18,
-          chainId: 56,
-          poolAddress: '0x16b9a82891338f9ba80e2d6970fdda79d1eb0dae',
-        },
-        {
-          id: 'bsc-usdt',
-          category: 'base',
-          symbol: 'USDT',
-          address: '0x55d398326f99059fF775485246999027B3197955',
-          decimals: 18,
-          chainId: 56,
-          poolAddress: '0x16b9a82891338f9ba80e2d6970fdda79d1eb0dae',
-        },
-        {
-          id: 'poly-wpol',
-          category: 'base',
-          symbol: 'WPOL',
-          address: '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270',
-          decimals: 18,
-          chainId: 137,
-          poolAddress: '0x6d9e8dbb2779853db00418d4dcf96f3987cfc9d2',
-        },
-        {
-          id: 'bsc-cake',
-          category: 'nonbase',
-          symbol: 'CAKE',
-          address: '0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82',
-          decimals: 18,
-          chainId: 56,
-          poolAddress: '',
-        },
-        {
-          id: 'poly-rrtr',
-          category: 'nonbase',
-          symbol: 'RRTR',
-          address: '0x0000000000000000000000000000000000000000',
-          decimals: 18,
-          chainId: 137,
-          poolAddress: '0xc5639cfca615a647f0ebb6ad635510a490108b94',
-        },
-        {
-          id: 'rh-arrow',
-          category: 'nonbase',
-          symbol: 'ARROW',
-          address: '0xf2915d1e3C1B0c769d0c756Ec43F1c1f6c99cD03',
-          decimals: 18,
-          chainId: 4663,
-          poolAddress: '0xE40d98D88038e0B844f844dce6Ae3c79ec01ec53',
-        },
-        {
-          id: 'poly-jpyc',
-          category: 'forex',
-          symbol: 'JPYC',
-          address: '0xE7C3D8C9a439feDe00D2600032D5dB0Be71C3c29',
-          decimals: 18,
-          chainId: 137,
-          poolAddress: '0xf31aead34d7f7652badc72dfec7d6f4cb6019c98',
-        },
-        {
-          id: 'poly-xsgd',
-          category: 'forex',
-          symbol: 'XSGD',
-          address: '0x769434dca8b37780d87a42cb9839d34c5f0212b7',
-          decimals: 6,
-          chainId: 137,
-          poolAddress: '0xd348735289d866d23019bf9b85b760210a0431c5',
-        },
-        {
-          id: 'poly-ausd',
-          category: 'forex',
-          symbol: 'AUSD',
-          address: '0x00000000eFE302BEAA2b3e6e1b18d08D69a9012a',
-          decimals: 6,
-          chainId: 137,
-          poolAddress: '0x3bfc53d1af11c0d406ce65c15b8ee874b5660110',
-        },
+        { id: 'bsc-wbnb', category: 'base', symbol: 'WBNB', address: '0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c', decimals: 18, chainId: 56, poolAddress: '0x16b9a82891338f9ba80e2d6970fdda79d1eb0dae' },
+        { id: 'bsc-usdt', category: 'base', symbol: 'USDT', address: '0x55d398326f99059fF775485246999027B3197955', decimals: 18, chainId: 56, poolAddress: '0x16b9a82891338f9ba80e2d6970fdda79d1eb0dae' },
+        { id: 'poly-wpol', category: 'base', symbol: 'WPOL', address: '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270', decimals: 18, chainId: 137, poolAddress: '0x6d9e8dbb2779853db00418d4dcf96f3987cfc9d2' },
+        { id: 'bsc-cake', category: 'nonbase', symbol: 'CAKE', address: '0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82', decimals: 18, chainId: 56, poolAddress: '' },
+        { id: 'poly-rrtr', category: 'nonbase', symbol: 'RRTR', address: ZERO_ADDR, decimals: 18, chainId: 137, poolAddress: '0xc5639cfca615a647f0ebb6ad635510a490108b94' },
+        { id: 'rh-arrow', category: 'nonbase', symbol: 'ARROW', address: '0xf2915d1e3C1B0c769d0c756Ec43F1c1f6c99cD03', decimals: 18, chainId: 4663, poolAddress: '0xE40d98D88038e0B844f844dce6Ae3c79ec01ec53' },
+        { id: 'poly-jpyc', category: 'forex', symbol: 'JPYC', address: '0xE7C3D8C9a439feDe00D2600032D5dB0Be71C3c29', decimals: 18, chainId: 137, poolAddress: '0xf31aead34d7f7652badc72dfec7d6f4cb6019c98' },
+        { id: 'poly-xsgd', category: 'forex', symbol: 'XSGD', address: '0x769434dca8b37780d87a42cb9839d34c5f0212b7', decimals: 6, chainId: 137, poolAddress: '0xd348735289d866d23019bf9b85b760210a0431c5' },
+        { id: 'poly-ausd', category: 'forex', symbol: 'AUSD', address: '0x00000000eFE302BEAA2b3e6e1b18d08D69a9012a', decimals: 6, chainId: 137, poolAddress: '0x3bfc53d1af11c0d406ce65c15b8ee874b5660110' },
       ];
 
       const ERC20_ABI = ['function balanceOf(address) view returns (uint256)'];
@@ -428,7 +365,7 @@
       let lastConnectedAddress = null;
       let execMode = 'manual';
       let activeCategory = 'all';
-      let selectedToken = null;
+      let selectedToken = TOKEN_CATALOG[0];
       const addedInWalletSet = new Set();
       const heldBalancesMap = new Map();
 
@@ -439,6 +376,10 @@
         if (isErr) div.className = 'text-rose-400';
         box.appendChild(div);
         box.scrollTop = box.scrollHeight;
+      }
+
+      function isValidContractAddr(addr) {
+        return typeof addr === 'string' && isAddress(addr) && addr.toLowerCase() !== ZERO_ADDR.toLowerCase();
       }
 
       async function getWorkingProvider(chainId) {
@@ -496,17 +437,39 @@
       }
 
       function hasTokenInWallet(token) {
-        if (!token || !token.address || token.address === '0x0000000000000000000000000000000000000000') {
-          return false;
-        }
+        if (!isValidContractAddr(token?.address)) return false;
         if (addedInWalletSet.has(tokenKey(token))) return true;
+        return (heldBalancesMap.get(tokenKey(token)) || 0n) > 0n;
+      }
+
+      function formatHeldForToken(token) {
+        if (!token) return '0.0000';
         const bal = heldBalancesMap.get(tokenKey(token)) || 0n;
-        return bal > 0n;
+        return `${Number(formatUnits(bal, token.decimals || 18)).toFixed(4)} ${token.symbol}`;
+      }
+
+      function syncDropdownAndInput() {
+        const selectEl = document.getElementById('token-dropdown');
+        selectEl.innerHTML = '';
+        TOKEN_CATALOG.forEach((t) => {
+          const opt = document.createElement('option');
+          opt.value = t.id;
+          opt.textContent = `${t.symbol} — ${CHAIN_META[t.chainId].name} (${t.chainId})`;
+          if (selectedToken && t.id === selectedToken.id) opt.selected = true;
+          selectEl.appendChild(opt);
+        });
+
+        const active = selectedToken || TOKEN_CATALOG[0];
+        const isRh = active.chainId === 4663;
+        document.getElementById('selected-token-label').textContent = `${active.symbol} (${CHAIN_META[active.chainId].name})`;
+        document.getElementById('selected-engine-label').textContent = isRh ? 'KyberSwap Aggregator' : 'RotonRouter';
+        document.getElementById('dropdown-token-balance').textContent = formatHeldForToken(active);
+        document.getElementById('amount-token-symbol').textContent = active.symbol;
       }
 
       async function addTokenToWallet(token) {
-        if (!token.address || token.address === '0x0000000000000000000000000000000000000000') {
-          logMsg(`[ADD TOKEN] ${token.symbol} has no contract address yet.`, true);
+        if (!isValidContractAddr(token?.address)) {
+          logMsg(`[ADD TOKEN] ${token.symbol} has no valid token address yet.`, true);
           return false;
         }
         const { raw } = await getSignerProvider();
@@ -531,9 +494,7 @@
 
       function selectToken(token) {
         selectedToken = token;
-        const isRh = token.chainId === 4663;
-        document.getElementById('selected-token-label').textContent = `${token.symbol} (${CHAIN_META[token.chainId].name})`;
-        document.getElementById('selected-engine-label').textContent = isRh ? 'KyberSwap Aggregator' : 'RotonRouter';
+        syncDropdownAndInput();
         logMsg(`[SELECT] Selected ${token.symbol} on ${CHAIN_META[token.chainId].name} (${token.chainId}).`);
       }
 
@@ -542,13 +503,17 @@
         try {
           const { provider: bscPub } = await getWorkingProvider(56);
           const bnb = await bscPub.getBalance(walletAddress);
-          const wbnb = await new Contract(CHAIN_META[56].wrappedAddress, ERC20_ABI, bscPub).balanceOf(walletAddress);
-          const usdt = await new Contract(CHAIN_META[56].usdtAddress, ERC20_ABI, bscPub).balanceOf(walletAddress);
           document.getElementById('bal-bsc-bnb').textContent = `${Number(formatUnits(bnb, 18)).toFixed(4)} BNB`;
-          document.getElementById('bal-bsc-wbnb').textContent = `WBNB: ${Number(formatUnits(wbnb, 18)).toFixed(4)}`;
-          document.getElementById('bal-bsc-usdt').textContent = `${Number(formatUnits(usdt, 18)).toFixed(2)} USDT`;
-          heldBalancesMap.set(`56:${CHAIN_META[56].wrappedAddress.toLowerCase()}`, BigInt(wbnb));
-          heldBalancesMap.set(`56:${CHAIN_META[56].usdtAddress.toLowerCase()}`, BigInt(usdt));
+          if (isValidContractAddr(CHAIN_META[56].wrappedAddress)) {
+            const wbnb = await new Contract(getAddress(CHAIN_META[56].wrappedAddress), ERC20_ABI, bscPub).balanceOf(walletAddress);
+            document.getElementById('bal-bsc-wbnb').textContent = `WBNB: ${Number(formatUnits(wbnb, 18)).toFixed(4)}`;
+            heldBalancesMap.set(`56:${CHAIN_META[56].wrappedAddress.toLowerCase()}`, BigInt(wbnb));
+          }
+          if (isValidContractAddr(CHAIN_META[56].usdtAddress)) {
+            const usdt = await new Contract(getAddress(CHAIN_META[56].usdtAddress), ERC20_ABI, bscPub).balanceOf(walletAddress);
+            document.getElementById('bal-bsc-usdt').textContent = `${Number(formatUnits(usdt, 18)).toFixed(2)} USDT`;
+            heldBalancesMap.set(`56:${CHAIN_META[56].usdtAddress.toLowerCase()}`, BigInt(usdt));
+          }
         } catch (e) {
           logMsg(`[BSC BALANCE] ${e.message}`, true);
         }
@@ -556,10 +521,12 @@
         try {
           const { provider: polyPub } = await getWorkingProvider(137);
           const pol = await polyPub.getBalance(walletAddress);
-          const wpol = await new Contract(CHAIN_META[137].wrappedAddress, ERC20_ABI, polyPub).balanceOf(walletAddress);
           document.getElementById('bal-poly-pol').textContent = `${Number(formatUnits(pol, 18)).toFixed(4)} POL`;
-          document.getElementById('bal-poly-wpol').textContent = `WPOL: ${Number(formatUnits(wpol, 18)).toFixed(4)}`;
-          heldBalancesMap.set(`137:${CHAIN_META[137].wrappedAddress.toLowerCase()}`, BigInt(wpol));
+          if (isValidContractAddr(CHAIN_META[137].wrappedAddress)) {
+            const wpol = await new Contract(getAddress(CHAIN_META[137].wrappedAddress), ERC20_ABI, polyPub).balanceOf(walletAddress);
+            document.getElementById('bal-poly-wpol').textContent = `WPOL: ${Number(formatUnits(wpol, 18)).toFixed(4)}`;
+            heldBalancesMap.set(`137:${CHAIN_META[137].wrappedAddress.toLowerCase()}`, BigInt(wpol));
+          }
         } catch (e) {
           logMsg(`[POLYGON BALANCE] ${e.message}`, true);
         }
@@ -567,19 +534,20 @@
         try {
           const { provider: rhPub, rpcUrl } = await getWorkingProvider(4663);
           const eth = await rhPub.getBalance(walletAddress);
-          const weth = await new Contract(CHAIN_META[4663].wrappedAddress, ERC20_ABI, rhPub).balanceOf(walletAddress);
           document.getElementById('bal-rh-eth').textContent = `${Number(formatUnits(eth, 18)).toFixed(4)} ETH`;
-          document.getElementById('bal-rh-weth').textContent = `WETH: ${Number(formatUnits(weth, 18)).toFixed(4)}`;
           document.getElementById('bal-rh-status').textContent = `RPC: ${new URL(rpcUrl).hostname}`;
-          heldBalancesMap.set(`4663:${CHAIN_META[4663].wrappedAddress.toLowerCase()}`, BigInt(weth));
+          if (isValidContractAddr(CHAIN_META[4663].wrappedAddress)) {
+            const weth = await new Contract(getAddress(CHAIN_META[4663].wrappedAddress), ERC20_ABI, rhPub).balanceOf(walletAddress);
+            document.getElementById('bal-rh-weth').textContent = `WETH: ${Number(formatUnits(weth, 18)).toFixed(4)}`;
+            heldBalancesMap.set(`4663:${CHAIN_META[4663].wrappedAddress.toLowerCase()}`, BigInt(weth));
+          }
         } catch (e) {
           document.getElementById('bal-rh-status').textContent = 'Robinhood RPC error';
           logMsg(`[ROBINHOOD BALANCE] ${e.message}`, true);
         }
 
         for (const t of TOKEN_CATALOG) {
-          if (!t.address || t.address === '0x0000000000000000000000000000000000000000') continue;
-          if (t.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase()) continue;
+          if (!isValidContractAddr(t.address) || t.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase()) continue;
           try {
             const { provider } = await getWorkingProvider(t.chainId);
             const bal = await new Contract(getAddress(t.address), ERC20_ABI, provider).balanceOf(walletAddress);
@@ -587,6 +555,7 @@
           } catch (_) {}
         }
 
+        syncDropdownAndInput();
         renderTable();
       }
 
@@ -634,9 +603,9 @@
       function applyModeUI() {
         const isAuto = execMode === 'auto';
         document.getElementById('active-mode-badge').textContent = isAuto ? 'AUTOMATIC' : 'MANUAL';
-        document.getElementById('manual-panel').hidden = isAuto;
-        document.getElementById('manual-tokens-section').hidden = isAuto;
-        document.getElementById('auto-panel').hidden = !isAuto;
+        document.getElementById('manual-panel').style.display = isAuto ? 'none' : 'block';
+        document.getElementById('manual-tokens-section').style.display = isAuto ? 'none' : 'block';
+        document.getElementById('auto-panel').style.display = isAuto ? 'flex' : 'none';
 
         document.getElementById('mode-manual-btn').className = !isAuto
           ? 'rounded-lg bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 cursor-pointer'
@@ -645,6 +614,17 @@
           ? 'rounded-lg bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 cursor-pointer'
           : 'rounded-lg px-4 py-2 text-xs font-bold text-slate-300 hover:text-white cursor-pointer';
       }
+
+      document.getElementById('token-dropdown').onchange = (e) => {
+        const found = TOKEN_CATALOG.find((t) => t.id === e.target.value);
+        if (found) selectToken(found);
+      };
+
+      document.getElementById('btn-use-held-bal').onclick = () => {
+        const active = selectedToken || TOKEN_CATALOG[0];
+        const balWei = heldBalancesMap.get(tokenKey(active)) || 0n;
+        document.getElementById('trade-amount').value = formatUnits(balWei, active.decimals || 18);
+      };
 
       document.getElementById('connect-wallet').onclick = () => modal.open();
       document.getElementById('disconnect-wallet').onclick = () => modal.disconnect();
@@ -696,26 +676,22 @@
             }
           }
           await refreshAllBalances();
-          logMsg('[SYNC] Swapable Tokens Table updated.');
+          logMsg('[SYNC] Swapable Tokens Table & drop-down updated.');
         } catch (e) {
           logMsg(`[SYNC WARN] ${e.message}`, true);
         }
       };
 
       document.getElementById('btn-manual-buy').onclick = () => {
-        if (!selectedToken) {
-          logMsg('[MANUAL] Please Select a token from the table first.', true);
-          return;
-        }
-        logMsg(`[MANUAL UI] Ready for Buy swap on ${selectedToken.symbol} (${selectedToken.chainId}). Swap execution wiring is next.`);
+        const active = selectedToken || TOKEN_CATALOG[0];
+        const amt = document.getElementById('trade-amount').value.trim();
+        logMsg(`[MANUAL UI] Buy ${amt} ${active.symbol} (${active.chainId}) ready for execution wiring next.`);
       };
 
       document.getElementById('btn-manual-sell').onclick = () => {
-        if (!selectedToken) {
-          logMsg('[MANUAL] Please Select a token from the table first.', true);
-          return;
-        }
-        logMsg(`[MANUAL UI] Ready for Sell-back swap on ${selectedToken.symbol} (${selectedToken.chainId}). Swap execution wiring is next.`);
+        const active = selectedToken || TOKEN_CATALOG[0];
+        const amt = document.getElementById('trade-amount').value.trim();
+        logMsg(`[MANUAL UI] Sell-back ${amt} ${active.symbol} (${active.chainId}) ready for execution wiring next.`);
       };
 
       document.getElementById('btn-run-auto').onclick = () => {
@@ -732,17 +708,19 @@
         const btnDisconnect = document.getElementById('disconnect-wallet');
         if (walletAddress) {
           btnConnect.textContent = `${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}`;
-          btnDisconnect.hidden = false;
+          btnDisconnect.style.display = 'inline-block';
           logMsg(`[WALLET] Connected: ${walletAddress}`);
           refreshAllBalances();
         } else {
           btnConnect.textContent = 'Connect Wallet';
-          btnDisconnect.hidden = true;
+          btnDisconnect.style.display = 'none';
           heldBalancesMap.clear();
+          syncDropdownAndInput();
           renderTable();
         }
       });
 
+      syncDropdownAndInput();
       applyModeUI();
       renderTable();
     </script>
