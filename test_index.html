@@ -383,6 +383,7 @@
       ];
       const ROTON_ROUTER_ABI = [
         'function swapDirect(address poolAddress, address tokenIn, address tokenOut, uint256 amountIn, uint256 amountOutMin) returns (uint256 amountOut)',
+        'function swapViaRouter(address targetRouter, address tokenIn, address tokenOut, uint256 amountIn, uint256 amountOutMin, bytes routerCalldata) returns (uint256 amountOut)',
       ];
 
       const modal = createAppKit({
@@ -472,6 +473,45 @@
         }
       }
 
+      // Matches testrouter_3.html simulation + gas buffer helper
+      async function simulateAndEstimate(readContract, writeContract, method, args, overrides = {}) {
+        const simOverrides = walletAddress ? { from: normAddr(walletAddress), ...overrides } : overrides;
+        if (typeof readContract[method]?.staticCall === 'function') {
+          await readContract[method].staticCall(...args, simOverrides);
+        }
+        try {
+          const estimated = await writeContract[method].estimateGas(...args, overrides);
+          const gasLimit = (estimated * 120n) / 100n;
+          return { estimated, gasLimit };
+        } catch (_) {
+          return { estimated: 350000n, gasLimit: 350000n };
+        }
+      }
+
+      // Matches test_kyberrswap.html allowance handling (resetting non-zero partial allowance if needed)
+      async function ensureAllowanceIfErc20(pub, signer, tokenAddr, spenderAddr, amountInWei) {
+        if (!validAddr(tokenAddr) || tokenAddr.toLowerCase() === NATIVE_SENTINEL.toLowerCase()) return;
+        const tAddr = normAddr(tokenAddr);
+        const sAddr = normAddr(spenderAddr);
+        const readErc20 = new Contract(tAddr, ERC20_ABI, pub);
+        const writeErc20 = new Contract(tAddr, ERC20_ABI, signer);
+        const currentAllowance = BigInt(await readErc20.allowance(normAddr(walletAddress), sAddr));
+        const needed = BigInt(amountInWei);
+
+        if (currentAllowance < needed) {
+          if (currentAllowance > 0n) {
+            logMsg(`[APPROVE] Resetting existing allowance for ${tAddr}...`);
+            const { gasLimit: resetGas } = await simulateAndEstimate(readErc20, writeErc20, 'approve', [sAddr, 0n]);
+            const resetTx = await writeErc20.approve(sAddr, 0n, { gasLimit: resetGas });
+            await resetTx.wait();
+          }
+          logMsg(`[APPROVE] Approving ${sAddr} for ${tAddr}...`);
+          const { gasLimit: appGas } = await simulateAndEstimate(readErc20, writeErc20, 'approve', [sAddr, ethers.MaxUint256]);
+          const approveTx = await writeErc20.approve(sAddr, ethers.MaxUint256, { gasLimit: appGas });
+          await approveTx.wait();
+        }
+      }
+
       function hasTokenInWallet(token) {
         if (!validAddr(token?.address)) return false;
         if (addedInWalletSet.has(keyFor(token.chainId, token.address))) return true;
@@ -536,7 +576,6 @@
           });
           logMsg(`[ADD TOKEN] ${token.symbol} added to wallet.`);
         } catch (err) {
-          // MetaMask mobile can return -32603 ("This token is not supported on this network") on unsupported/custom chains
           logMsg(`[ADD TOKEN NOTE] Wallet watchAsset skipped for ${token.symbol}: ${err?.message || err}`, true);
         }
         addedInWalletSet.add(keyFor(token.chainId, token.address));
@@ -547,7 +586,7 @@
 
       async function assertBalanceOrTopUp(chainId, tokenAddress, symbol, decimals, requiredWei) {
         const { provider } = await getWorkingProvider(chainId);
-        const bal = BigInt(await new Contract(normAddr(tokenAddress), ERC20_ABI, provider).balanceOf(walletAddress));
+        const bal = BigInt(await new Contract(normAddr(tokenAddress), ERC20_ABI, provider).balanceOf(normAddr(walletAddress)));
         if (bal < requiredWei) {
           const haveFmt = formatUnits(bal, decimals);
           const needFmt = formatUnits(requiredWei, decimals);
@@ -558,17 +597,27 @@
         return bal;
       }
 
-      async function executeKyberSwap(chainId, tokenIn, tokenOut, amountInWei, raw, provider) {
+      // KyberSwap aggregator flow from test_kyberrswap.html
+      async function executeKyberSwap(chainId, tokenIn, tokenOut, amountInWei, raw, pub, signer) {
         const slug = CHAIN_META[chainId].slug;
         const clientId = (document.getElementById('ks-client-id').value || 'RotonBot').trim();
+        const headers = {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          'x-client-id': clientId,
+        };
+
         const qs = new URLSearchParams({
           tokenIn: normAddr(tokenIn),
           tokenOut: normAddr(tokenOut),
           amountIn: amountInWei.toString(),
-          to: walletAddress,
+          to: normAddr(walletAddress),
         });
+
+        logMsg(`[KYBERSWAP] Requesting route quote on ${slug} (${chainId})...`);
         const qRes = await fetch(`${KS_BASE_URL}/${slug}/api/v1/routes?${qs.toString()}`, {
-          headers: { Accept: 'application/json', 'x-client-id': clientId },
+          method: 'GET',
+          headers,
         });
         const qJson = await qRes.json();
         if (!qRes.ok || qJson?.code || !qJson?.data?.routeSummary) {
@@ -577,89 +626,88 @@
 
         const bRes = await fetch(`${KS_BASE_URL}/${slug}/api/v1/route/build`, {
           method: 'POST',
-          headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'x-client-id': clientId },
+          headers,
           body: JSON.stringify({
             routeSummary: qJson.data.routeSummary,
-            sender: walletAddress,
-            recipient: walletAddress,
+            sender: normAddr(walletAddress),
+            recipient: normAddr(walletAddress),
             slippageTolerance: 50,
           }),
         });
         const bJson = await bRes.json();
         if (!bRes.ok || bJson?.code || !bJson?.data?.routerAddress) {
-          throw new Error(bJson?.message || `KyberSwap build failed on ${slug}`);
+          throw new Error(bJson?.message || `KyberSwap route build failed on ${slug}`);
         }
 
         const routerAddr = normAddr(bJson.data.routerAddress);
-        if (tokenIn.toLowerCase() !== NATIVE_SENTINEL.toLowerCase()) {
-          const signer = await provider.getSigner();
-          const erc20 = new Contract(normAddr(tokenIn), ERC20_ABI, signer);
-          const allow = BigInt(await erc20.allowance(walletAddress, routerAddr));
-          if (allow < amountInWei) {
-            const txApp = await erc20.approve(routerAddr, ethers.MaxUint256);
-            await txApp.wait();
-          }
-        }
-
+        const calldata = bJson.data.data;
         const txValueHex =
           bJson.data.transactionValue && bJson.data.transactionValue !== '0'
             ? ethers.toBeHex(BigInt(bJson.data.transactionValue))
             : '0x0';
 
+        await ensureAllowanceIfErc20(pub, signer, tokenIn, routerAddr, amountInWei);
+
+        await pub.call({
+          from: normAddr(walletAddress),
+          to: routerAddr,
+          data: calldata,
+          value: txValueHex,
+        });
+
         return raw.request({
           method: 'eth_sendTransaction',
-          params: [{ from: walletAddress, to: routerAddr, data: bJson.data.data, value: txValueHex }],
+          params: [{ from: normAddr(walletAddress), to: routerAddr, data: calldata, value: txValueHex }],
         });
       }
 
-      async function executeRotonSwap(chainId, poolAddress, tokenIn, tokenOut, amountInWei, raw, provider) {
+      // RotonRouter swapDirect flow from testrouter_3.html
+      async function executeRotonSwap(chainId, poolAddress, tokenIn, tokenOut, amountInWei, pub, signer) {
         const routerAddr = CHAIN_META[chainId].rotonRouter;
-        if (!validAddr(routerAddr)) throw new Error(`No RotonRouter on chain ${chainId}`);
+        if (!validAddr(routerAddr)) throw new Error(`No RotonRouter configured for chain ${chainId}`);
         if (!validAddr(poolAddress)) throw new Error('Pool address required for RotonRouter swapDirect.');
 
-        const signer = await provider.getSigner();
-        const erc20 = new Contract(normAddr(tokenIn), ERC20_ABI, signer);
-        const allow = BigInt(await erc20.allowance(walletAddress, routerAddr));
-        if (allow < amountInWei) {
-          logMsg(`[APPROVE] Approving RotonRouter for ${tokenIn}...`);
-          const txApp = await erc20.approve(routerAddr, ethers.MaxUint256);
-          await txApp.wait();
-        }
+        const rAddr = normAddr(routerAddr);
+        await ensureAllowanceIfErc20(pub, signer, tokenIn, rAddr, amountInWei);
 
-        const iface = new ethers.Interface(ROTON_ROUTER_ABI);
-        const data = iface.encodeFunctionData('swapDirect', [
-          normAddr(poolAddress),
-          normAddr(tokenIn),
-          normAddr(tokenOut),
-          amountInWei,
-          1n,
-        ]);
+        const readRouter = new Contract(rAddr, ROTON_ROUTER_ABI, pub);
+        const writeRouter = new Contract(rAddr, ROTON_ROUTER_ABI, signer);
+        const args = [normAddr(poolAddress), normAddr(tokenIn), normAddr(tokenOut), amountInWei, 1n];
 
-        return raw.request({
-          method: 'eth_sendTransaction',
-          params: [{ from: walletAddress, to: routerAddr, data, value: '0x0' }],
-        });
+        const { estimated, gasLimit } = await simulateAndEstimate(readRouter, writeRouter, 'swapDirect', args);
+        logMsg(`[ROTON ROUTER] Simulated swapDirect · est. gas ${estimated.toString()} (limit ${gasLimit.toString()})`);
+
+        const tx = await writeRouter.swapDirect(...args, { gasLimit });
+        return tx.hash;
       }
 
       async function runSwap({ fromTok, toTok, amountStr, isSellBack = false }) {
         if (!walletAddress) throw new Error('Connect wallet first.');
+        if (!toTok) throw new Error('Select a To token first.');
+
         const chainId = toTok.chainId;
-        const { raw, provider } = await getWalletCtx();
+        const { raw, provider: walletProvider } = await getWalletCtx();
+        const { provider: pub } = await getWorkingProvider(chainId);
         await ensureWalletChain(raw, chainId);
+        const signer = await walletProvider.getSigner();
 
         const srcTok = isSellBack ? toTok : fromTok;
         const dstTok = isSellBack ? fromTok : toTok;
         if (srcTok.chainId !== chainId) {
-          throw new Error(`From token ${srcTok.symbol} is on chain ${srcTok.chainId}, expected ${chainId}.`);
+          throw new Error(
+            `Select a From token on ${CHAIN_META[chainId].name} (${chainId}) to match ${toTok.symbol} (currently ${srcTok.symbol} on chain ${srcTok.chainId}).`
+          );
         }
 
         const amountWei = parseUnits(String(amountStr), srcTok.decimals || 18);
+        if (amountWei <= 0n) throw new Error('Enter a trade amount greater than 0.');
+
         await assertBalanceOrTopUp(chainId, srcTok.address, srcTok.symbol, srcTok.decimals || 18, amountWei);
 
         const txHash =
           chainId === 4663
-            ? await executeKyberSwap(chainId, srcTok.address, dstTok.address, amountWei, raw, provider)
-            : await executeRotonSwap(chainId, toTok.poolAddress, srcTok.address, dstTok.address, amountWei, raw, provider);
+            ? await executeKyberSwap(chainId, srcTok.address, dstTok.address, amountWei, raw, pub, signer)
+            : await executeRotonSwap(chainId, toTok.poolAddress, srcTok.address, dstTok.address, amountWei, pub, signer);
 
         logMsg(`[SWAP SENT] ${srcTok.symbol} → ${dstTok.symbol} on ${CHAIN_META[chainId].name}: ${txHash}`);
         return txHash;
@@ -692,7 +740,9 @@
           await new Promise((r) => setTimeout(r, holdSec * 1000));
 
           const { provider } = await getWorkingProvider(st.to.chainId);
-          const acquiredBal = BigInt(await new Contract(normAddr(st.to.address), ERC20_ABI, provider).balanceOf(walletAddress));
+          const acquiredBal = BigInt(
+            await new Contract(normAddr(st.to.address), ERC20_ABI, provider).balanceOf(normAddr(walletAddress))
+          );
           if (acquiredBal > 0n) {
             await runSwap({
               fromTok: st.from,
@@ -711,20 +761,20 @@
         if (!walletAddress) return;
         try {
           const { provider: bscPub } = await getWorkingProvider(56);
-          const bnb = await bscPub.getBalance(walletAddress);
+          const bnb = await bscPub.getBalance(normAddr(walletAddress));
           document.getElementById('bal-bsc-bnb').textContent = `${Number(formatUnits(bnb, 18)).toFixed(4)} BNB`;
           if (validAddr(CHAIN_META[56].wrappedAddress)) {
-            const wbnb = await new Contract(normAddr(CHAIN_META[56].wrappedAddress), ERC20_ABI, bscPub).balanceOf(walletAddress);
+            const wbnb = await new Contract(normAddr(CHAIN_META[56].wrappedAddress), ERC20_ABI, bscPub).balanceOf(normAddr(walletAddress));
             document.getElementById('bal-bsc-wbnb').textContent = `WBNB: ${Number(formatUnits(wbnb, 18)).toFixed(4)}`;
             heldBalancesMap.set(keyFor(56, CHAIN_META[56].wrappedAddress), BigInt(wbnb));
           }
           if (validAddr(CHAIN_META[56].usdtAddress)) {
-            const usdt = await new Contract(normAddr(CHAIN_META[56].usdtAddress), ERC20_ABI, bscPub).balanceOf(walletAddress);
+            const usdt = await new Contract(normAddr(CHAIN_META[56].usdtAddress), ERC20_ABI, bscPub).balanceOf(normAddr(walletAddress));
             document.getElementById('bal-bsc-usdt').textContent = `${Number(formatUnits(usdt, 18)).toFixed(2)} USDT`;
             heldBalancesMap.set(keyFor(56, CHAIN_META[56].usdtAddress), BigInt(usdt));
           }
           if (validAddr(CHAIN_META[56].usdcAddress)) {
-            const usdc = await new Contract(normAddr(CHAIN_META[56].usdcAddress), ERC20_ABI, bscPub).balanceOf(walletAddress);
+            const usdc = await new Contract(normAddr(CHAIN_META[56].usdcAddress), ERC20_ABI, bscPub).balanceOf(normAddr(walletAddress));
             document.getElementById('bal-bsc-usdc').textContent = `USDC: ${Number(formatUnits(usdc, 18)).toFixed(2)}`;
             heldBalancesMap.set(keyFor(56, CHAIN_META[56].usdcAddress), BigInt(usdc));
           }
@@ -734,10 +784,10 @@
 
         try {
           const { provider: polyPub } = await getWorkingProvider(137);
-          const pol = await polyPub.getBalance(walletAddress);
+          const pol = await polyPub.getBalance(normAddr(walletAddress));
           document.getElementById('bal-poly-pol').textContent = `${Number(formatUnits(pol, 18)).toFixed(4)} POL`;
           if (validAddr(CHAIN_META[137].wrappedAddress)) {
-            const wpol = await new Contract(normAddr(CHAIN_META[137].wrappedAddress), ERC20_ABI, polyPub).balanceOf(walletAddress);
+            const wpol = await new Contract(normAddr(CHAIN_META[137].wrappedAddress), ERC20_ABI, polyPub).balanceOf(normAddr(walletAddress));
             document.getElementById('bal-poly-wpol').textContent = `WPOL: ${Number(formatUnits(wpol, 18)).toFixed(4)}`;
             heldBalancesMap.set(keyFor(137, CHAIN_META[137].wrappedAddress), BigInt(wpol));
           }
@@ -747,11 +797,11 @@
 
         try {
           const { provider: rhPub, rpcUrl } = await getWorkingProvider(4663);
-          const eth = await rhPub.getBalance(walletAddress);
+          const eth = await rhPub.getBalance(normAddr(walletAddress));
           document.getElementById('bal-rh-eth').textContent = `${Number(formatUnits(eth, 18)).toFixed(4)} ETH`;
           document.getElementById('bal-rh-status').textContent = `RPC: ${new URL(rpcUrl).hostname}`;
           if (validAddr(CHAIN_META[4663].wrappedAddress)) {
-            const weth = await new Contract(normAddr(CHAIN_META[4663].wrappedAddress), ERC20_ABI, rhPub).balanceOf(walletAddress);
+            const weth = await new Contract(normAddr(CHAIN_META[4663].wrappedAddress), ERC20_ABI, rhPub).balanceOf(normAddr(walletAddress));
             document.getElementById('bal-rh-weth').textContent = `WETH: ${Number(formatUnits(weth, 18)).toFixed(4)}`;
             heldBalancesMap.set(keyFor(4663, CHAIN_META[4663].wrappedAddress), BigInt(weth));
           }
@@ -764,7 +814,7 @@
           if (!validAddr(t.address)) continue;
           try {
             const { provider } = await getWorkingProvider(t.chainId);
-            const bal = await new Contract(normAddr(t.address), ERC20_ABI, provider).balanceOf(walletAddress);
+            const bal = await new Contract(normAddr(t.address), ERC20_ABI, provider).balanceOf(normAddr(walletAddress));
             heldBalancesMap.set(keyFor(t.chainId, t.address), BigInt(bal));
           } catch (_) {}
         }
@@ -904,7 +954,7 @@
           await runSwap({ fromTok: selectedFromToken, toTok: selectedToToken, amountStr, isSellBack: false });
           await refreshAllBalances();
         } catch (e) {
-          logMsg(`[MANUAL ERROR] ${e.message}`, true);
+          logMsg(`[MANUAL ERROR] ${e?.shortMessage || e?.reason || e?.message || e}`, true);
         } finally {
           busy = false;
         }
@@ -922,7 +972,7 @@
           await runSwap({ fromTok: selectedFromToken, toTok: selectedToToken, amountStr, isSellBack: true });
           await refreshAllBalances();
         } catch (e) {
-          logMsg(`[MANUAL SELL ERROR] ${e.message}`, true);
+          logMsg(`[MANUAL SELL ERROR] ${e?.shortMessage || e?.reason || e?.message || e}`, true);
         } finally {
           busy = false;
         }
@@ -935,7 +985,7 @@
           await runAutomaticThreeStageCycle();
           await refreshAllBalances();
         } catch (e) {
-          logMsg(`[AUTO ERROR] ${e.message}`, true);
+          logMsg(`[AUTO ERROR] ${e?.shortMessage || e?.reason || e?.message || e}`, true);
         } finally {
           busy = false;
         }
