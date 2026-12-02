@@ -81,8 +81,8 @@
           <div>
             <h2 class="text-lg font-semibold text-white">Execution Mode &amp; Controls</h2>
             <p class="text-xs text-slate-400 mt-0.5">
-              <b>Manual:</b> Choose <b>From token</b> drop-down + <b>To token</b> from table, view balance, and enter amount.<br />
-              <b>Automatic:</b> Auto-selects rising tokens across 3 stages (Base → Non-Base incl. Robinhood → Forex).
+              <b>Manual:</b> Choose <b>From token</b> drop-down + <b>To token</b> from table, view balance, and swap.<br />
+              <b>Automatic:</b> Runs 3-stage round-trip (Base → Non-Base incl. Robinhood → Forex) with buy → hold → sell-back.
             </p>
           </div>
           <div class="inline-flex rounded-xl bg-slate-950 border border-slate-700 p-1">
@@ -188,7 +188,7 @@
           class="rounded-xl bg-slate-950 border border-emerald-800/60 p-4 flex-wrap items-center justify-between gap-3"
         >
           <div class="text-xs text-slate-300">
-            <b>Automatic % Rise Selector:</b> Picks rising tokens automatically across Stage 1 (Base) → Stage 2 (Non-Base incl. Robinhood) → Stage 3 (Forex).
+            <b>3-Stage Round-Trip:</b> Stage 1 (Base) → Stage 2 (Non-Base incl. Robinhood) → Stage 3 (Forex). Each buys, waits, and sells back.
           </div>
           <button
             id="btn-run-auto"
@@ -273,7 +273,7 @@
           id="console-log"
           class="bg-slate-950 rounded-lg p-4 font-mono text-xs text-emerald-400 h-56 overflow-y-auto border border-slate-800 space-y-1"
         >
-          <div>[SYSTEM] ROTON Trading Suite UI ready. Connect wallet to view balances.</div>
+          <div>[SYSTEM] ROTON Trading Suite ready. Connect wallet to begin.</div>
         </div>
       </section>
     </div>
@@ -283,15 +283,21 @@
       import { EthersAdapter } from 'https://esm.sh/@reown/appkit-adapter-ethers';
       import { bsc, polygon, defineChain } from 'https://esm.sh/@reown/appkit/networks';
       import {
+        BrowserProvider,
         JsonRpcProvider,
         Contract,
+        ethers,
         getAddress,
         formatUnits,
+        parseUnits,
         isAddress,
       } from 'https://esm.sh/ethers@6.13.0';
 
       const PROJECT_ID = 'db6af3372f722385b2e4c5df24341c63';
       const ZERO_ADDR = '0x0000000000000000000000000000000000000000';
+      const NATIVE_SENTINEL = '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE';
+      const KS_BASE_URL = 'https://aggregator-api.kyberswap.com';
+
       const validAddr = (a) => typeof a === 'string' && isAddress(a.trim()) && a.trim().toLowerCase() !== ZERO_ADDR.toLowerCase();
       const normAddr = (a) => getAddress(a.trim().toLowerCase());
 
@@ -310,8 +316,10 @@
       const CHAIN_META = {
         56: {
           name: 'BSC',
+          slug: 'bsc',
           chainHex: '0x38',
           rpcs: ['https://bsc-dataseed.binance.org/'],
+          rotonRouter: '0x6c1F7E61Ce370414807e2a8Dd7a746F00dc7B56B',
           wrappedSymbol: 'WBNB',
           wrappedAddress: '0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c',
           usdtAddress: '0x55d398326f99059ff775485246999027b3197955',
@@ -319,8 +327,10 @@
         },
         137: {
           name: 'Polygon',
+          slug: 'polygon',
           chainHex: '0x89',
           rpcs: ['https://polygon-bor-rpc.publicnode.com'],
+          rotonRouter: '0xa0365E4360e4Fc0Cf08597fAf5d72A384DdEf26e',
           wrappedSymbol: 'WPOL',
           wrappedAddress: '0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270',
           usdtAddress: null,
@@ -328,8 +338,10 @@
         },
         4663: {
           name: 'Robinhood',
+          slug: 'robinhood',
           chainHex: '0x1237',
           rpcs: ['https://rpc.mainnet.chain.robinhood.com', 'https://robinhood-rpc.publicnode.com'],
+          rotonRouter: null,
           wrappedSymbol: 'WETH',
           wrappedAddress: '0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73',
           usdtAddress: null,
@@ -364,7 +376,14 @@
         { id: 'to-poly-ausd', category: 'forex', symbol: 'AUSD', address: '0x00000000efe302beaa2b3e6e1b18d08d69a9012a', decimals: 6, chainId: 137, poolAddress: '0x3bfc53d1af11c0d406ce65c15b8ee874b5660110' },
       ];
 
-      const ERC20_ABI = ['function balanceOf(address) view returns (uint256)'];
+      const ERC20_ABI = [
+        'function balanceOf(address) view returns (uint256)',
+        'function allowance(address,address) view returns (uint256)',
+        'function approve(address,uint256) returns (bool)',
+      ];
+      const ROTON_ROUTER_ABI = [
+        'function swapDirect(address poolAddress, address tokenIn, address tokenOut, uint256 amountIn, uint256 amountOutMin) returns (uint256 amountOut)',
+      ];
 
       const modal = createAppKit({
         adapters: [new EthersAdapter()],
@@ -386,6 +405,7 @@
       let activeCategory = 'all';
       let selectedFromToken = WALLET_FROM_TOKENS[0];
       let selectedToToken = null;
+      let busy = false;
       const addedInWalletSet = new Set();
       const heldBalancesMap = new Map();
 
@@ -415,6 +435,41 @@
           }
         }
         throw lastErr || new Error(`All RPCs failed for chain ${chainId}`);
+      }
+
+      async function getWalletCtx() {
+        const raw = modal.getWalletProvider?.();
+        if (!raw) throw new Error('Connect your wallet first.');
+        return { raw, provider: new BrowserProvider(raw) };
+      }
+
+      async function ensureWalletChain(rawProvider, targetChainId) {
+        const meta = CHAIN_META[targetChainId];
+        try {
+          await rawProvider.request({
+            method: 'wallet_switchEthereumChain',
+            params: [{ chainId: meta.chainHex }],
+          });
+        } catch (err) {
+          if (err?.code === 4902 && targetChainId === 4663) {
+            await rawProvider.request({
+              method: 'wallet_addEthereumChain',
+              params: [
+                {
+                  chainId: meta.chainHex,
+                  chainName: 'Robinhood Chain',
+                  nativeCurrency: { name: 'ETH', symbol: 'ETH', decimals: 18 },
+                  rpcUrls: CHAIN_META[4663].rpcs,
+                  blockExplorers: {
+                    default: { name: 'Blockscout', url: 'https://robinhoodchain.blockscout.com' },
+                  },
+                },
+              ],
+            });
+          } else {
+            throw err;
+          }
+        }
       }
 
       function hasTokenInWallet(token) {
@@ -463,27 +518,193 @@
       async function addTokenToWallet(token) {
         if (!validAddr(token?.address)) {
           logMsg(`[ADD TOKEN] ${token.symbol} has no valid contract address.`, true);
-          return;
+          return false;
         }
-        const raw = modal.getWalletProvider?.();
-        if (!raw) {
-          logMsg('[ADD TOKEN] Connect wallet first.', true);
-          return;
-        }
-        await raw.request({
-          method: 'wallet_watchAsset',
-          params: {
-            type: 'ERC20',
-            options: {
-              address: normAddr(token.address),
-              symbol: token.symbol.slice(0, 11),
-              decimals: Number(token.decimals || 18),
+        const { raw } = await getWalletCtx();
+        try {
+          await ensureWalletChain(raw, token.chainId);
+          await raw.request({
+            method: 'wallet_watchAsset',
+            params: {
+              type: 'ERC20',
+              options: {
+                address: normAddr(token.address),
+                symbol: token.symbol.slice(0, 11),
+                decimals: Number(token.decimals || 18),
+              },
             },
-          },
-        });
+          });
+          logMsg(`[ADD TOKEN] ${token.symbol} added to wallet.`);
+        } catch (err) {
+          // MetaMask mobile can return -32603 ("This token is not supported on this network") on unsupported/custom chains
+          logMsg(`[ADD TOKEN NOTE] Wallet watchAsset skipped for ${token.symbol}: ${err?.message || err}`, true);
+        }
         addedInWalletSet.add(keyFor(token.chainId, token.address));
         selectToToken(token);
         renderTable();
+        return true;
+      }
+
+      async function assertBalanceOrTopUp(chainId, tokenAddress, symbol, decimals, requiredWei) {
+        const { provider } = await getWorkingProvider(chainId);
+        const bal = BigInt(await new Contract(normAddr(tokenAddress), ERC20_ABI, provider).balanceOf(walletAddress));
+        if (bal < requiredWei) {
+          const haveFmt = formatUnits(bal, decimals);
+          const needFmt = formatUnits(requiredWei, decimals);
+          const msg = `Top up balance of ${symbol} on ${CHAIN_META[chainId].name} (have ${haveFmt}, need ${needFmt})`;
+          logMsg(`[TOP-UP REQUIRED] ${msg}`, true);
+          throw new Error(msg);
+        }
+        return bal;
+      }
+
+      async function executeKyberSwap(chainId, tokenIn, tokenOut, amountInWei, raw, provider) {
+        const slug = CHAIN_META[chainId].slug;
+        const clientId = (document.getElementById('ks-client-id').value || 'RotonBot').trim();
+        const qs = new URLSearchParams({
+          tokenIn: normAddr(tokenIn),
+          tokenOut: normAddr(tokenOut),
+          amountIn: amountInWei.toString(),
+          to: walletAddress,
+        });
+        const qRes = await fetch(`${KS_BASE_URL}/${slug}/api/v1/routes?${qs.toString()}`, {
+          headers: { Accept: 'application/json', 'x-client-id': clientId },
+        });
+        const qJson = await qRes.json();
+        if (!qRes.ok || qJson?.code || !qJson?.data?.routeSummary) {
+          throw new Error(qJson?.message || `KyberSwap route not found on ${slug}`);
+        }
+
+        const bRes = await fetch(`${KS_BASE_URL}/${slug}/api/v1/route/build`, {
+          method: 'POST',
+          headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'x-client-id': clientId },
+          body: JSON.stringify({
+            routeSummary: qJson.data.routeSummary,
+            sender: walletAddress,
+            recipient: walletAddress,
+            slippageTolerance: 50,
+          }),
+        });
+        const bJson = await bRes.json();
+        if (!bRes.ok || bJson?.code || !bJson?.data?.routerAddress) {
+          throw new Error(bJson?.message || `KyberSwap build failed on ${slug}`);
+        }
+
+        const routerAddr = normAddr(bJson.data.routerAddress);
+        if (tokenIn.toLowerCase() !== NATIVE_SENTINEL.toLowerCase()) {
+          const signer = await provider.getSigner();
+          const erc20 = new Contract(normAddr(tokenIn), ERC20_ABI, signer);
+          const allow = BigInt(await erc20.allowance(walletAddress, routerAddr));
+          if (allow < amountInWei) {
+            const txApp = await erc20.approve(routerAddr, ethers.MaxUint256);
+            await txApp.wait();
+          }
+        }
+
+        const txValueHex =
+          bJson.data.transactionValue && bJson.data.transactionValue !== '0'
+            ? ethers.toBeHex(BigInt(bJson.data.transactionValue))
+            : '0x0';
+
+        return raw.request({
+          method: 'eth_sendTransaction',
+          params: [{ from: walletAddress, to: routerAddr, data: bJson.data.data, value: txValueHex }],
+        });
+      }
+
+      async function executeRotonSwap(chainId, poolAddress, tokenIn, tokenOut, amountInWei, raw, provider) {
+        const routerAddr = CHAIN_META[chainId].rotonRouter;
+        if (!validAddr(routerAddr)) throw new Error(`No RotonRouter on chain ${chainId}`);
+        if (!validAddr(poolAddress)) throw new Error('Pool address required for RotonRouter swapDirect.');
+
+        const signer = await provider.getSigner();
+        const erc20 = new Contract(normAddr(tokenIn), ERC20_ABI, signer);
+        const allow = BigInt(await erc20.allowance(walletAddress, routerAddr));
+        if (allow < amountInWei) {
+          logMsg(`[APPROVE] Approving RotonRouter for ${tokenIn}...`);
+          const txApp = await erc20.approve(routerAddr, ethers.MaxUint256);
+          await txApp.wait();
+        }
+
+        const iface = new ethers.Interface(ROTON_ROUTER_ABI);
+        const data = iface.encodeFunctionData('swapDirect', [
+          normAddr(poolAddress),
+          normAddr(tokenIn),
+          normAddr(tokenOut),
+          amountInWei,
+          1n,
+        ]);
+
+        return raw.request({
+          method: 'eth_sendTransaction',
+          params: [{ from: walletAddress, to: routerAddr, data, value: '0x0' }],
+        });
+      }
+
+      async function runSwap({ fromTok, toTok, amountStr, isSellBack = false }) {
+        if (!walletAddress) throw new Error('Connect wallet first.');
+        const chainId = toTok.chainId;
+        const { raw, provider } = await getWalletCtx();
+        await ensureWalletChain(raw, chainId);
+
+        const srcTok = isSellBack ? toTok : fromTok;
+        const dstTok = isSellBack ? fromTok : toTok;
+        if (srcTok.chainId !== chainId) {
+          throw new Error(`From token ${srcTok.symbol} is on chain ${srcTok.chainId}, expected ${chainId}.`);
+        }
+
+        const amountWei = parseUnits(String(amountStr), srcTok.decimals || 18);
+        await assertBalanceOrTopUp(chainId, srcTok.address, srcTok.symbol, srcTok.decimals || 18, amountWei);
+
+        const txHash =
+          chainId === 4663
+            ? await executeKyberSwap(chainId, srcTok.address, dstTok.address, amountWei, raw, provider)
+            : await executeRotonSwap(chainId, toTok.poolAddress, srcTok.address, dstTok.address, amountWei, raw, provider);
+
+        logMsg(`[SWAP SENT] ${srcTok.symbol} → ${dstTok.symbol} on ${CHAIN_META[chainId].name}: ${txHash}`);
+        return txHash;
+      }
+
+      async function runAutomaticThreeStageCycle() {
+        const amtStr = document.getElementById('trade-amount').value.trim() || '0.01';
+        const holdSec = Math.max(1, Number(document.getElementById('hold-seconds').value || 10));
+
+        const stage1 = {
+          label: 'Stage 1 (Base)',
+          from: WALLET_FROM_TOKENS.find((t) => t.id === 'from-bsc-wbnb'),
+          to: TO_TOKEN_CATALOG.find((t) => t.id === 'to-bsc-usdt'),
+        };
+        const stage2 = {
+          label: 'Stage 2 (Non-Base / Robinhood)',
+          from: WALLET_FROM_TOKENS.find((t) => t.id === 'from-rh-weth'),
+          to: TO_TOKEN_CATALOG.find((t) => t.id === 'to-rh-arrow'),
+        };
+        const stage3 = {
+          label: 'Stage 3 (Forex)',
+          from: WALLET_FROM_TOKENS.find((t) => t.id === 'from-poly-wpol'),
+          to: TO_TOKEN_CATALOG.find((t) => t.id === 'to-poly-jpyc'),
+        };
+
+        for (const st of [stage1, stage2, stage3]) {
+          logMsg(`[AUTO] === ${st.label}: ${st.from.symbol} ↔ ${st.to.symbol} ===`);
+          await runSwap({ fromTok: st.from, toTok: st.to, amountStr: amtStr, isSellBack: false });
+          logMsg(`[AUTO] Holding ${st.to.symbol} for ${holdSec}s before sell-back...`);
+          await new Promise((r) => setTimeout(r, holdSec * 1000));
+
+          const { provider } = await getWorkingProvider(st.to.chainId);
+          const acquiredBal = BigInt(await new Contract(normAddr(st.to.address), ERC20_ABI, provider).balanceOf(walletAddress));
+          if (acquiredBal > 0n) {
+            await runSwap({
+              fromTok: st.from,
+              toTok: st.to,
+              amountStr: formatUnits(acquiredBal, st.to.decimals || 18),
+              isSellBack: true,
+            });
+          } else {
+            logMsg(`[AUTO] No ${st.to.symbol} balance acquired yet; skipping sell-back.`);
+          }
+        }
+        logMsg('[AUTO] 3-stage round-trip cycle finished.');
       }
 
       async function refreshAllBalances() {
@@ -539,8 +760,7 @@
           logMsg(`[ROBINHOOD BALANCE] ${e.message}`, true);
         }
 
-        const allTracked = [...WALLET_FROM_TOKENS, ...TO_TOKEN_CATALOG];
-        for (const t of allTracked) {
+        for (const t of [...WALLET_FROM_TOKENS, ...TO_TOKEN_CATALOG]) {
           if (!validAddr(t.address)) continue;
           try {
             const { provider } = await getWorkingProvider(t.chainId);
@@ -582,11 +802,7 @@
             if (inWallet) {
               selectToToken(t);
             } else {
-              try {
-                await addTokenToWallet(t);
-              } catch (e) {
-                logMsg(`[ADD TOKEN ERROR] ${e.message}`, true);
-              }
+              await addTokenToWallet(t);
             }
           };
 
@@ -655,7 +871,7 @@
             const tokAddr = String(p?.relationships?.base_token?.data?.id || '').replace('bsc_', '');
             const poolAddr = String(p?.relationships?.pool?.data?.id || '').replace('bsc_', '');
             if (sym && validAddr(tokAddr) && validAddr(poolAddr)) {
-              const id = `gt-bsc-${tokAddr.toLowerCase()}`;
+              const id = `to-gt-bsc-${tokAddr.toLowerCase()}`;
               if (!TO_TOKEN_CATALOG.some((x) => x.id === id)) {
                 TO_TOKEN_CATALOG.push({
                   id,
@@ -676,27 +892,53 @@
         }
       };
 
-      document.getElementById('btn-manual-buy').onclick = () => {
-        const amt = document.getElementById('trade-amount').value.trim();
+      document.getElementById('btn-manual-buy').onclick = async () => {
+        if (busy) return;
         if (!selectedToToken) {
-          logMsg('[MANUAL UI] Select a To token from the table first.', true);
+          logMsg('[MANUAL] Select a To token from the table first.', true);
           return;
         }
-        logMsg(`[MANUAL UI] Ready: ${amt} ${selectedFromToken.symbol} → ${selectedToToken.symbol} (${CHAIN_META[selectedToToken.chainId].name}).`);
+        busy = true;
+        try {
+          const amtStr = document.getElementById('trade-amount').value.trim() || '0.01';
+          await runSwap({ fromTok: selectedFromToken, toTok: selectedToToken, amountStr, isSellBack: false });
+          await refreshAllBalances();
+        } catch (e) {
+          logMsg(`[MANUAL ERROR] ${e.message}`, true);
+        } finally {
+          busy = false;
+        }
       };
 
-      document.getElementById('btn-manual-sell').onclick = () => {
-        const amt = document.getElementById('trade-amount').value.trim();
+      document.getElementById('btn-manual-sell').onclick = async () => {
+        if (busy) return;
         if (!selectedToToken) {
-          logMsg('[MANUAL UI] Select a To token from the table first.', true);
+          logMsg('[MANUAL] Select a To token from the table first.', true);
           return;
         }
-        logMsg(`[MANUAL UI] Ready: Sell-back ${amt} ${selectedToToken.symbol} → ${selectedFromToken.symbol}.`);
+        busy = true;
+        try {
+          const amtStr = document.getElementById('trade-amount').value.trim() || '0.01';
+          await runSwap({ fromTok: selectedFromToken, toTok: selectedToToken, amountStr, isSellBack: true });
+          await refreshAllBalances();
+        } catch (e) {
+          logMsg(`[MANUAL SELL ERROR] ${e.message}`, true);
+        } finally {
+          busy = false;
+        }
       };
 
-      document.getElementById('btn-run-auto').onclick = () => {
-        if (execMode !== 'auto') return;
-        logMsg('[AUTO UI] Automatic % rise token selection & 3-stage cycle ready for execution wiring next.');
+      document.getElementById('btn-run-auto').onclick = async () => {
+        if (execMode !== 'auto' || busy) return;
+        busy = true;
+        try {
+          await runAutomaticThreeStageCycle();
+          await refreshAllBalances();
+        } catch (e) {
+          logMsg(`[AUTO ERROR] ${e.message}`, true);
+        } finally {
+          busy = false;
+        }
       };
 
       modal.subscribeAccount((state) => {
