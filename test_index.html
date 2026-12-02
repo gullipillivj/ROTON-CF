@@ -632,6 +632,18 @@
         );
       }
 
+      async function waitForSettledBalance(pub, tokenAddr, decimals, previousWei = 0n, maxAttempts = 12, intervalMs = 1500) {
+        const contract = new Contract(normAddr(tokenAddr), ERC20_ABI, pub);
+        const owner = normAddr(walletAddress);
+        let latest = BigInt(await contract.balanceOf(owner));
+        for (let i = 0; i < maxAttempts; i++) {
+          if (latest > previousWei) break;
+          await new Promise((r) => setTimeout(r, intervalMs));
+          latest = BigInt(await contract.balanceOf(owner));
+        }
+        return { wei: latest, formatted: formatUnits(latest, decimals || 18) };
+      }
+
       async function getWorkingProvider(chainId) {
         const urls = CHAIN_META[chainId].rpcs;
         let lastErr = null;
@@ -969,7 +981,7 @@
         return tx.hash;
       }
 
-      async function runSwap({ fromTok, toTok, amountStr, isSellBack = false }) {
+      async function runSwap({ fromTok, toTok, amountStr, isSellBack = false, waitReceipt = false }) {
         if (!walletAddress) throw new Error('Connect wallet first.');
         if (!toTok) throw new Error('Select a To token first.');
 
@@ -1005,13 +1017,25 @@
         renderPnl();
 
         logMsg(`[SWAP SENT] ${srcTok.symbol} → ${dstTok.symbol} on ${CHAIN_META[chainId].name}: ${txHash}`);
+        if (waitReceipt && txHash) {
+          try {
+            await pub.waitForTransaction(txHash, 1, 45000);
+            logMsg(`[SWAP CONFIRMED] ${txHash}`);
+          } catch (_) {}
+        }
         if (chainId === 4663 && isSellBack) {
-          logMetaMaskBridgeHandoff('Robinhood WETH → BSC WBNB', RH_EXIT_TOKEN.symbol, RH_EXIT_TOKEN.address, cleanAmt);
+          const settled = await waitForSettledBalance(pub, RH_EXIT_TOKEN.address, 18, 0n);
+          logMetaMaskBridgeHandoff(
+            'Robinhood WETH → BSC WBNB',
+            RH_EXIT_TOKEN.symbol,
+            RH_EXIT_TOKEN.address,
+            settled.formatted
+          );
         }
         return txHash;
       }
 
-      async function runToAndFroLeg({ label, baseFromTok, targetToTok, amountStr, holdSec }) {
+      async function runToAndFroLeg({ label, baseFromTok, targetToTok, amountStr, holdSec, waitReturnReceipt = false }) {
         logMsg(`[AUTO] ${label}: ${baseFromTok.symbol} → ${targetToTok.symbol} (amt: ${amountStr})`);
         const { provider: basePub } = await getWorkingProvider(baseFromTok.chainId);
         const beforeFromBal = Number(
@@ -1039,6 +1063,7 @@
             toTok: targetToTok,
             amountStr: acquiredFmt,
             isSellBack: true,
+            waitReceipt: waitReturnReceipt,
           });
           const afterFromBal = Number(
             formatUnits(
@@ -1073,6 +1098,7 @@
           toTok: targetTok,
           amountStr: balFmt,
           isSellBack: true,
+          waitReceipt: true,
         });
         await refreshAllBalances();
         const updatedWeth = heldBalancesMap.get(keyFor(4663, RH_EXIT_TOKEN.address)) || 0n;
@@ -1080,7 +1106,7 @@
           'Robinhood WETH → BSC WBNB',
           RH_EXIT_TOKEN.symbol,
           RH_EXIT_TOKEN.address,
-          Number(formatUnits(updatedWeth, 18)).toFixed(4)
+          Number(formatUnits(updatedWeth, 18)).toFixed(6)
         );
       }
 
@@ -1272,15 +1298,14 @@
             targetToTok: rhTrendingTok,
             amountStr: rhLegAmt,
             holdSec,
+            waitReturnReceipt: true,
           });
-          const finalRhWethWei = BigInt(
-            await new Contract(normAddr(RH_EXIT_TOKEN.address), ERC20_ABI, rhPub).balanceOf(normAddr(walletAddress))
-          );
+          const settledFinal = await waitForSettledBalance(rhPub, RH_EXIT_TOKEN.address, 18, 0n);
           logMetaMaskBridgeHandoff(
             'Stage 3 Final Return: Robinhood WETH → BSC WBNB',
             RH_EXIT_TOKEN.symbol,
             RH_EXIT_TOKEN.address,
-            Number(formatUnits(finalRhWethWei, 18)).toFixed(6)
+            settledFinal.formatted
           );
         } else {
           logMsg('[AUTO] Robinhood WETH balance is 0; move/swap funds to Robinhood WETH via KyberSwap to run Stage 3.');
