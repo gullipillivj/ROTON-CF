@@ -75,6 +75,41 @@
         </div>
       </section>
 
+      <!-- Trading Profit / Loss Tracker -->
+      <section class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-semibold text-white">Trading Profit &amp; Loss (Session Tracker)</h2>
+            <p class="text-xs text-slate-400">Tracks executed swaps, sell-backs, and round-trip net flow per asset.</p>
+          </div>
+          <button
+            id="btn-reset-pnl"
+            type="button"
+            class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800 cursor-pointer"
+          >
+            Reset P&amp;L
+          </button>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs font-mono">
+          <div class="rounded-lg bg-slate-950 border border-slate-800 p-3">
+            <div class="text-slate-400">Swaps / Sell-Backs</div>
+            <div id="pnl-trade-count" class="text-base font-bold text-white mt-1">0 / 0</div>
+          </div>
+          <div class="rounded-lg bg-slate-950 border border-slate-800 p-3">
+            <div class="text-slate-400">Last Round-Trip P&amp;L</div>
+            <div id="pnl-last-delta" class="text-base font-bold text-slate-300 mt-1">0.000000</div>
+          </div>
+          <div class="rounded-lg bg-slate-950 border border-slate-800 p-3">
+            <div class="text-slate-400">Cumulative Net P&amp;L</div>
+            <div id="pnl-total-delta" class="text-base font-bold text-emerald-400 mt-1">0.000000</div>
+          </div>
+          <div class="rounded-lg bg-slate-950 border border-slate-800 p-3">
+            <div class="text-slate-400">Last Trade Note</div>
+            <div id="pnl-last-note" class="text-xs text-slate-300 mt-1 truncate">No trades yet</div>
+          </div>
+        </div>
+      </section>
+
       <!-- Execution Mode & Controls -->
       <section class="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-5">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-4">
@@ -201,6 +236,87 @@
         </div>
       </section>
 
+      <!-- Wrap & Unwrap Gas Coin (BSC / Polygon / Robinhood) -->
+      <section class="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-semibold text-white">Wrap &amp; Unwrap Gas Coin</h2>
+            <p class="text-xs text-slate-400">
+              Convert between native gas coins and wrapped ERC-20 tokens on <b>BSC (BNB ↔ WBNB)</b>, <b>Polygon (POL ↔ WPOL)</b>, and <b>Robinhood (ETH ↔ WETH)</b>.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button
+              data-wrap-chain="56"
+              type="button"
+              class="wrap-chain-btn rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-slate-950 cursor-pointer"
+            >
+              BSC (56)
+            </button>
+            <button
+              data-wrap-chain="137"
+              type="button"
+              class="wrap-chain-btn rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800 cursor-pointer"
+            >
+              Polygon (137)
+            </button>
+            <button
+              data-wrap-chain="4663"
+              type="button"
+              class="wrap-chain-btn rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800 cursor-pointer"
+            >
+              Robinhood (4663)
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+          <div class="rounded-lg bg-slate-950 border border-slate-800 p-3 text-xs font-mono space-y-1">
+            <div class="text-slate-400">Selected Chain Balances</div>
+            <div id="wrap-native-bal" class="text-white">Native: —</div>
+            <div id="wrap-wrapped-bal" class="text-emerald-400">Wrapped: —</div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="inline-flex rounded-lg bg-slate-950 border border-slate-700 p-0.5 text-xs">
+              <button
+                id="wrap-dir-wrap"
+                type="button"
+                class="rounded-md bg-slate-800 px-3 py-1 font-medium text-white cursor-pointer"
+              >
+                Wrap
+              </button>
+              <button
+                id="wrap-dir-unwrap"
+                type="button"
+                class="rounded-md px-3 py-1 font-medium text-slate-400 hover:text-white cursor-pointer"
+              >
+                Unwrap
+              </button>
+            </div>
+            <div>
+              <label id="wrap-amount-label" for="wrap-amount" class="block text-xs text-slate-400 mb-1">Amount</label>
+              <input
+                id="wrap-amount"
+                type="text"
+                placeholder="0.001"
+                class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-white"
+              />
+            </div>
+          </div>
+
+          <div>
+            <button
+              id="btn-wrap-execute"
+              type="button"
+              class="h-10 w-full rounded-lg bg-emerald-500 px-4 text-xs font-bold text-slate-950 hover:bg-emerald-400 transition cursor-pointer"
+            >
+              Wrap Native → Wrapped
+            </button>
+          </div>
+        </div>
+      </section>
+
       <!-- Swapable Tokens Table ("To" Part of Swap; Hidden in Automatic Mode) -->
       <section id="manual-tokens-section" class="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -230,7 +346,7 @@
               type="button"
               class="cat-tab rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800 cursor-pointer"
             >
-              Non-Base (incl. Robinhood)
+              Non-Base / Trending
             </button>
             <button
               data-cat="forex"
@@ -244,7 +360,7 @@
               type="button"
               class="rounded-lg border border-emerald-700 bg-emerald-950/60 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-900 cursor-pointer"
             >
-              Sync Live Pools
+              Sync Live Trending
             </button>
           </div>
         </div>
@@ -317,6 +433,8 @@
         56: {
           name: 'BSC',
           slug: 'bsc',
+          gtNetwork: 'bsc',
+          nativeSymbol: 'BNB',
           chainHex: '0x38',
           rpcs: ['https://bsc-dataseed.binance.org/'],
           rotonRouter: '0x6c1F7E61Ce370414807e2a8Dd7a746F00dc7B56B',
@@ -328,6 +446,8 @@
         137: {
           name: 'Polygon',
           slug: 'polygon',
+          gtNetwork: 'polygon_pos',
+          nativeSymbol: 'POL',
           chainHex: '0x89',
           rpcs: ['https://polygon-bor-rpc.publicnode.com'],
           rotonRouter: '0xa0365E4360e4Fc0Cf08597fAf5d72A384DdEf26e',
@@ -339,6 +459,8 @@
         4663: {
           name: 'Robinhood',
           slug: 'robinhood',
+          gtNetwork: null,
+          nativeSymbol: 'ETH',
           chainHex: '0x1237',
           rpcs: ['https://rpc.mainnet.chain.robinhood.com', 'https://robinhood-rpc.publicnode.com'],
           rotonRouter: null,
@@ -363,7 +485,7 @@
         { id: 'from-rh-weth', symbol: 'WETH', address: '0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73', decimals: 18, chainId: 4663 },
       ];
 
-      const TO_TOKEN_CATALOG = [
+      const BASE_TO_TOKENS = [
         { id: 'to-bsc-wbnb', category: 'base', symbol: 'WBNB', address: '0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c', decimals: 18, chainId: 56, poolAddress: '0x16b9a82891338f9ba80e2d6970fdda79d1eb0dae' },
         { id: 'to-bsc-usdt', category: 'base', symbol: 'USDT', address: '0x55d398326f99059ff775485246999027b3197955', decimals: 18, chainId: 56, poolAddress: '0x16b9a82891338f9ba80e2d6970fdda79d1eb0dae' },
         { id: 'to-poly-wpol', category: 'base', symbol: 'WPOL', address: '0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270', decimals: 18, chainId: 137, poolAddress: '0x6d9e8dbb2779853db00418d4dcf96f3987cfc9d2' },
@@ -376,10 +498,18 @@
         { id: 'to-poly-ausd', category: 'forex', symbol: 'AUSD', address: '0x00000000efe302beaa2b3e6e1b18d08d69a9012a', decimals: 6, chainId: 137, poolAddress: '0x3bfc53d1af11c0d406ce65c15b8ee874b5660110' },
       ];
 
+      let dynamicTrendingTokens = [];
+      const getAllToTokens = () => [...BASE_TO_TOKENS, ...dynamicTrendingTokens];
+
       const ERC20_ABI = [
         'function balanceOf(address) view returns (uint256)',
         'function allowance(address,address) view returns (uint256)',
         'function approve(address,uint256) returns (bool)',
+      ];
+      const WRAPPED_COIN_ABI = [
+        'function deposit() payable',
+        'function withdraw(uint256 wad)',
+        'function balanceOf(address) view returns (uint256)',
       ];
       const ROTON_ROUTER_ABI = [
         'function swapDirect(address poolAddress, address tokenIn, address tokenOut, uint256 amountIn, uint256 amountOutMin) returns (uint256 amountOut)',
@@ -404,11 +534,42 @@
       let lastConnectedAddress = null;
       let execMode = 'manual';
       let activeCategory = 'all';
+      let wrapChainId = 56;
+      let wrapDirection = 'wrap';
       let selectedFromToken = WALLET_FROM_TOKENS[0];
       let selectedToToken = null;
       let busy = false;
       const addedInWalletSet = new Set();
       const heldBalancesMap = new Map();
+      const nativeBalancesMap = new Map();
+
+      const pnlState = {
+        swaps: 0,
+        sellBacks: 0,
+        lastDelta: 0,
+        totalDelta: 0,
+        lastNote: 'No trades yet',
+      };
+
+      function renderPnl() {
+        document.getElementById('pnl-trade-count').textContent = `${pnlState.swaps} / ${pnlState.sellBacks}`;
+        const lastEl = document.getElementById('pnl-last-delta');
+        const totEl = document.getElementById('pnl-total-delta');
+        lastEl.textContent = `${pnlState.lastDelta >= 0 ? '+' : ''}${pnlState.lastDelta.toFixed(6)}`;
+        totEl.textContent = `${pnlState.totalDelta >= 0 ? '+' : ''}${pnlState.totalDelta.toFixed(6)}`;
+        lastEl.className = `text-base font-bold mt-1 ${pnlState.lastDelta >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+        totEl.className = `text-base font-bold mt-1 ${pnlState.totalDelta >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+        document.getElementById('pnl-last-note').textContent = pnlState.lastNote;
+      }
+
+      function recordRoundTripPnl(spentIn, returnedIn, symbol, label) {
+        const delta = returnedIn - spentIn;
+        pnlState.sellBacks += 1;
+        pnlState.lastDelta = delta;
+        pnlState.totalDelta += delta;
+        pnlState.lastNote = `${label}: ${delta >= 0 ? '+' : ''}${delta.toFixed(6)} ${symbol}`;
+        renderPnl();
+      }
 
       function logMsg(msg, isErr = false) {
         const box = document.getElementById('console-log');
@@ -483,7 +644,8 @@
           const gasLimit = (estimated * 120n) / 100n;
           return { estimated, gasLimit };
         } catch (_) {
-          return { estimated: 350000n, gasLimit: 350000n };
+          const fallbackLimit = method === 'deposit' || method === 'withdraw' ? 120000n : 350000n;
+          return { estimated: fallbackLimit, gasLimit: fallbackLimit };
         }
       }
 
@@ -508,6 +670,72 @@
           const approveTx = await writeErc20.approve(sAddr, ethers.MaxUint256, { gasLimit: appGas });
           await approveTx.wait();
         }
+      }
+
+      function renderWrapUi() {
+        const meta = CHAIN_META[wrapChainId];
+        const natWei = nativeBalancesMap.get(wrapChainId);
+        const wrpWei = heldBalancesMap.get(keyFor(wrapChainId, meta.wrappedAddress));
+        document.getElementById('wrap-native-bal').textContent =
+          `Native ${meta.nativeSymbol}: ${natWei !== undefined ? Number(formatUnits(natWei, 18)).toFixed(4) : '—'}`;
+        document.getElementById('wrap-wrapped-bal').textContent =
+          `Wrapped ${meta.wrappedSymbol}: ${wrpWei !== undefined ? Number(formatUnits(wrpWei, 18)).toFixed(4) : '—'}`;
+
+        document.getElementById('wrap-amount-label').textContent =
+          wrapDirection === 'wrap' ? `${meta.nativeSymbol} Amount` : `${meta.wrappedSymbol} Amount`;
+        document.getElementById('btn-wrap-execute').textContent =
+          wrapDirection === 'wrap'
+            ? `Wrap ${meta.nativeSymbol} → ${meta.wrappedSymbol}`
+            : `Unwrap ${meta.wrappedSymbol} → ${meta.nativeSymbol}`;
+
+        document.getElementById('wrap-dir-wrap').className =
+          wrapDirection === 'wrap'
+            ? 'rounded-md bg-slate-800 px-3 py-1 font-medium text-white cursor-pointer'
+            : 'rounded-md px-3 py-1 font-medium text-slate-400 hover:text-white cursor-pointer';
+        document.getElementById('wrap-dir-unwrap').className =
+          wrapDirection === 'unwrap'
+            ? 'rounded-md bg-slate-800 px-3 py-1 font-medium text-white cursor-pointer'
+            : 'rounded-md px-3 py-1 font-medium text-slate-400 hover:text-white cursor-pointer';
+
+        document.querySelectorAll('.wrap-chain-btn').forEach((b) => {
+          const active = Number(b.dataset.wrapChain) === wrapChainId;
+          b.className = active
+            ? 'wrap-chain-btn rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-slate-950 cursor-pointer'
+            : 'wrap-chain-btn rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800 cursor-pointer';
+        });
+      }
+
+      async function executeWrapUnwrap() {
+        if (!walletAddress) throw new Error('Connect wallet first.');
+        const amtStr = (document.getElementById('wrap-amount')?.value || '').trim();
+        if (!amtStr || Number(amtStr) <= 0) throw new Error('Enter a wrap/unwrap amount greater than 0.');
+        const wei = parseUnits(amtStr, 18);
+
+        const meta = CHAIN_META[wrapChainId];
+        const { raw, provider: walletProvider } = await getWalletCtx();
+        const { provider: pub } = await getWorkingProvider(wrapChainId);
+        await ensureWalletChain(raw, wrapChainId);
+        const signer = await walletProvider.getSigner();
+
+        const wAddr = normAddr(meta.wrappedAddress);
+        const readW = new Contract(wAddr, WRAPPED_COIN_ABI, pub);
+        const writeW = new Contract(wAddr, WRAPPED_COIN_ABI, signer);
+
+        if (wrapDirection === 'wrap') {
+          const { gasLimit } = await simulateAndEstimate(readW, writeW, 'deposit', [], { value: wei });
+          const tx = await writeW.deposit({ value: wei, gasLimit });
+          logMsg(`[WRAP SENT] ${amtStr} ${meta.nativeSymbol} → ${meta.wrappedSymbol} on ${meta.name}: ${tx.hash}`);
+          await tx.wait();
+          logMsg(`[WRAP CONFIRMED] ${tx.hash}`);
+        } else {
+          const { gasLimit } = await simulateAndEstimate(readW, writeW, 'withdraw', [wei]);
+          const tx = await writeW.withdraw(wei, { gasLimit });
+          logMsg(`[UNWRAP SENT] ${amtStr} ${meta.wrappedSymbol} → ${meta.nativeSymbol} on ${meta.name}: ${tx.hash}`);
+          await tx.wait();
+          logMsg(`[UNWRAP CONFIRMED] ${tx.hash}`);
+        }
+        document.getElementById('wrap-amount').value = '';
+        await refreshAllBalances();
       }
 
       function hasTokenInWallet(token) {
@@ -706,33 +934,90 @@
             ? await executeKyberSwap(chainId, srcTok.address, dstTok.address, amountWei, raw, pub, signer)
             : await executeRotonSwap(chainId, toTok.poolAddress, srcTok.address, dstTok.address, amountWei, pub, signer);
 
+        if (!isSellBack) pnlState.swaps += 1;
+        pnlState.lastNote = `${isSellBack ? 'Sell-Back' : 'Swap'}: ${cleanAmt} ${srcTok.symbol} → ${dstTok.symbol}`;
+        renderPnl();
+
         logMsg(`[SWAP SENT] ${srcTok.symbol} → ${dstTok.symbol} on ${CHAIN_META[chainId].name}: ${txHash}`);
         return txHash;
+      }
+
+      async function fetchTrendingPoolsForChain(chainId) {
+        const gtNet = CHAIN_META[chainId]?.gtNetwork;
+        if (!gtNet) return [];
+        const ts = Date.now();
+        const res = await fetch(
+          `https://api.geckoterminal.com/api/v2/networks/${gtNet}/trending_pools?duration=1h&_=${ts}`,
+          { cache: 'no-store' }
+        );
+        const json = await res.json();
+        const parsed = [];
+        for (const p of (json?.data || []).slice(0, 6)) {
+          const sym = String(p?.attributes?.name || '').split('/')[0]?.trim();
+          const rawBase = String(p?.relationships?.base_token?.data?.id || '');
+          const rawPool = String(p?.relationships?.pool?.data?.id || '');
+          const tokAddr = rawBase.includes('_') ? rawBase.split('_')[1] : rawBase;
+          const poolAddr = rawPool.includes('_') ? rawPool.split('_')[1] : rawPool;
+          if (sym && validAddr(tokAddr) && validAddr(poolAddr)) {
+            parsed.push({
+              id: `to-gt-${gtNet}-${tokAddr.toLowerCase()}-${ts}`,
+              category: 'nonbase',
+              symbol: sym.toUpperCase(),
+              address: normAddr(tokAddr),
+              decimals: 18,
+              chainId,
+              poolAddress: normAddr(poolAddr),
+              trending: true,
+            });
+          }
+        }
+        return parsed;
+      }
+
+      async function syncLiveTrendingTokens() {
+        logMsg('[SYNC] Fetching fresh 1h trending pools from GeckoTerminal (BSC + Polygon)...');
+        const [bscTrending, polyTrending] = await Promise.all([
+          fetchTrendingPoolsForChain(56).catch(() => []),
+          fetchTrendingPoolsForChain(137).catch(() => []),
+        ]);
+        const merged = [...bscTrending, ...polyTrending].filter(
+          (t, idx, arr) =>
+            !BASE_TO_TOKENS.some((b) => b.chainId === t.chainId && b.address.toLowerCase() === t.address.toLowerCase()) &&
+            arr.findIndex((x) => x.chainId === t.chainId && x.address.toLowerCase() === t.address.toLowerCase()) === idx
+        );
+        dynamicTrendingTokens = merged;
+        await refreshAllBalances();
+        logMsg(`[SYNC] Loaded ${dynamicTrendingTokens.length} live trending tokens.`);
       }
 
       async function runAutomaticThreeStageCycle() {
         const amtStr = (document.getElementById('trade-amount')?.value || '0.01').trim() || '0.01';
         const holdSec = Math.max(1, Number(document.getElementById('hold-seconds')?.value || 10));
 
+        if (!dynamicTrendingTokens.length) {
+          await syncLiveTrendingTokens().catch(() => {});
+        }
+        const trendingBsc = dynamicTrendingTokens.find((t) => t.chainId === 56) || BASE_TO_TOKENS.find((t) => t.id === 'to-bsc-usdt');
+        const trendingPoly = dynamicTrendingTokens.find((t) => t.chainId === 137) || BASE_TO_TOKENS.find((t) => t.id === 'to-poly-jpyc');
+
         const allStages = [
           {
             label: 'Stage 1 (Base)',
             from: WALLET_FROM_TOKENS.find((t) => t.id === 'from-bsc-wbnb'),
-            to: TO_TOKEN_CATALOG.find((t) => t.id === 'to-bsc-usdt'),
+            to: BASE_TO_TOKENS.find((t) => t.id === 'to-bsc-usdt'),
           },
           {
             label: 'Stage 2 (Non-Base / Robinhood)',
             from: WALLET_FROM_TOKENS.find((t) => t.id === 'from-rh-weth'),
-            to: TO_TOKEN_CATALOG.find((t) => t.id === 'to-rh-arrow'),
+            to: BASE_TO_TOKENS.find((t) => t.id === 'to-rh-arrow'),
           },
           {
-            label: 'Stage 3 (Forex)',
+            label: 'Stage 3 (Trending / Forex)',
             from: WALLET_FROM_TOKENS.find((t) => t.id === 'from-poly-wpol'),
-            to: TO_TOKEN_CATALOG.find((t) => t.id === 'to-poly-jpyc'),
+            to: trendingPoly || trendingBsc,
           },
         ];
 
-        // Start from the stage matching selectedFromToken's chain if available
         const startIdx = Math.max(
           0,
           allStages.findIndex((s) => s.from?.chainId === selectedFromToken?.chainId)
@@ -741,15 +1026,23 @@
 
         for (const st of orderedStages) {
           logMsg(`[AUTO] === ${st.label}: ${st.from.symbol} ↔ ${st.to.symbol} (amt: ${amtStr}) ===`);
+          const { provider } = await getWorkingProvider(st.from.chainId);
+          const beforeFromBal = Number(
+            formatUnits(
+              BigInt(await new Contract(normAddr(st.from.address), ERC20_ABI, provider).balanceOf(normAddr(walletAddress))),
+              st.from.decimals || 18
+            )
+          );
+
           await runSwap({ fromTok: st.from, toTok: st.to, amountStr: amtStr, isSellBack: false });
 
           logMsg(`[AUTO] Holding ${st.to.symbol} for ${holdSec}s before sell-back...`);
           await new Promise((r) => setTimeout(r, holdSec * 1000));
 
           logMsg(`[AUTO] Hold finished. Checking ${st.to.symbol} balance for sell-back...`);
-          const { provider } = await getWorkingProvider(st.to.chainId);
+          const { provider: toPub } = await getWorkingProvider(st.to.chainId);
           const acquiredBal = BigInt(
-            await new Contract(normAddr(st.to.address), ERC20_ABI, provider).balanceOf(normAddr(walletAddress))
+            await new Contract(normAddr(st.to.address), ERC20_ABI, toPub).balanceOf(normAddr(walletAddress))
           );
           const acquiredFmt = formatUnits(acquiredBal, st.to.decimals || 18);
           logMsg(`[AUTO] Acquired ${st.to.symbol} balance: ${acquiredFmt}`);
@@ -761,6 +1054,13 @@
               amountStr: acquiredFmt,
               isSellBack: true,
             });
+            const afterFromBal = Number(
+              formatUnits(
+                BigInt(await new Contract(normAddr(st.from.address), ERC20_ABI, provider).balanceOf(normAddr(walletAddress))),
+                st.from.decimals || 18
+              )
+            );
+            recordRoundTripPnl(beforeFromBal, afterFromBal, st.from.symbol, st.label);
           } else {
             logMsg(`[AUTO] ${st.to.symbol} balance is 0; skipping sell-back for this stage.`);
           }
@@ -773,6 +1073,7 @@
         try {
           const { provider: bscPub } = await getWorkingProvider(56);
           const bnb = await bscPub.getBalance(normAddr(walletAddress));
+          nativeBalancesMap.set(56, BigInt(bnb));
           document.getElementById('bal-bsc-bnb').textContent = `${Number(formatUnits(bnb, 18)).toFixed(4)} BNB`;
           if (validAddr(CHAIN_META[56].wrappedAddress)) {
             const wbnb = await new Contract(normAddr(CHAIN_META[56].wrappedAddress), ERC20_ABI, bscPub).balanceOf(normAddr(walletAddress));
@@ -796,6 +1097,7 @@
         try {
           const { provider: polyPub } = await getWorkingProvider(137);
           const pol = await polyPub.getBalance(normAddr(walletAddress));
+          nativeBalancesMap.set(137, BigInt(pol));
           document.getElementById('bal-poly-pol').textContent = `${Number(formatUnits(pol, 18)).toFixed(4)} POL`;
           if (validAddr(CHAIN_META[137].wrappedAddress)) {
             const wpol = await new Contract(normAddr(CHAIN_META[137].wrappedAddress), ERC20_ABI, polyPub).balanceOf(normAddr(walletAddress));
@@ -809,6 +1111,7 @@
         try {
           const { provider: rhPub, rpcUrl } = await getWorkingProvider(4663);
           const eth = await rhPub.getBalance(normAddr(walletAddress));
+          nativeBalancesMap.set(4663, BigInt(eth));
           document.getElementById('bal-rh-eth').textContent = `${Number(formatUnits(eth, 18)).toFixed(4)} ETH`;
           document.getElementById('bal-rh-status').textContent = `RPC: ${new URL(rpcUrl).hostname}`;
           if (validAddr(CHAIN_META[4663].wrappedAddress)) {
@@ -821,7 +1124,7 @@
           logMsg(`[ROBINHOOD BALANCE] ${e.message}`, true);
         }
 
-        for (const t of [...WALLET_FROM_TOKENS, ...TO_TOKEN_CATALOG]) {
+        for (const t of [...WALLET_FROM_TOKENS, ...getAllToTokens()]) {
           if (!validAddr(t.address)) continue;
           try {
             const { provider } = await getWorkingProvider(t.chainId);
@@ -831,21 +1134,23 @@
         }
 
         syncFromDropdownAndSummary();
+        renderWrapUi();
         renderTable();
       }
 
       function renderTable() {
         const tbody = document.getElementById('token-table-body');
         tbody.innerHTML = '';
-        const rows = TO_TOKEN_CATALOG.filter((t) => activeCategory === 'all' || t.category === activeCategory);
+        const rows = getAllToTokens().filter((t) => activeCategory === 'all' || t.category === activeCategory);
 
         rows.forEach((t) => {
           const isRh = t.chainId === 4663;
           const inWallet = hasTokenInWallet(t);
+          const catLabel = t.trending ? 'TRENDING' : t.category;
           const tr = document.createElement('tr');
           tr.className = 'hover:bg-slate-900/80';
           tr.innerHTML = `
-            <td class="px-3 py-2.5 uppercase font-mono text-[11px] text-amber-300">${t.category}</td>
+            <td class="px-3 py-2.5 uppercase font-mono text-[11px] ${t.trending ? 'text-cyan-300' : 'text-amber-300'}">${catLabel}</td>
             <td class="px-3 py-2.5 font-semibold text-white">${t.symbol}</td>
             <td class="px-3 py-2.5 font-mono text-slate-300">${CHAIN_META[t.chainId].name} (${t.chainId})</td>
             <td class="px-3 py-2.5 font-mono ${isRh ? 'text-sky-400' : 'text-emerald-400'}">${isRh ? 'KyberSwap' : 'RotonRouter'}</td>
@@ -890,6 +1195,44 @@
           : 'rounded-lg px-4 py-2 text-xs font-bold text-slate-300 hover:text-white cursor-pointer';
       }
 
+      document.querySelectorAll('.wrap-chain-btn').forEach((btn) => {
+        btn.onclick = () => {
+          wrapChainId = Number(btn.dataset.wrapChain);
+          renderWrapUi();
+        };
+      });
+
+      document.getElementById('wrap-dir-wrap').onclick = () => {
+        wrapDirection = 'wrap';
+        renderWrapUi();
+      };
+
+      document.getElementById('wrap-dir-unwrap').onclick = () => {
+        wrapDirection = 'unwrap';
+        renderWrapUi();
+      };
+
+      document.getElementById('btn-wrap-execute').onclick = async () => {
+        if (busy) return;
+        busy = true;
+        try {
+          await executeWrapUnwrap();
+        } catch (e) {
+          logMsg(`[WRAP ERROR] ${e?.shortMessage || e?.reason || e?.message || e}`, true);
+        } finally {
+          busy = false;
+        }
+      };
+
+      document.getElementById('btn-reset-pnl').onclick = () => {
+        pnlState.swaps = 0;
+        pnlState.sellBacks = 0;
+        pnlState.lastDelta = 0;
+        pnlState.totalDelta = 0;
+        pnlState.lastNote = 'Reset';
+        renderPnl();
+      };
+
       document.getElementById('from-token-select').onchange = syncFromDropdownAndSummary;
 
       document.getElementById('btn-use-from-bal').onclick = () => {
@@ -924,30 +1267,7 @@
 
       document.getElementById('btn-sync-gt').onclick = async () => {
         try {
-          logMsg('[SYNC] Fetching live BSC trending pools from GeckoTerminal...');
-          const res = await fetch('https://api.geckoterminal.com/api/v2/networks/bsc/trending_pools?duration=24h');
-          const json = await res.json();
-          for (const p of (json?.data || []).slice(0, 5)) {
-            const sym = String(p?.attributes?.name || '').split('/')[0]?.trim();
-            const tokAddr = String(p?.relationships?.base_token?.data?.id || '').replace('bsc_', '');
-            const poolAddr = String(p?.relationships?.pool?.data?.id || '').replace('bsc_', '');
-            if (sym && validAddr(tokAddr) && validAddr(poolAddr)) {
-              const id = `to-gt-bsc-${tokAddr.toLowerCase()}`;
-              if (!TO_TOKEN_CATALOG.some((x) => x.id === id)) {
-                TO_TOKEN_CATALOG.push({
-                  id,
-                  category: 'nonbase',
-                  symbol: sym.toUpperCase(),
-                  address: normAddr(tokAddr),
-                  decimals: 18,
-                  chainId: 56,
-                  poolAddress: normAddr(poolAddr),
-                });
-              }
-            }
-          }
-          await refreshAllBalances();
-          logMsg('[SYNC] Swapable Tokens Table updated.');
+          await syncLiveTrendingTokens();
         } catch (e) {
           logMsg(`[SYNC WARN] ${e.message}`, true);
         }
@@ -1019,13 +1339,17 @@
           btnConnect.textContent = 'Connect Wallet';
           btnDisconnect.style.display = 'none';
           heldBalancesMap.clear();
+          nativeBalancesMap.clear();
           syncFromDropdownAndSummary();
+          renderWrapUi();
           renderTable();
         }
       });
 
+      renderPnl();
       syncFromDropdownAndSummary();
       applyModeUI();
+      renderWrapUi();
       renderTable();
     </script>
   </body>
