@@ -82,7 +82,7 @@
             <h2 class="text-lg font-semibold text-white">Execution Mode &amp; Controls</h2>
             <p class="text-xs text-slate-400 mt-0.5">
               <b>Manual:</b> Choose <b>From token</b> drop-down + <b>To token</b> from table, view balance, and swap.<br />
-              <b>Automatic:</b> Runs 3-stage round-trip (Base → Non-Base incl. Robinhood → Forex) with buy → hold → sell-back.
+              <b>Automatic:</b> Runs 3-stage round-trip starting from your selected <b>From Token</b> chain with buy → hold → sell-back.
             </p>
           </div>
           <div class="inline-flex rounded-xl bg-slate-950 border border-slate-700 p-1">
@@ -188,7 +188,7 @@
           class="rounded-xl bg-slate-950 border border-emerald-800/60 p-4 flex-wrap items-center justify-between gap-3"
         >
           <div class="text-xs text-slate-300">
-            <b>3-Stage Round-Trip:</b> Stage 1 (Base) → Stage 2 (Non-Base incl. Robinhood) → Stage 3 (Forex). Each buys, waits, and sells back.
+            <b>3-Stage Round-Trip:</b> Uses your selected <b>From Token</b> &amp; <b>Trade Amount</b>, buys → holds → sells back across stages.
           </div>
           <button
             id="btn-run-auto"
@@ -473,7 +473,6 @@
         }
       }
 
-      // Matches testrouter_3.html simulation + gas buffer helper
       async function simulateAndEstimate(readContract, writeContract, method, args, overrides = {}) {
         const simOverrides = walletAddress ? { from: normAddr(walletAddress), ...overrides } : overrides;
         if (typeof readContract[method]?.staticCall === 'function') {
@@ -488,7 +487,6 @@
         }
       }
 
-      // Matches test_kyberrswap.html allowance handling (resetting non-zero partial allowance if needed)
       async function ensureAllowanceIfErc20(pub, signer, tokenAddr, spenderAddr, amountInWei) {
         if (!validAddr(tokenAddr) || tokenAddr.toLowerCase() === NATIVE_SENTINEL.toLowerCase()) return;
         const tAddr = normAddr(tokenAddr);
@@ -597,7 +595,6 @@
         return bal;
       }
 
-      // KyberSwap aggregator flow from test_kyberrswap.html
       async function executeKyberSwap(chainId, tokenIn, tokenOut, amountInWei, raw, pub, signer) {
         const slug = CHAIN_META[chainId].slug;
         const clientId = (document.getElementById('ks-client-id').value || 'RotonBot').trim();
@@ -661,7 +658,6 @@
         });
       }
 
-      // RotonRouter swapDirect flow from testrouter_3.html
       async function executeRotonSwap(chainId, poolAddress, tokenIn, tokenOut, amountInWei, pub, signer) {
         const routerAddr = CHAIN_META[chainId].rotonRouter;
         if (!validAddr(routerAddr)) throw new Error(`No RotonRouter configured for chain ${chainId}`);
@@ -699,8 +695,9 @@
           );
         }
 
-        const amountWei = parseUnits(String(amountStr), srcTok.decimals || 18);
-        if (amountWei <= 0n) throw new Error('Enter a trade amount greater than 0.');
+        const cleanAmt = String(amountStr ?? '').trim();
+        if (!cleanAmt || Number(cleanAmt) <= 0) throw new Error('Enter a trade amount greater than 0.');
+        const amountWei = parseUnits(cleanAmt, srcTok.decimals || 18);
 
         await assertBalanceOrTopUp(chainId, srcTok.address, srcTok.symbol, srcTok.decimals || 18, amountWei);
 
@@ -714,44 +711,58 @@
       }
 
       async function runAutomaticThreeStageCycle() {
-        const amtStr = document.getElementById('trade-amount').value.trim() || '0.01';
-        const holdSec = Math.max(1, Number(document.getElementById('hold-seconds').value || 10));
+        const amtStr = (document.getElementById('trade-amount')?.value || '0.01').trim() || '0.01';
+        const holdSec = Math.max(1, Number(document.getElementById('hold-seconds')?.value || 10));
 
-        const stage1 = {
-          label: 'Stage 1 (Base)',
-          from: WALLET_FROM_TOKENS.find((t) => t.id === 'from-bsc-wbnb'),
-          to: TO_TOKEN_CATALOG.find((t) => t.id === 'to-bsc-usdt'),
-        };
-        const stage2 = {
-          label: 'Stage 2 (Non-Base / Robinhood)',
-          from: WALLET_FROM_TOKENS.find((t) => t.id === 'from-rh-weth'),
-          to: TO_TOKEN_CATALOG.find((t) => t.id === 'to-rh-arrow'),
-        };
-        const stage3 = {
-          label: 'Stage 3 (Forex)',
-          from: WALLET_FROM_TOKENS.find((t) => t.id === 'from-poly-wpol'),
-          to: TO_TOKEN_CATALOG.find((t) => t.id === 'to-poly-jpyc'),
-        };
+        const allStages = [
+          {
+            label: 'Stage 1 (Base)',
+            from: WALLET_FROM_TOKENS.find((t) => t.id === 'from-bsc-wbnb'),
+            to: TO_TOKEN_CATALOG.find((t) => t.id === 'to-bsc-usdt'),
+          },
+          {
+            label: 'Stage 2 (Non-Base / Robinhood)',
+            from: WALLET_FROM_TOKENS.find((t) => t.id === 'from-rh-weth'),
+            to: TO_TOKEN_CATALOG.find((t) => t.id === 'to-rh-arrow'),
+          },
+          {
+            label: 'Stage 3 (Forex)',
+            from: WALLET_FROM_TOKENS.find((t) => t.id === 'from-poly-wpol'),
+            to: TO_TOKEN_CATALOG.find((t) => t.id === 'to-poly-jpyc'),
+          },
+        ];
 
-        for (const st of [stage1, stage2, stage3]) {
-          logMsg(`[AUTO] === ${st.label}: ${st.from.symbol} ↔ ${st.to.symbol} ===`);
+        // Start from the stage matching selectedFromToken's chain if available
+        const startIdx = Math.max(
+          0,
+          allStages.findIndex((s) => s.from?.chainId === selectedFromToken?.chainId)
+        );
+        const orderedStages = [...allStages.slice(startIdx), ...allStages.slice(0, startIdx)];
+
+        for (const st of orderedStages) {
+          logMsg(`[AUTO] === ${st.label}: ${st.from.symbol} ↔ ${st.to.symbol} (amt: ${amtStr}) ===`);
           await runSwap({ fromTok: st.from, toTok: st.to, amountStr: amtStr, isSellBack: false });
+
           logMsg(`[AUTO] Holding ${st.to.symbol} for ${holdSec}s before sell-back...`);
           await new Promise((r) => setTimeout(r, holdSec * 1000));
 
+          logMsg(`[AUTO] Hold finished. Checking ${st.to.symbol} balance for sell-back...`);
           const { provider } = await getWorkingProvider(st.to.chainId);
           const acquiredBal = BigInt(
             await new Contract(normAddr(st.to.address), ERC20_ABI, provider).balanceOf(normAddr(walletAddress))
           );
+          const acquiredFmt = formatUnits(acquiredBal, st.to.decimals || 18);
+          logMsg(`[AUTO] Acquired ${st.to.symbol} balance: ${acquiredFmt}`);
+
           if (acquiredBal > 0n) {
             await runSwap({
               fromTok: st.from,
               toTok: st.to,
-              amountStr: formatUnits(acquiredBal, st.to.decimals || 18),
+              amountStr: acquiredFmt,
               isSellBack: true,
             });
           } else {
-            logMsg(`[AUTO] No ${st.to.symbol} balance acquired yet; skipping sell-back.`);
+            logMsg(`[AUTO] ${st.to.symbol} balance is 0; skipping sell-back for this stage.`);
           }
         }
         logMsg('[AUTO] 3-stage round-trip cycle finished.');
@@ -944,13 +955,13 @@
 
       document.getElementById('btn-manual-buy').onclick = async () => {
         if (busy) return;
+        const amountStr = (document.getElementById('trade-amount')?.value || '0.01').trim() || '0.01';
         if (!selectedToToken) {
           logMsg('[MANUAL] Select a To token from the table first.', true);
           return;
         }
         busy = true;
         try {
-          const amtStr = document.getElementById('trade-amount').value.trim() || '0.01';
           await runSwap({ fromTok: selectedFromToken, toTok: selectedToToken, amountStr, isSellBack: false });
           await refreshAllBalances();
         } catch (e) {
@@ -962,13 +973,13 @@
 
       document.getElementById('btn-manual-sell').onclick = async () => {
         if (busy) return;
+        const amountStr = (document.getElementById('trade-amount')?.value || '0.01').trim() || '0.01';
         if (!selectedToToken) {
           logMsg('[MANUAL] Select a To token from the table first.', true);
           return;
         }
         busy = true;
         try {
-          const amtStr = document.getElementById('trade-amount').value.trim() || '0.01';
           await runSwap({ fromTok: selectedFromToken, toTok: selectedToToken, amountStr, isSellBack: true });
           await refreshAllBalances();
         } catch (e) {
