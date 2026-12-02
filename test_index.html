@@ -35,6 +35,21 @@
         </div>
       </header>
 
+      <!-- Robinhood Bridge Exit Banner -->
+      <div
+        id="rh-exit-banner"
+        class="rounded-xl border border-sky-800/70 bg-sky-950/30 px-4 py-3 text-xs text-sky-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+      >
+        <div>
+          <span class="font-mono font-semibold text-sky-300">Robinhood (4663) Bridge Exit Token:</span>
+          <span class="font-mono">WETH (0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73 · 18 dec)</span>
+          — Settle Robinhood swaps into WETH before bridging back to BSC via MetaMask.
+        </div>
+        <span id="rh-exit-ready-bal" class="font-mono font-semibold text-emerald-300 shrink-0">
+          RH WETH Ready: —
+        </span>
+      </div>
+
       <!-- Balances Grid (BNB, WBNB, USDT, POL/WPOL, ETH/WETH) -->
       <section class="grid grid-cols-2 md:grid-cols-5 gap-4">
         <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
@@ -117,7 +132,7 @@
             <h2 class="text-lg font-semibold text-white">Execution Mode &amp; Controls</h2>
             <p class="text-xs text-slate-400 mt-0.5">
               <b>Manual:</b> Choose <b>From token</b> drop-down + <b>To token</b> from table, view balance, and swap.<br />
-              <b>Automatic:</b> Runs 3-stage round-trip starting from your selected <b>From Token</b> chain with buy → hold → sell-back.
+              <b>Automatic:</b> Runs 3-stage round-trip starting from your selected <b>From Token</b> chain with buy → hold → sell-back (and settles Robinhood trades into <b>WETH</b> for BSC bridging).
             </p>
           </div>
           <div class="inline-flex rounded-xl bg-slate-950 border border-slate-700 p-1">
@@ -213,6 +228,13 @@
             >
               Sell Back (To → From)
             </button>
+            <button
+              id="btn-settle-rh-weth"
+              type="button"
+              class="rounded-lg border border-sky-500/70 bg-sky-950/50 px-4 py-2 text-xs font-bold text-sky-300 hover:bg-sky-900/60 cursor-pointer"
+            >
+              Settle RH Token → WETH (Bridge Ready)
+            </button>
           </div>
         </div>
 
@@ -223,7 +245,7 @@
           class="rounded-xl bg-slate-950 border border-emerald-800/60 p-4 flex-wrap items-center justify-between gap-3"
         >
           <div class="text-xs text-slate-300">
-            <b>3-Stage Round-Trip:</b> Uses your selected <b>From Token</b> &amp; <b>Trade Amount</b>, buys → holds → sells back across stages.
+            <b>3-Stage Round-Trip:</b> Uses your selected <b>From Token</b> &amp; <b>Trade Amount</b>, buys → holds → sells back across stages, and ensures Robinhood (4663) exits into <b>WETH</b> for MetaMask bridging to BSC.
           </div>
           <button
             id="btn-run-auto"
@@ -442,6 +464,7 @@
           wrappedAddress: '0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c',
           usdtAddress: '0x55d398326f99059ff775485246999027b3197955',
           usdcAddress: '0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d',
+          rrtrV2Pool: '0xf65611ce155862c494e612515cb041d555ac4eb5',
         },
         137: {
           name: 'Polygon',
@@ -455,6 +478,7 @@
           wrappedAddress: '0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270',
           usdtAddress: null,
           usdcAddress: '0x3c499c542cef5e3811e1192ce70d8cc03d5c3359',
+          rrtrnPool: '0x4fE2fC669b13408e93905DA98CA54D77aD8A6CF6',
         },
         4663: {
           name: 'Robinhood',
@@ -471,15 +495,25 @@
         },
       };
 
+      const RH_EXIT_TOKEN = {
+        id: 'rh-exit-weth',
+        symbol: 'WETH',
+        address: '0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73',
+        decimals: 18,
+        chainId: 4663,
+      };
+
       const WALLET_FROM_TOKENS = [
         { id: 'from-poly-wpol', symbol: 'WPOL', address: '0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270', decimals: 18, chainId: 137 },
         { id: 'from-poly-usdc', symbol: 'USDC', address: '0x3c499c542cef5e3811e1192ce70d8cc03d5c3359', decimals: 6, chainId: 137 },
+        { id: 'from-poly-rrtrn', symbol: 'RRTRN', address: '0x41f00afb06cce7A7F5916f4BCe88AFe3F32A22C2', decimals: 18, chainId: 137 },
         { id: 'from-poly-xsgd', symbol: 'XSGD', address: '0x769434dca8b37780d87a42cb9839d34c5f0212b7', decimals: 6, chainId: 137 },
         { id: 'from-poly-jpyc', symbol: 'JPYC', address: '0xe7c3d8c9a439fede00d2600032d5db0be71c3c29', decimals: 18, chainId: 137 },
         { id: 'from-poly-eure', symbol: 'EURe', address: '0xe0aea583266584dafbb3f9c3211d5588c73fea8d', decimals: 18, chainId: 137 },
         { id: 'from-poly-tgbp', symbol: 'tGBP', address: '0x27f6c8289550fce67f6b50bed1f519966afe5287', decimals: 18, chainId: 137 },
         { id: 'from-poly-ausd', symbol: 'AUSD', address: '0x00000000efe302beaa2b3e6e1b18d08d69a9012a', decimals: 6, chainId: 137 },
         { id: 'from-bsc-wbnb', symbol: 'WBNB', address: '0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c', decimals: 18, chainId: 56 },
+        { id: 'from-bsc-rrtr', symbol: 'RRTR', address: '0xE7c921e2f78a9BCA5e959acf4517501F426BfE30', decimals: 18, chainId: 56 },
         { id: 'from-bsc-usdt', symbol: 'USDT', address: '0x55d398326f99059ff775485246999027b3197955', decimals: 18, chainId: 56 },
         { id: 'from-bsc-usdc', symbol: 'USDC', address: '0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d', decimals: 18, chainId: 56 },
         { id: 'from-rh-weth', symbol: 'WETH', address: '0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73', decimals: 18, chainId: 4663 },
@@ -487,10 +521,12 @@
 
       const BASE_TO_TOKENS = [
         { id: 'to-bsc-wbnb', category: 'base', symbol: 'WBNB', address: '0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c', decimals: 18, chainId: 56, poolAddress: '0x16b9a82891338f9ba80e2d6970fdda79d1eb0dae' },
+        { id: 'to-bsc-rrtr', category: 'nonbase', symbol: 'RRTR', address: '0xE7c921e2f78a9BCA5e959acf4517501F426BfE30', decimals: 18, chainId: 56, poolAddress: '0xf65611ce155862c494e612515cb041d555ac4eb5' },
         { id: 'to-bsc-usdt', category: 'base', symbol: 'USDT', address: '0x55d398326f99059ff775485246999027b3197955', decimals: 18, chainId: 56, poolAddress: '0x16b9a82891338f9ba80e2d6970fdda79d1eb0dae' },
         { id: 'to-poly-wpol', category: 'base', symbol: 'WPOL', address: '0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270', decimals: 18, chainId: 137, poolAddress: '0x6d9e8dbb2779853db00418d4dcf96f3987cfc9d2' },
         { id: 'to-poly-usdc', category: 'base', symbol: 'USDC', address: '0x3c499c542cef5e3811e1192ce70d8cc03d5c3359', decimals: 6, chainId: 137, poolAddress: '0x6d9e8dbb2779853db00418d4dcf96f3987cfc9d2' },
         { id: 'to-rh-arrow', category: 'nonbase', symbol: 'ARROW', address: '0xf2915d1e3C1B0c769d0c756Ec43F1c1f6c99cD03', decimals: 18, chainId: 4663, poolAddress: '0xE40d98D88038e0B844f844dce6Ae3c79ec01ec53' },
+        { id: 'to-poly-rrtrn', category: 'forex', symbol: 'RRTRN', address: '0x41f00afb06cce7A7F5916f4BCe88AFe3F32A22C2', decimals: 18, chainId: 137, poolAddress: '0x4fE2fC669b13408e93905DA98CA54D77aD8A6CF6' },
         { id: 'to-poly-jpyc', category: 'forex', symbol: 'JPYC', address: '0xe7c3d8c9a439fede00d2600032d5db0be71c3c29', decimals: 18, chainId: 137, poolAddress: '0xf31aead34d7f7652badc72dfec7d6f4cb6019c98' },
         { id: 'to-poly-xsgd', category: 'forex', symbol: 'XSGD', address: '0x769434dca8b37780d87a42cb9839d34c5f0212b7', decimals: 6, chainId: 137, poolAddress: '0xd348735289d866d23019bf9b85b760210a0431c5' },
         { id: 'to-poly-eure', category: 'forex', symbol: 'EURe', address: '0xe0aea583266584dafbb3f9c3211d5588c73fea8d', decimals: 18, chainId: 137, poolAddress: '0x259803fca7b5e6676b514df306e3eeee8cbf17ca' },
@@ -582,6 +618,12 @@
 
       function keyFor(chainId, addr) {
         return `${chainId}:${(addr || '').toLowerCase()}`;
+      }
+
+      function logRobinhoodBridgeHandoff(wethAmountStr) {
+        logMsg(
+          `[BRIDGE HANDOFF -> BSC] Robinhood (4663) WETH balance ready: ${wethAmountStr} WETH (${RH_EXIT_TOKEN.address}). Open MetaMask to bridge WETH back to BSC (WBNB/USDT), then refresh balances.`
+        );
       }
 
       async function getWorkingProvider(chainId) {
@@ -767,11 +809,15 @@
         document.getElementById('summary-from-label').textContent =
           `${selectedFromToken.symbol} (${CHAIN_META[selectedFromToken.chainId].name})`;
 
+        const rhWethWei = heldBalancesMap.get(keyFor(4663, RH_EXIT_TOKEN.address));
+        document.getElementById('rh-exit-ready-bal').textContent =
+          `RH WETH Ready: ${rhWethWei !== undefined ? Number(formatUnits(rhWethWei, 18)).toFixed(4) : '—'}`;
+
         if (selectedToToken) {
           document.getElementById('summary-to-label').textContent =
             `${selectedToToken.symbol} (${CHAIN_META[selectedToToken.chainId].name})`;
           document.getElementById('selected-engine-label').textContent =
-            selectedToToken.chainId === 4663 ? 'KyberSwap Aggregator' : 'RotonRouter';
+            selectedToToken.chainId === 4663 ? 'KyberSwap Aggregator (→ WETH Exit)' : 'RotonRouter';
         }
       }
 
@@ -915,8 +961,10 @@
         await ensureWalletChain(raw, chainId);
         const signer = await walletProvider.getSigner();
 
+        // On Robinhood Chain (4663), sell-backs always settle into WETH (0x0Bd7...AD73) so MetaMask can bridge back to BSC.
+        const rhSellTarget = chainId === 4663 && isSellBack ? RH_EXIT_TOKEN : fromTok;
         const srcTok = isSellBack ? toTok : fromTok;
-        const dstTok = isSellBack ? fromTok : toTok;
+        const dstTok = isSellBack ? rhSellTarget : toTok;
         if (srcTok.chainId !== chainId) {
           throw new Error(
             `Select a From token on ${CHAIN_META[chainId].name} (${chainId}) to match ${toTok.symbol} (currently ${srcTok.symbol} on chain ${srcTok.chainId}).`
@@ -939,7 +987,37 @@
         renderPnl();
 
         logMsg(`[SWAP SENT] ${srcTok.symbol} → ${dstTok.symbol} on ${CHAIN_META[chainId].name}: ${txHash}`);
+        if (chainId === 4663 && isSellBack) {
+          logRobinhoodBridgeHandoff(`${cleanAmt} ${srcTok.symbol} settled to WETH`);
+        }
         return txHash;
+      }
+
+      async function settleRobinhoodTokenToWeth() {
+        if (!walletAddress) throw new Error('Connect wallet first.');
+        const targetTok =
+          selectedToToken?.chainId === 4663 &&
+          selectedToToken.address.toLowerCase() !== RH_EXIT_TOKEN.address.toLowerCase()
+            ? selectedToToken
+            : BASE_TO_TOKENS.find((t) => t.id === 'to-rh-arrow');
+
+        const { provider: rhPub } = await getWorkingProvider(4663);
+        const balWei = BigInt(
+          await new Contract(normAddr(targetTok.address), ERC20_ABI, rhPub).balanceOf(normAddr(walletAddress))
+        );
+        if (balWei <= 0n) {
+          throw new Error(`No ${targetTok.symbol} balance on Robinhood (4663) to settle into WETH.`);
+        }
+        const balFmt = formatUnits(balWei, targetTok.decimals || 18);
+        await runSwap({
+          fromTok: RH_EXIT_TOKEN,
+          toTok: targetTok,
+          amountStr: balFmt,
+          isSellBack: true,
+        });
+        await refreshAllBalances();
+        const updatedWeth = heldBalancesMap.get(keyFor(4663, RH_EXIT_TOKEN.address)) || 0n;
+        logRobinhoodBridgeHandoff(Number(formatUnits(updatedWeth, 18)).toFixed(4));
       }
 
       async function fetchTrendingPoolsForChain(chainId) {
@@ -998,21 +1076,21 @@
           await syncLiveTrendingTokens().catch(() => {});
         }
         const trendingBsc = dynamicTrendingTokens.find((t) => t.chainId === 56) || BASE_TO_TOKENS.find((t) => t.id === 'to-bsc-usdt');
-        const trendingPoly = dynamicTrendingTokens.find((t) => t.chainId === 137) || BASE_TO_TOKENS.find((t) => t.id === 'to-poly-jpyc');
+        const trendingPoly = dynamicTrendingTokens.find((t) => t.chainId === 137) || BASE_TO_TOKENS.find((t) => t.id === 'to-poly-rrtrn');
 
         const allStages = [
           {
-            label: 'Stage 1 (Base)',
+            label: 'Stage 1 (BSC RRTR V2)',
             from: WALLET_FROM_TOKENS.find((t) => t.id === 'from-bsc-wbnb'),
-            to: BASE_TO_TOKENS.find((t) => t.id === 'to-bsc-usdt'),
+            to: BASE_TO_TOKENS.find((t) => t.id === 'to-bsc-rrtr'),
           },
           {
-            label: 'Stage 2 (Non-Base / Robinhood)',
-            from: WALLET_FROM_TOKENS.find((t) => t.id === 'from-rh-weth'),
+            label: 'Stage 2 (Robinhood → WETH Exit)',
+            from: RH_EXIT_TOKEN,
             to: BASE_TO_TOKENS.find((t) => t.id === 'to-rh-arrow'),
           },
           {
-            label: 'Stage 3 (Trending / Forex)',
+            label: 'Stage 3 (Polygon RRTRN / Forex)',
             from: WALLET_FROM_TOKENS.find((t) => t.id === 'from-poly-wpol'),
             to: trendingPoly || trendingBsc,
           },
@@ -1064,6 +1142,11 @@
           } else {
             logMsg(`[AUTO] ${st.to.symbol} balance is 0; skipping sell-back for this stage.`);
           }
+        }
+
+        const rhWethWei = heldBalancesMap.get(keyFor(4663, RH_EXIT_TOKEN.address));
+        if (rhWethWei !== undefined && rhWethWei > 0n) {
+          logRobinhoodBridgeHandoff(Number(formatUnits(rhWethWei, 18)).toFixed(4));
         }
         logMsg('[AUTO] 3-stage round-trip cycle finished.');
       }
@@ -1153,7 +1236,7 @@
             <td class="px-3 py-2.5 uppercase font-mono text-[11px] ${t.trending ? 'text-cyan-300' : 'text-amber-300'}">${catLabel}</td>
             <td class="px-3 py-2.5 font-semibold text-white">${t.symbol}</td>
             <td class="px-3 py-2.5 font-mono text-slate-300">${CHAIN_META[t.chainId].name} (${t.chainId})</td>
-            <td class="px-3 py-2.5 font-mono ${isRh ? 'text-sky-400' : 'text-emerald-400'}">${isRh ? 'KyberSwap' : 'RotonRouter'}</td>
+            <td class="px-3 py-2.5 font-mono ${isRh ? 'text-sky-400' : 'text-emerald-400'}">${isRh ? 'KyberSwap (→WETH)' : 'RotonRouter'}</td>
             <td class="px-3 py-2.5 font-mono text-slate-400">${t.poolAddress ? `${t.poolAddress.slice(0, 8)}…` : 'Auto Route'}</td>
             <td class="px-3 py-2.5">
               ${
@@ -1304,6 +1387,18 @@
           await refreshAllBalances();
         } catch (e) {
           logMsg(`[MANUAL SELL ERROR] ${e?.shortMessage || e?.reason || e?.message || e}`, true);
+        } finally {
+          busy = false;
+        }
+      };
+
+      document.getElementById('btn-settle-rh-weth').onclick = async () => {
+        if (busy) return;
+        busy = true;
+        try {
+          await settleRobinhoodTokenToWeth();
+        } catch (e) {
+          logMsg(`[RH SETTLE ERROR] ${e?.shortMessage || e?.reason || e?.message || e}`, true);
         } finally {
           busy = false;
         }
