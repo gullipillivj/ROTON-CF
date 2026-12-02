@@ -47,7 +47,7 @@
           <div class="text-xs font-mono text-emerald-400">BSC (56)</div>
           <div class="text-xs text-slate-400 mt-1">USDT</div>
           <div id="bal-bsc-usdt" class="text-lg font-semibold text-emerald-400 font-mono mt-1">—</div>
-          <div class="text-xs text-slate-500 font-mono">Stable anchor</div>
+          <div id="bal-bsc-usdc" class="text-xs text-slate-500 font-mono">USDC: —</div>
         </div>
         <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
           <div class="text-xs font-mono text-purple-400">Polygon (137)</div>
@@ -75,13 +75,13 @@
         </div>
       </section>
 
-      <!-- Mode Switch (Automatic vs Manual) & Controls -->
+      <!-- Execution Mode & Controls -->
       <section class="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-5">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-4">
           <div>
             <h2 class="text-lg font-semibold text-white">Execution Mode &amp; Controls</h2>
             <p class="text-xs text-slate-400 mt-0.5">
-              <b>Manual:</b> Choose a token from the drop-down or table, view its balance, and set your trade amount.<br />
+              <b>Manual:</b> Choose <b>From token</b> drop-down + <b>To token</b> from table, view balance, and enter amount.<br />
               <b>Automatic:</b> Auto-selects rising tokens across 3 stages (Base → Non-Base incl. Robinhood → Forex).
             </p>
           </div>
@@ -103,24 +103,24 @@
           </div>
         </div>
 
-        <!-- Token Drop-Down + Balance + Corresponding Amount Input -->
+        <!-- Compulsory From Token Drop-Down + Balance + Corresponding Amount Input -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
-            <label for="token-dropdown" class="block text-xs text-slate-400 mb-1">Active Token</label>
+            <label for="from-token-select" class="block text-xs text-slate-400 mb-1">From Token (Wallet)</label>
             <select
-              id="token-dropdown"
+              id="from-token-select"
               class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-white"
             ></select>
             <div class="mt-1 flex items-center justify-between text-[11px] font-mono">
-              <span class="text-slate-400">Held: <span id="dropdown-token-balance" class="text-emerald-400">0.0000</span></span>
-              <button id="btn-use-held-bal" type="button" class="text-sky-400 hover:underline cursor-pointer">
-                Use Held
+              <span class="text-slate-400">Balance: <span id="from-token-balance" class="text-emerald-400">0.0000</span></span>
+              <button id="btn-use-from-bal" type="button" class="text-sky-400 hover:underline cursor-pointer">
+                Use Max
               </button>
             </div>
           </div>
           <div>
             <label for="trade-amount" class="block text-xs text-slate-400 mb-1">
-              Trade Amount (<span id="amount-token-symbol" class="text-emerald-300">WBNB</span>)
+              Trade Amount (<span id="amount-from-symbol" class="text-emerald-300">WPOL</span>)
             </label>
             <input
               id="trade-amount"
@@ -151,14 +151,16 @@
           </div>
         </div>
 
-        <!-- Manual Mode Panel (Shown only in Manual Mode) -->
+        <!-- Manual Mode Panel -->
         <div id="manual-panel" class="rounded-xl bg-slate-950 border border-slate-800 p-4 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="text-xs font-mono text-slate-300">
-              Selected Token: <span id="selected-token-label" class="text-emerald-400 font-semibold">None</span>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+            <div class="text-slate-300">
+              From: <span id="summary-from-label" class="text-sky-400 font-semibold">—</span>
+              <span class="mx-2 text-slate-600">→</span>
+              To: <span id="summary-to-label" class="text-emerald-400 font-semibold">None</span>
             </div>
-            <div class="text-xs font-mono text-slate-400">
-              Engine: <span id="selected-engine-label" class="text-sky-400">—</span>
+            <div class="text-slate-400">
+              Engine: <span id="selected-engine-label" class="text-amber-300">—</span>
             </div>
           </div>
           <div class="flex flex-wrap gap-2">
@@ -167,40 +169,45 @@
               type="button"
               class="rounded-lg bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400 cursor-pointer"
             >
-              Execute Buy Swap
+              Execute Swap (From → To)
             </button>
             <button
               id="btn-manual-sell"
               type="button"
               class="rounded-lg bg-sky-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-sky-400 cursor-pointer"
             >
-              Sell Back to Base/Gas
+              Sell Back (To → From)
             </button>
           </div>
         </div>
 
-        <!-- Automatic Mode Panel (Hidden in Manual Mode) -->
-        <div id="auto-panel" style="display: none;" class="rounded-xl bg-slate-950 border border-emerald-800/60 p-4 flex-wrap items-center justify-between gap-3">
+        <!-- Automatic Mode Panel (Hidden & Disabled in Manual Mode) -->
+        <div
+          id="auto-panel"
+          style="display: none;"
+          class="rounded-xl bg-slate-950 border border-emerald-800/60 p-4 flex-wrap items-center justify-between gap-3"
+        >
           <div class="text-xs text-slate-300">
             <b>Automatic % Rise Selector:</b> Picks rising tokens automatically across Stage 1 (Base) → Stage 2 (Non-Base incl. Robinhood) → Stage 3 (Forex).
           </div>
           <button
             id="btn-run-auto"
             type="button"
-            class="rounded-lg bg-emerald-500 px-5 py-2.5 text-xs font-bold text-slate-950 hover:bg-emerald-400 cursor-pointer"
+            disabled
+            class="rounded-lg bg-emerald-500 px-5 py-2.5 text-xs font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-40 cursor-pointer"
           >
             Run 3-Stage Automatic Cycle
           </button>
         </div>
       </section>
 
-      <!-- Swapable Tokens Table (Shown only in Manual Mode) -->
+      <!-- Swapable Tokens Table ("To" Part of Swap; Hidden in Automatic Mode) -->
       <section id="manual-tokens-section" class="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 class="text-lg font-semibold text-white">Swapable Tokens Table</h2>
+            <h2 class="text-lg font-semibold text-white">Swapable Tokens Table (To Token)</h2>
             <p class="text-xs text-slate-400">
-              Shows <b>Add Token</b> when not yet added/held in wallet, and <b>Select</b> once added or held.
+              Shows <b>Add Token</b> when not yet added/held in wallet, and <b>Select</b> (sets <b>To token</b>) once added or held.
             </p>
           </div>
           <div class="flex flex-wrap gap-2">
@@ -250,7 +257,7 @@
                 <th class="px-3 py-2.5">Token</th>
                 <th class="px-3 py-2.5">Chain</th>
                 <th class="px-3 py-2.5">Router Engine</th>
-                <th class="px-3 py-2.5">Pool / Quote</th>
+                <th class="px-3 py-2.5">Pool</th>
                 <th class="px-3 py-2.5">Wallet Action</th>
               </tr>
             </thead>
@@ -276,7 +283,6 @@
       import { EthersAdapter } from 'https://esm.sh/@reown/appkit-adapter-ethers';
       import { bsc, polygon, defineChain } from 'https://esm.sh/@reown/appkit/networks';
       import {
-        BrowserProvider,
         JsonRpcProvider,
         Contract,
         getAddress,
@@ -285,8 +291,9 @@
       } from 'https://esm.sh/ethers@6.13.0';
 
       const PROJECT_ID = 'db6af3372f722385b2e4c5df24341c63';
-      const NATIVE_SENTINEL = '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE';
       const ZERO_ADDR = '0x0000000000000000000000000000000000000000';
+      const validAddr = (a) => typeof a === 'string' && isAddress(a.trim()) && a.trim().toLowerCase() !== ZERO_ADDR.toLowerCase();
+      const normAddr = (a) => getAddress(a.trim().toLowerCase());
 
       const robinhoodChain = defineChain({
         id: 4663,
@@ -303,46 +310,58 @@
       const CHAIN_META = {
         56: {
           name: 'BSC',
-          slug: 'bsc',
           chainHex: '0x38',
           rpcs: ['https://bsc-dataseed.binance.org/'],
-          nativeSymbol: 'BNB',
           wrappedSymbol: 'WBNB',
-          wrappedAddress: '0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c',
-          usdtAddress: '0x55d398326f99059fF775485246999027B3197955',
+          wrappedAddress: '0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c',
+          usdtAddress: '0x55d398326f99059ff775485246999027b3197955',
+          usdcAddress: '0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d',
         },
         137: {
           name: 'Polygon',
-          slug: 'polygon',
           chainHex: '0x89',
           rpcs: ['https://polygon-bor-rpc.publicnode.com'],
-          nativeSymbol: 'POL',
           wrappedSymbol: 'WPOL',
-          wrappedAddress: '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270',
-          usdtAddress: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359',
+          wrappedAddress: '0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270',
+          usdtAddress: null,
+          usdcAddress: '0x3c499c542cef5e3811e1192ce70d8cc03d5c3359',
         },
         4663: {
           name: 'Robinhood',
-          slug: 'robinhood',
           chainHex: '0x1237',
           rpcs: ['https://rpc.mainnet.chain.robinhood.com', 'https://robinhood-rpc.publicnode.com'],
-          nativeSymbol: 'ETH',
           wrappedSymbol: 'WETH',
           wrappedAddress: '0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73',
           usdtAddress: null,
+          usdcAddress: null,
         },
       };
 
-      const TOKEN_CATALOG = [
-        { id: 'bsc-wbnb', category: 'base', symbol: 'WBNB', address: '0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c', decimals: 18, chainId: 56, poolAddress: '0x16b9a82891338f9ba80e2d6970fdda79d1eb0dae' },
-        { id: 'bsc-usdt', category: 'base', symbol: 'USDT', address: '0x55d398326f99059fF775485246999027B3197955', decimals: 18, chainId: 56, poolAddress: '0x16b9a82891338f9ba80e2d6970fdda79d1eb0dae' },
-        { id: 'poly-wpol', category: 'base', symbol: 'WPOL', address: '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270', decimals: 18, chainId: 137, poolAddress: '0x6d9e8dbb2779853db00418d4dcf96f3987cfc9d2' },
-        { id: 'bsc-cake', category: 'nonbase', symbol: 'CAKE', address: '0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82', decimals: 18, chainId: 56, poolAddress: '' },
-        { id: 'poly-rrtr', category: 'nonbase', symbol: 'RRTR', address: ZERO_ADDR, decimals: 18, chainId: 137, poolAddress: '0xc5639cfca615a647f0ebb6ad635510a490108b94' },
-        { id: 'rh-arrow', category: 'nonbase', symbol: 'ARROW', address: '0xf2915d1e3C1B0c769d0c756Ec43F1c1f6c99cD03', decimals: 18, chainId: 4663, poolAddress: '0xE40d98D88038e0B844f844dce6Ae3c79ec01ec53' },
-        { id: 'poly-jpyc', category: 'forex', symbol: 'JPYC', address: '0xE7C3D8C9a439feDe00D2600032D5dB0Be71C3c29', decimals: 18, chainId: 137, poolAddress: '0xf31aead34d7f7652badc72dfec7d6f4cb6019c98' },
-        { id: 'poly-xsgd', category: 'forex', symbol: 'XSGD', address: '0x769434dca8b37780d87a42cb9839d34c5f0212b7', decimals: 6, chainId: 137, poolAddress: '0xd348735289d866d23019bf9b85b760210a0431c5' },
-        { id: 'poly-ausd', category: 'forex', symbol: 'AUSD', address: '0x00000000eFE302BEAA2b3e6e1b18d08D69a9012a', decimals: 6, chainId: 137, poolAddress: '0x3bfc53d1af11c0d406ce65c15b8ee874b5660110' },
+      const WALLET_FROM_TOKENS = [
+        { id: 'from-poly-wpol', symbol: 'WPOL', address: '0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270', decimals: 18, chainId: 137 },
+        { id: 'from-poly-usdc', symbol: 'USDC', address: '0x3c499c542cef5e3811e1192ce70d8cc03d5c3359', decimals: 6, chainId: 137 },
+        { id: 'from-poly-xsgd', symbol: 'XSGD', address: '0x769434dca8b37780d87a42cb9839d34c5f0212b7', decimals: 6, chainId: 137 },
+        { id: 'from-poly-jpyc', symbol: 'JPYC', address: '0xe7c3d8c9a439fede00d2600032d5db0be71c3c29', decimals: 18, chainId: 137 },
+        { id: 'from-poly-eure', symbol: 'EURe', address: '0xe0aea583266584dafbb3f9c3211d5588c73fea8d', decimals: 18, chainId: 137 },
+        { id: 'from-poly-tgbp', symbol: 'tGBP', address: '0x27f6c8289550fce67f6b50bed1f519966afe5287', decimals: 18, chainId: 137 },
+        { id: 'from-poly-ausd', symbol: 'AUSD', address: '0x00000000efe302beaa2b3e6e1b18d08d69a9012a', decimals: 6, chainId: 137 },
+        { id: 'from-bsc-wbnb', symbol: 'WBNB', address: '0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c', decimals: 18, chainId: 56 },
+        { id: 'from-bsc-usdt', symbol: 'USDT', address: '0x55d398326f99059ff775485246999027b3197955', decimals: 18, chainId: 56 },
+        { id: 'from-bsc-usdc', symbol: 'USDC', address: '0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d', decimals: 18, chainId: 56 },
+        { id: 'from-rh-weth', symbol: 'WETH', address: '0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73', decimals: 18, chainId: 4663 },
+      ];
+
+      const TO_TOKEN_CATALOG = [
+        { id: 'to-bsc-wbnb', category: 'base', symbol: 'WBNB', address: '0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c', decimals: 18, chainId: 56, poolAddress: '0x16b9a82891338f9ba80e2d6970fdda79d1eb0dae' },
+        { id: 'to-bsc-usdt', category: 'base', symbol: 'USDT', address: '0x55d398326f99059ff775485246999027b3197955', decimals: 18, chainId: 56, poolAddress: '0x16b9a82891338f9ba80e2d6970fdda79d1eb0dae' },
+        { id: 'to-poly-wpol', category: 'base', symbol: 'WPOL', address: '0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270', decimals: 18, chainId: 137, poolAddress: '0x6d9e8dbb2779853db00418d4dcf96f3987cfc9d2' },
+        { id: 'to-poly-usdc', category: 'base', symbol: 'USDC', address: '0x3c499c542cef5e3811e1192ce70d8cc03d5c3359', decimals: 6, chainId: 137, poolAddress: '0x6d9e8dbb2779853db00418d4dcf96f3987cfc9d2' },
+        { id: 'to-rh-arrow', category: 'nonbase', symbol: 'ARROW', address: '0xf2915d1e3C1B0c769d0c756Ec43F1c1f6c99cD03', decimals: 18, chainId: 4663, poolAddress: '0xE40d98D88038e0B844f844dce6Ae3c79ec01ec53' },
+        { id: 'to-poly-jpyc', category: 'forex', symbol: 'JPYC', address: '0xe7c3d8c9a439fede00d2600032d5db0be71c3c29', decimals: 18, chainId: 137, poolAddress: '0xf31aead34d7f7652badc72dfec7d6f4cb6019c98' },
+        { id: 'to-poly-xsgd', category: 'forex', symbol: 'XSGD', address: '0x769434dca8b37780d87a42cb9839d34c5f0212b7', decimals: 6, chainId: 137, poolAddress: '0xd348735289d866d23019bf9b85b760210a0431c5' },
+        { id: 'to-poly-eure', category: 'forex', symbol: 'EURe', address: '0xe0aea583266584dafbb3f9c3211d5588c73fea8d', decimals: 18, chainId: 137, poolAddress: '0x259803fca7b5e6676b514df306e3eeee8cbf17ca' },
+        { id: 'to-poly-tgbp', category: 'forex', symbol: 'tGBP', address: '0x27f6c8289550fce67f6b50bed1f519966afe5287', decimals: 18, chainId: 137, poolAddress: '' },
+        { id: 'to-poly-ausd', category: 'forex', symbol: 'AUSD', address: '0x00000000efe302beaa2b3e6e1b18d08d69a9012a', decimals: 6, chainId: 137, poolAddress: '0x3bfc53d1af11c0d406ce65c15b8ee874b5660110' },
       ];
 
       const ERC20_ABI = ['function balanceOf(address) view returns (uint256)'];
@@ -365,7 +384,8 @@
       let lastConnectedAddress = null;
       let execMode = 'manual';
       let activeCategory = 'all';
-      let selectedToken = TOKEN_CATALOG[0];
+      let selectedFromToken = WALLET_FROM_TOKENS[0];
+      let selectedToToken = null;
       const addedInWalletSet = new Set();
       const heldBalancesMap = new Map();
 
@@ -378,8 +398,8 @@
         box.scrollTop = box.scrollHeight;
       }
 
-      function isValidContractAddr(addr) {
-        return typeof addr === 'string' && isAddress(addr) && addr.toLowerCase() !== ZERO_ADDR.toLowerCase();
+      function keyFor(chainId, addr) {
+        return `${chainId}:${(addr || '').toLowerCase()}`;
       }
 
       async function getWorkingProvider(chainId) {
@@ -397,105 +417,73 @@
         throw lastErr || new Error(`All RPCs failed for chain ${chainId}`);
       }
 
-      async function getSignerProvider() {
-        const raw = modal.getWalletProvider?.();
-        if (!raw) throw new Error('Connect your wallet first.');
-        return { raw, provider: new BrowserProvider(raw) };
-      }
-
-      async function ensureWalletChain(rawProvider, targetChainId) {
-        const meta = CHAIN_META[targetChainId];
-        try {
-          await rawProvider.request({
-            method: 'wallet_switchEthereumChain',
-            params: [{ chainId: meta.chainHex }],
-          });
-        } catch (err) {
-          if (err?.code === 4902 && targetChainId === 4663) {
-            await rawProvider.request({
-              method: 'wallet_addEthereumChain',
-              params: [
-                {
-                  chainId: meta.chainHex,
-                  chainName: 'Robinhood Chain',
-                  nativeCurrency: { name: 'ETH', symbol: 'ETH', decimals: 18 },
-                  rpcUrls: CHAIN_META[4663].rpcs,
-                  blockExplorers: {
-                    default: { name: 'Blockscout', url: 'https://robinhoodchain.blockscout.com' },
-                  },
-                },
-              ],
-            });
-          } else {
-            throw err;
-          }
-        }
-      }
-
-      function tokenKey(token) {
-        return `${token.chainId}:${(token.address || '').toLowerCase()}`;
-      }
-
       function hasTokenInWallet(token) {
-        if (!isValidContractAddr(token?.address)) return false;
-        if (addedInWalletSet.has(tokenKey(token))) return true;
-        return (heldBalancesMap.get(tokenKey(token)) || 0n) > 0n;
+        if (!validAddr(token?.address)) return false;
+        if (addedInWalletSet.has(keyFor(token.chainId, token.address))) return true;
+        return (heldBalancesMap.get(keyFor(token.chainId, token.address)) || 0n) > 0n;
       }
 
-      function formatHeldForToken(token) {
-        if (!token) return '0.0000';
-        const bal = heldBalancesMap.get(tokenKey(token)) || 0n;
-        return `${Number(formatUnits(bal, token.decimals || 18)).toFixed(4)} ${token.symbol}`;
-      }
-
-      function syncDropdownAndInput() {
-        const selectEl = document.getElementById('token-dropdown');
+      function syncFromDropdownAndSummary() {
+        const selectEl = document.getElementById('from-token-select');
+        const prevVal = selectEl.value || selectedFromToken?.id;
         selectEl.innerHTML = '';
-        TOKEN_CATALOG.forEach((t) => {
+
+        WALLET_FROM_TOKENS.forEach((t) => {
+          const bal = heldBalancesMap.get(keyFor(t.chainId, t.address)) || 0n;
+          const balNum = Number(formatUnits(bal, t.decimals || 18));
           const opt = document.createElement('option');
           opt.value = t.id;
-          opt.textContent = `${t.symbol} — ${CHAIN_META[t.chainId].name} (${t.chainId})`;
-          if (selectedToken && t.id === selectedToken.id) opt.selected = true;
+          opt.textContent = `${t.symbol} (${CHAIN_META[t.chainId].name}) · ${balNum.toFixed(4)}`;
+          if (t.id === prevVal) opt.selected = true;
           selectEl.appendChild(opt);
         });
 
-        const active = selectedToken || TOKEN_CATALOG[0];
-        const isRh = active.chainId === 4663;
-        document.getElementById('selected-token-label').textContent = `${active.symbol} (${CHAIN_META[active.chainId].name})`;
-        document.getElementById('selected-engine-label').textContent = isRh ? 'KyberSwap Aggregator' : 'RotonRouter';
-        document.getElementById('dropdown-token-balance').textContent = formatHeldForToken(active);
-        document.getElementById('amount-token-symbol').textContent = active.symbol;
+        selectedFromToken = WALLET_FROM_TOKENS.find((t) => t.id === selectEl.value) || WALLET_FROM_TOKENS[0];
+        const fromBal = heldBalancesMap.get(keyFor(selectedFromToken.chainId, selectedFromToken.address)) || 0n;
+        document.getElementById('from-token-balance').textContent =
+          `${Number(formatUnits(fromBal, selectedFromToken.decimals || 18)).toFixed(4)} ${selectedFromToken.symbol}`;
+        document.getElementById('amount-from-symbol').textContent = selectedFromToken.symbol;
+        document.getElementById('summary-from-label').textContent =
+          `${selectedFromToken.symbol} (${CHAIN_META[selectedFromToken.chainId].name})`;
+
+        if (selectedToToken) {
+          document.getElementById('summary-to-label').textContent =
+            `${selectedToToken.symbol} (${CHAIN_META[selectedToToken.chainId].name})`;
+          document.getElementById('selected-engine-label').textContent =
+            selectedToToken.chainId === 4663 ? 'KyberSwap Aggregator' : 'RotonRouter';
+        }
+      }
+
+      function selectToToken(token) {
+        selectedToToken = token;
+        syncFromDropdownAndSummary();
+        logMsg(`[TO TOKEN] Selected ${token.symbol} on ${CHAIN_META[token.chainId].name} (${token.chainId}).`);
       }
 
       async function addTokenToWallet(token) {
-        if (!isValidContractAddr(token?.address)) {
-          logMsg(`[ADD TOKEN] ${token.symbol} has no valid token address yet.`, true);
-          return false;
+        if (!validAddr(token?.address)) {
+          logMsg(`[ADD TOKEN] ${token.symbol} has no valid contract address.`, true);
+          return;
         }
-        const { raw } = await getSignerProvider();
-        await ensureWalletChain(raw, token.chainId);
+        const raw = modal.getWalletProvider?.();
+        if (!raw) {
+          logMsg('[ADD TOKEN] Connect wallet first.', true);
+          return;
+        }
         await raw.request({
           method: 'wallet_watchAsset',
           params: {
             type: 'ERC20',
             options: {
-              address: getAddress(token.address),
+              address: normAddr(token.address),
               symbol: token.symbol.slice(0, 11),
               decimals: Number(token.decimals || 18),
             },
           },
         });
-        addedInWalletSet.add(tokenKey(token));
-        selectToken(token);
+        addedInWalletSet.add(keyFor(token.chainId, token.address));
+        selectToToken(token);
         renderTable();
-        logMsg(`[ADD TOKEN] ${token.symbol} added to wallet. Select button is now active.`);
-        return true;
-      }
-
-      function selectToken(token) {
-        selectedToken = token;
-        syncDropdownAndInput();
-        logMsg(`[SELECT] Selected ${token.symbol} on ${CHAIN_META[token.chainId].name} (${token.chainId}).`);
       }
 
       async function refreshAllBalances() {
@@ -504,15 +492,20 @@
           const { provider: bscPub } = await getWorkingProvider(56);
           const bnb = await bscPub.getBalance(walletAddress);
           document.getElementById('bal-bsc-bnb').textContent = `${Number(formatUnits(bnb, 18)).toFixed(4)} BNB`;
-          if (isValidContractAddr(CHAIN_META[56].wrappedAddress)) {
-            const wbnb = await new Contract(getAddress(CHAIN_META[56].wrappedAddress), ERC20_ABI, bscPub).balanceOf(walletAddress);
+          if (validAddr(CHAIN_META[56].wrappedAddress)) {
+            const wbnb = await new Contract(normAddr(CHAIN_META[56].wrappedAddress), ERC20_ABI, bscPub).balanceOf(walletAddress);
             document.getElementById('bal-bsc-wbnb').textContent = `WBNB: ${Number(formatUnits(wbnb, 18)).toFixed(4)}`;
-            heldBalancesMap.set(`56:${CHAIN_META[56].wrappedAddress.toLowerCase()}`, BigInt(wbnb));
+            heldBalancesMap.set(keyFor(56, CHAIN_META[56].wrappedAddress), BigInt(wbnb));
           }
-          if (isValidContractAddr(CHAIN_META[56].usdtAddress)) {
-            const usdt = await new Contract(getAddress(CHAIN_META[56].usdtAddress), ERC20_ABI, bscPub).balanceOf(walletAddress);
+          if (validAddr(CHAIN_META[56].usdtAddress)) {
+            const usdt = await new Contract(normAddr(CHAIN_META[56].usdtAddress), ERC20_ABI, bscPub).balanceOf(walletAddress);
             document.getElementById('bal-bsc-usdt').textContent = `${Number(formatUnits(usdt, 18)).toFixed(2)} USDT`;
-            heldBalancesMap.set(`56:${CHAIN_META[56].usdtAddress.toLowerCase()}`, BigInt(usdt));
+            heldBalancesMap.set(keyFor(56, CHAIN_META[56].usdtAddress), BigInt(usdt));
+          }
+          if (validAddr(CHAIN_META[56].usdcAddress)) {
+            const usdc = await new Contract(normAddr(CHAIN_META[56].usdcAddress), ERC20_ABI, bscPub).balanceOf(walletAddress);
+            document.getElementById('bal-bsc-usdc').textContent = `USDC: ${Number(formatUnits(usdc, 18)).toFixed(2)}`;
+            heldBalancesMap.set(keyFor(56, CHAIN_META[56].usdcAddress), BigInt(usdc));
           }
         } catch (e) {
           logMsg(`[BSC BALANCE] ${e.message}`, true);
@@ -522,10 +515,10 @@
           const { provider: polyPub } = await getWorkingProvider(137);
           const pol = await polyPub.getBalance(walletAddress);
           document.getElementById('bal-poly-pol').textContent = `${Number(formatUnits(pol, 18)).toFixed(4)} POL`;
-          if (isValidContractAddr(CHAIN_META[137].wrappedAddress)) {
-            const wpol = await new Contract(getAddress(CHAIN_META[137].wrappedAddress), ERC20_ABI, polyPub).balanceOf(walletAddress);
+          if (validAddr(CHAIN_META[137].wrappedAddress)) {
+            const wpol = await new Contract(normAddr(CHAIN_META[137].wrappedAddress), ERC20_ABI, polyPub).balanceOf(walletAddress);
             document.getElementById('bal-poly-wpol').textContent = `WPOL: ${Number(formatUnits(wpol, 18)).toFixed(4)}`;
-            heldBalancesMap.set(`137:${CHAIN_META[137].wrappedAddress.toLowerCase()}`, BigInt(wpol));
+            heldBalancesMap.set(keyFor(137, CHAIN_META[137].wrappedAddress), BigInt(wpol));
           }
         } catch (e) {
           logMsg(`[POLYGON BALANCE] ${e.message}`, true);
@@ -536,33 +529,34 @@
           const eth = await rhPub.getBalance(walletAddress);
           document.getElementById('bal-rh-eth').textContent = `${Number(formatUnits(eth, 18)).toFixed(4)} ETH`;
           document.getElementById('bal-rh-status').textContent = `RPC: ${new URL(rpcUrl).hostname}`;
-          if (isValidContractAddr(CHAIN_META[4663].wrappedAddress)) {
-            const weth = await new Contract(getAddress(CHAIN_META[4663].wrappedAddress), ERC20_ABI, rhPub).balanceOf(walletAddress);
+          if (validAddr(CHAIN_META[4663].wrappedAddress)) {
+            const weth = await new Contract(normAddr(CHAIN_META[4663].wrappedAddress), ERC20_ABI, rhPub).balanceOf(walletAddress);
             document.getElementById('bal-rh-weth').textContent = `WETH: ${Number(formatUnits(weth, 18)).toFixed(4)}`;
-            heldBalancesMap.set(`4663:${CHAIN_META[4663].wrappedAddress.toLowerCase()}`, BigInt(weth));
+            heldBalancesMap.set(keyFor(4663, CHAIN_META[4663].wrappedAddress), BigInt(weth));
           }
         } catch (e) {
           document.getElementById('bal-rh-status').textContent = 'Robinhood RPC error';
           logMsg(`[ROBINHOOD BALANCE] ${e.message}`, true);
         }
 
-        for (const t of TOKEN_CATALOG) {
-          if (!isValidContractAddr(t.address) || t.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase()) continue;
+        const allTracked = [...WALLET_FROM_TOKENS, ...TO_TOKEN_CATALOG];
+        for (const t of allTracked) {
+          if (!validAddr(t.address)) continue;
           try {
             const { provider } = await getWorkingProvider(t.chainId);
-            const bal = await new Contract(getAddress(t.address), ERC20_ABI, provider).balanceOf(walletAddress);
-            heldBalancesMap.set(tokenKey(t), BigInt(bal));
+            const bal = await new Contract(normAddr(t.address), ERC20_ABI, provider).balanceOf(walletAddress);
+            heldBalancesMap.set(keyFor(t.chainId, t.address), BigInt(bal));
           } catch (_) {}
         }
 
-        syncDropdownAndInput();
+        syncFromDropdownAndSummary();
         renderTable();
       }
 
       function renderTable() {
         const tbody = document.getElementById('token-table-body');
         tbody.innerHTML = '';
-        const rows = TOKEN_CATALOG.filter((t) => activeCategory === 'all' || t.category === activeCategory);
+        const rows = TO_TOKEN_CATALOG.filter((t) => activeCategory === 'all' || t.category === activeCategory);
 
         rows.forEach((t) => {
           const isRh = t.chainId === 4663;
@@ -586,7 +580,7 @@
 
           tr.querySelector('.action-btn').onclick = async () => {
             if (inWallet) {
-              selectToken(t);
+              selectToToken(t);
             } else {
               try {
                 await addTokenToWallet(t);
@@ -605,7 +599,11 @@
         document.getElementById('active-mode-badge').textContent = isAuto ? 'AUTOMATIC' : 'MANUAL';
         document.getElementById('manual-panel').style.display = isAuto ? 'none' : 'block';
         document.getElementById('manual-tokens-section').style.display = isAuto ? 'none' : 'block';
-        document.getElementById('auto-panel').style.display = isAuto ? 'flex' : 'none';
+
+        const autoPanel = document.getElementById('auto-panel');
+        const autoBtn = document.getElementById('btn-run-auto');
+        autoPanel.style.display = isAuto ? 'flex' : 'none';
+        autoBtn.disabled = !isAuto;
 
         document.getElementById('mode-manual-btn').className = !isAuto
           ? 'rounded-lg bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 cursor-pointer'
@@ -615,15 +613,11 @@
           : 'rounded-lg px-4 py-2 text-xs font-bold text-slate-300 hover:text-white cursor-pointer';
       }
 
-      document.getElementById('token-dropdown').onchange = (e) => {
-        const found = TOKEN_CATALOG.find((t) => t.id === e.target.value);
-        if (found) selectToken(found);
-      };
+      document.getElementById('from-token-select').onchange = syncFromDropdownAndSummary;
 
-      document.getElementById('btn-use-held-bal').onclick = () => {
-        const active = selectedToken || TOKEN_CATALOG[0];
-        const balWei = heldBalancesMap.get(tokenKey(active)) || 0n;
-        document.getElementById('trade-amount').value = formatUnits(balWei, active.decimals || 18);
+      document.getElementById('btn-use-from-bal').onclick = () => {
+        const bal = heldBalancesMap.get(keyFor(selectedFromToken.chainId, selectedFromToken.address)) || 0n;
+        document.getElementById('trade-amount').value = formatUnits(bal, selectedFromToken.decimals || 18);
       };
 
       document.getElementById('connect-wallet').onclick = () => modal.open();
@@ -660,46 +654,53 @@
             const sym = String(p?.attributes?.name || '').split('/')[0]?.trim();
             const tokAddr = String(p?.relationships?.base_token?.data?.id || '').replace('bsc_', '');
             const poolAddr = String(p?.relationships?.pool?.data?.id || '').replace('bsc_', '');
-            if (sym && /^0x[a-fA-F0-9]{40}$/.test(tokAddr) && /^0x[a-fA-F0-9]{40}$/.test(poolAddr)) {
+            if (sym && validAddr(tokAddr) && validAddr(poolAddr)) {
               const id = `gt-bsc-${tokAddr.toLowerCase()}`;
-              if (!TOKEN_CATALOG.some((x) => x.id === id)) {
-                TOKEN_CATALOG.push({
+              if (!TO_TOKEN_CATALOG.some((x) => x.id === id)) {
+                TO_TOKEN_CATALOG.push({
                   id,
                   category: 'nonbase',
                   symbol: sym.toUpperCase(),
-                  address: getAddress(tokAddr),
+                  address: normAddr(tokAddr),
                   decimals: 18,
                   chainId: 56,
-                  poolAddress: getAddress(poolAddr),
+                  poolAddress: normAddr(poolAddr),
                 });
               }
             }
           }
           await refreshAllBalances();
-          logMsg('[SYNC] Swapable Tokens Table & drop-down updated.');
+          logMsg('[SYNC] Swapable Tokens Table updated.');
         } catch (e) {
           logMsg(`[SYNC WARN] ${e.message}`, true);
         }
       };
 
       document.getElementById('btn-manual-buy').onclick = () => {
-        const active = selectedToken || TOKEN_CATALOG[0];
         const amt = document.getElementById('trade-amount').value.trim();
-        logMsg(`[MANUAL UI] Buy ${amt} ${active.symbol} (${active.chainId}) ready for execution wiring next.`);
+        if (!selectedToToken) {
+          logMsg('[MANUAL UI] Select a To token from the table first.', true);
+          return;
+        }
+        logMsg(`[MANUAL UI] Ready: ${amt} ${selectedFromToken.symbol} → ${selectedToToken.symbol} (${CHAIN_META[selectedToToken.chainId].name}).`);
       };
 
       document.getElementById('btn-manual-sell').onclick = () => {
-        const active = selectedToken || TOKEN_CATALOG[0];
         const amt = document.getElementById('trade-amount').value.trim();
-        logMsg(`[MANUAL UI] Sell-back ${amt} ${active.symbol} (${active.chainId}) ready for execution wiring next.`);
+        if (!selectedToToken) {
+          logMsg('[MANUAL UI] Select a To token from the table first.', true);
+          return;
+        }
+        logMsg(`[MANUAL UI] Ready: Sell-back ${amt} ${selectedToToken.symbol} → ${selectedFromToken.symbol}.`);
       };
 
       document.getElementById('btn-run-auto').onclick = () => {
+        if (execMode !== 'auto') return;
         logMsg('[AUTO UI] Automatic % rise token selection & 3-stage cycle ready for execution wiring next.');
       };
 
       modal.subscribeAccount((state) => {
-        const nextAddr = state.isConnected && state.address ? getAddress(state.address) : null;
+        const nextAddr = state.isConnected && state.address ? normAddr(state.address) : null;
         if (nextAddr === lastConnectedAddress) return;
         lastConnectedAddress = nextAddr;
         walletAddress = nextAddr;
@@ -715,12 +716,12 @@
           btnConnect.textContent = 'Connect Wallet';
           btnDisconnect.style.display = 'none';
           heldBalancesMap.clear();
-          syncDropdownAndInput();
+          syncFromDropdownAndSummary();
           renderTable();
         }
       });
 
-      syncDropdownAndInput();
+      syncFromDropdownAndSummary();
       applyModeUI();
       renderTable();
     </script>
