@@ -13,7 +13,7 @@
           <div>
             <h1 class="text-lg font-bold text-emerald-400">ROTON Step 2 — KyberSwap Aggregator</h1>
             <p class="text-xs text-slate-400">
-              Quote (`GET /routes`), Build (`POST /route/build`), Simulate (`eth_call`), and optional Swap.
+              Quote (`GET /routes`), Build (`POST /route/build`), Allowance/Sim Check, and Swap.
             </p>
           </div>
           <button
@@ -34,7 +34,6 @@
             >
               <option value="56">56 — BSC (bsc)</option>
               <option value="137">137 — Polygon (polygon)</option>
-              <option value="4663">4663 — Robinhood (robinhood)</option>
             </select>
           </div>
           <div>
@@ -177,16 +176,31 @@
       const CHAIN_SLUGS = {
         56: 'bsc',
         137: 'polygon',
-        4663: 'robinhood',
       };
 
       const PUBLIC_RPCS = {
         56: 'https://bsc-dataseed.binance.org/',
         137: 'https://polygon-bor-rpc.publicnode.com',
-        4663: 'https://rpc.mainnet.chain.robinhood.com',
+      };
+
+      // Default presets so switching chains auto-loads matching token addresses & decimals
+      const CHAIN_PRESETS = {
+        56: {
+          tokenIn: '0x55d398326f99059fF775485246999027B3197955', // BSC USDT
+          tokenOut: '0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c', // WBNB
+          decimals: 18,
+          amount: '1',
+        },
+        137: {
+          tokenIn: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359', // Polygon native USDC
+          tokenOut: '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270', // WPOL
+          decimals: 6,
+          amount: '1',
+        },
       };
 
       const ERC20_ABI = [
+        'function balanceOf(address owner) view returns (uint256)',
         'function allowance(address owner, address spender) view returns (uint256)',
         'function approve(address spender, uint256 amount) returns (bool)',
       ];
@@ -197,6 +211,23 @@
 
       const statusEl = document.getElementById('ks-status');
       const jsonEl = document.getElementById('ks-json');
+      const chainSelect = document.getElementById('ks-chain');
+
+      function applyChainPreset(chainId) {
+        const preset = CHAIN_PRESETS[chainId];
+        if (!preset) return;
+        document.getElementById('ks-token-in').value = preset.tokenIn;
+        document.getElementById('ks-token-out').value = preset.tokenOut;
+        document.getElementById('ks-decimals').value = String(preset.decimals);
+        document.getElementById('ks-amount').value = preset.amount;
+        latestQuote = null;
+        latestBuiltTx = null;
+        setStatus(`Loaded ${CHAIN_SLUGS[chainId]} (${chainId}) preset tokens.`);
+      }
+
+      chainSelect.addEventListener('change', () => {
+        applyChainPreset(Number(chainSelect.value));
+      });
 
       function setStatus(msg, isError = false) {
         statusEl.textContent = msg;
@@ -215,9 +246,6 @@
       }
 
       function getReadProvider(chainId) {
-        if (window.ethereum) {
-          return new ethers.BrowserProvider(window.ethereum);
-        }
         return new JsonRpcProvider(PUBLIC_RPCS[chainId], chainId);
       }
 
@@ -233,14 +261,12 @@
       }
 
       async function fetchKyberRoute() {
-        const chainId = Number(document.getElementById('ks-chain').value);
+        const chainId = Number(chainSelect.value);
         const chainSlug = CHAIN_SLUGS[chainId];
         if (!chainSlug) throw new Error(`Unsupported KyberSwap chainId ${chainId}`);
 
-        const tokenInRaw = document.getElementById('ks-token-in').value.trim();
-        const tokenOutRaw = document.getElementById('ks-token-out').value.trim();
-        const tokenIn = getAddress(tokenInRaw);
-        const tokenOut = getAddress(tokenOutRaw);
+        const tokenIn = getAddress(document.getElementById('ks-token-in').value.trim());
+        const tokenOut = getAddress(document.getElementById('ks-token-out').value.trim());
 
         const humanAmt = document.getElementById('ks-amount').value.trim();
         const decimals = Number(document.getElementById('ks-decimals').value || 18);
@@ -318,8 +344,18 @@
             ? ethers.toBeHex(BigInt(bData.transactionValue))
             : '0x0';
 
-        // Preflight simulation via eth_call (does not broadcast or spend gas)
         const provider = getReadProvider(latestQuote.chainId);
+        let allowanceWei = null;
+        let balanceWei = null;
+        let needsApproval = false;
+
+        if (walletAddress && latestQuote.tokenIn.toLowerCase() !== NATIVE_SENTINEL.toLowerCase()) {
+          const erc20 = new Contract(latestQuote.tokenIn, ERC20_ABI, provider);
+          allowanceWei = (await erc20.allowance(walletAddress, routerAddress)).toString();
+          balanceWei = (await erc20.balanceOf(walletAddress)).toString();
+          needsApproval = BigInt(allowanceWei) < BigInt(latestQuote.amountInWei);
+        }
+
         let simOk = false;
         let simError = null;
         try {
@@ -343,6 +379,9 @@
           to: routerAddress,
           data: calldata,
           value: txValueHex,
+          allowanceWei,
+          balanceWei,
+          needsApproval,
           simOk,
           simError,
         };
@@ -351,7 +390,7 @@
 
       async function ensureAllowanceIfErc20(browserProvider, tokenIn, spender, owner, amountInWei) {
         if (tokenIn.toLowerCase() === NATIVE_SENTINEL.toLowerCase()) {
-          return; // Native token uses msg.value, no ERC-20 approve needed
+          return;
         }
         const signer = await browserProvider.getSigner();
         const tokenContract = new Contract(tokenIn, ERC20_ABI, signer);
@@ -359,7 +398,6 @@
         const needed = BigInt(amountInWei);
 
         if (currentAllowance < needed) {
-          // Some tokens (like USDT) can require resetting non-zero allowance to 0 first
           if (currentAllowance > 0n) {
             const resetTx = await tokenContract.approve(spender, 0n);
             await resetTx.wait();
@@ -430,11 +468,16 @@
 
       document.getElementById('btn-build-sim').onclick = async () => {
         try {
-          setStatus('Building calldata & running eth_call simulation...');
+          setStatus('Building calldata & checking allowance + eth_call simulation...');
           const built = await buildAndSimulateRoute();
           jsonEl.textContent = JSON.stringify(built, null, 2);
           if (built.simOk) {
             setStatus(`Built & simulated OK on ${built.chainSlug} -> router ${built.to}`);
+          } else if (built.needsApproval) {
+            setStatus(
+              `Simulation reverted because token allowance is insufficient (needsApproval: true). Click "3. Approve & Send Swap" to approve first.`,
+              true
+            );
           } else {
             setStatus(`Built calldata, but eth_call simulation failed: ${built.simError}`, true);
           }
@@ -453,5 +496,4 @@
       };
     </script>
   </body>
-  </html>
-  
+</html>
