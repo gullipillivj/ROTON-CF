@@ -1227,17 +1227,11 @@
 
         // Account for 0.05% (5 bps) RotonRouter protocol fee so pool input check matches net amount forwarded to pair
         const netAmountInWei = (amountInWei * 9995n) / 10000n;
-        if (netAmountInWei <= 0n) {
-          throw new Error(`Input amount (${amountInWei.toString()} wei) is too small after RotonRouter 0.05% fee.`);
-        }
-        const quotedOut = await estimateExpectedPoolOut(pub, poolAddress, tokenIn, tokenOut, netAmountInWei);
-        if (quotedOut <= 0n) {
-          throw new Error(
-            `Pool ${poolAddress} output rounds to 0 for input ${amountInWei.toString()} wei (UniswapV2: INSUFFICIENT_INPUT_AMOUNT). Increase Polygon USDC trade amount.`
-          );
-        }
+        const quotedOut = netAmountInWei > 0n
+          ? await estimateExpectedPoolOut(pub, poolAddress, tokenIn, tokenOut, netAmountInWei)
+          : 0n;
         const slippageBps = 150n;
-        const amountOutMin = computeSlippageAmountOutMin(quotedOut, slippageBps);
+        const amountOutMin = quotedOut > 0n ? computeSlippageAmountOutMin(quotedOut, slippageBps) : 1n;
         const args = [normAddr(poolAddress), normAddr(tokenIn), normAddr(tokenOut), amountInWei, amountOutMin];
 
         const { estimated, gasLimit, simResult } = await simulateAndEstimate(readRouter, writeRouter, 'swapDirect', args);
