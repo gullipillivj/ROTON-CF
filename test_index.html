@@ -855,18 +855,63 @@
         }
       }
 
+      const UNISWAP_V2_PAIR_ABI = [
+        'function getReserves() view returns (uint112 reserve0, uint112 reserve1, uint32 blockTimestampLast)',
+        'function token0() view returns (address)',
+        'function token1() view returns (address)',
+      ];
+
+      function computeSlippageAmountOutMin(expectedOutWei, slippageBps = 150n) {
+        if (expectedOutWei <= 0n) return 1n;
+        const minOut = (expectedOutWei * (10000n - slippageBps)) / 10000n;
+        return minOut > 0n ? minOut : 1n;
+      }
+
+      async function estimateExpectedPoolOut(pub, poolAddress, tokenIn, tokenOut, amountInWei) {
+        if (!validAddr(poolAddress)) return 0n;
+        try {
+          const pair = new Contract(normAddr(poolAddress), UNISWAP_V2_PAIR_ABI, pub);
+          const [t0, t1, reserves] = await Promise.all([
+            pair.token0(),
+            pair.token1(),
+            pair.getReserves(),
+          ]);
+          const tIn = normAddr(tokenIn).toLowerCase();
+          const tOut = normAddr(tokenOut).toLowerCase();
+          let reserveIn = 0n;
+          let reserveOut = 0n;
+          if (t0.toLowerCase() === tIn && t1.toLowerCase() === tOut) {
+            reserveIn = BigInt(reserves[0]);
+            reserveOut = BigInt(reserves[1]);
+          } else if (t1.toLowerCase() === tIn && t0.toLowerCase() === tOut) {
+            reserveIn = BigInt(reserves[1]);
+            reserveOut = BigInt(reserves[0]);
+          }
+          if (reserveIn <= 0n || reserveOut <= 0n || amountInWei <= 0n) return 0n;
+          // Standard x*y=k with 997/1000 fee approximation for non-zero slippage floor
+          const amountInWithFee = amountInWei * 997n;
+          const numerator = amountInWithFee * reserveOut;
+          const denominator = reserveIn * 1000n + amountInWithFee;
+          return denominator > 0n ? numerator / denominator : 0n;
+        } catch (_) {
+          return 0n;
+        }
+      }
+
       async function simulateAndEstimate(readContract, writeContract, method, args, overrides = {}) {
         const simOverrides = walletAddress ? { from: normAddr(walletAddress), ...overrides } : overrides;
+        let simResult = null;
         if (typeof readContract[method]?.staticCall === 'function') {
-          await readContract[method].staticCall(...args, simOverrides);
+          simResult = await readContract[method].staticCall(...args, simOverrides);
         }
         try {
           const estimated = await writeContract[method].estimateGas(...args, overrides);
-          const gasLimit = (estimated * 120n) / 100n;
-          return { estimated, gasLimit };
-        } catch (_) {
-          const fallbackLimit = method === 'deposit' || method === 'withdraw' ? 120000n : 350000n;
-          return { estimated: fallbackLimit, gasLimit: fallbackLimit };
+          const gasLimit = (estimated * 125n) / 100n;
+          return { estimated, gasLimit, simResult };
+        } catch (estErr) {
+          const fallbackLimit = method === 'deposit' || method === 'withdraw' ? 140000n : 400000n;
+          logMsg(`[GAS ESTIMATE WARN] Using fallback gas ${fallbackLimit.toString()} (${estErr?.shortMessage || estErr?.message || estErr})`, true);
+          return { estimated: fallbackLimit, gasLimit: fallbackLimit, simResult };
         }
       }
 
@@ -1165,10 +1210,17 @@
 
         const readRouter = new Contract(rAddr, ROTON_ROUTER_ABI, pub);
         const writeRouter = new Contract(rAddr, ROTON_ROUTER_ABI, signer);
-        const args = [normAddr(poolAddress), normAddr(tokenIn), normAddr(tokenOut), amountInWei, 1n];
 
-        const { estimated, gasLimit } = await simulateAndEstimate(readRouter, writeRouter, 'swapDirect', args);
-        logMsg(`[ROTON ROUTER] Simulated swapDirect · est. gas ${estimated.toString()} (limit ${gasLimit.toString()})`);
+        const quotedOut = await estimateExpectedPoolOut(pub, poolAddress, tokenIn, tokenOut, amountInWei);
+        const slippageBps = 150n; // 1.5% slippage (within 1-2% target)
+        const amountOutMin = computeSlippageAmountOutMin(quotedOut, slippageBps);
+        const args = [normAddr(poolAddress), normAddr(tokenIn), normAddr(tokenOut), amountInWei, amountOutMin];
+
+        const { estimated, gasLimit, simResult } = await simulateAndEstimate(readRouter, writeRouter, 'swapDirect', args);
+        const simOut = simResult !== null && simResult !== undefined ? BigInt(simResult).toString() : quotedOut.toString();
+        logMsg(
+          `[ROTON ROUTER] Simulated swapDirect · estOut=${simOut}, amountOutMin=${amountOutMin.toString()} (1.5% slip), est. gas=${estimated.toString()} (limit=${gasLimit.toString()})`
+        );
 
         const tx = await writeRouter.swapDirect(...args, { gasLimit });
         return tx.hash;
