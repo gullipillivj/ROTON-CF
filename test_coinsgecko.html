@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ROTON — CoinGecko / GeckoTerminal Discovery Test (4 Categories)</title>
+    <title>ROTON — V2 Discovery Test (All 4 Categories)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
       body {
@@ -24,9 +24,9 @@
       <header class="rounded-xl border border-slate-800 bg-slate-900 p-4">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div>
-            <h1 class="text-lg font-bold text-emerald-400">ROTON Discovery Test (All 4 Categories)</h1>
+            <h1 class="text-lg font-bold text-emerald-400">ROTON V2 Discovery (4 Categories)</h1>
             <p class="text-xs text-slate-400 mt-1">
-              Pure fetch + EVM JSON-RPC verification (no external module CDN required).
+              Test all 4 categories individually or together in memory with no VPS file writes.
             </p>
           </div>
           <button
@@ -105,14 +105,15 @@
     </div>
 
     <script>
+      // Pure fetch + raw EVM JSON-RPC verification (no external module CDN required)
       const ZERO_ADDR = '0x0000000000000000000000000000000000000000';
       const GT_API_BASE = 'https://api.geckoterminal.com/api/v2';
 
-      // Method selectors (keccak256 first 4 bytes):
-      // token0() -> 0x0dfe1681
-      // token1() -> 0xd21220a7
-      // getReserves() -> 0x0902f1ac
-      // decimals() -> 0x313ce567
+      // Standard EVM function selectors:
+      // token0()       -> 0x0dfe1681
+      // token1()       -> 0xd21220a7
+      // getReserves()  -> 0x0902f1ac
+      // decimals()     -> 0x313ce567
       const SEL_TOKEN0 = '0x0dfe1681';
       const SEL_TOKEN1 = '0xd21220a7';
       const SEL_GET_RESERVES = '0x0902f1ac';
@@ -397,13 +398,13 @@
         return results;
       }
 
-      // 1. Base Tokens (BSC)
+      // Category 1: BSC Base Tokens
       async function buildBaseTokensList() {
         const rpcUrl = await getWorkingRpc('bsc', BSC_RPCS);
         return fetchSeededTokenList('bsc', 'bsc', rpcUrl, BSC_BASE_TOKENS, 'base');
       }
 
-      // 2. Non-Base Tokens (BSC)
+      // Category 2: BSC Non-Base Tokens
       async function buildNonBaseTokensList() {
         const rpcUrl = await getWorkingRpc('bsc', BSC_RPCS);
         const map = new Map();
@@ -445,13 +446,13 @@
         return verified;
       }
 
-      // 3. Polygon Forex
+      // Category 3: Polygon Forex Tokens
       async function buildPolygonForexList() {
         const rpcUrl = await getWorkingRpc('polygon', POLYGON_RPCS);
         return fetchSeededTokenList('polygon_pos', 'polygon', rpcUrl, POLYGON_FOREX_TOKENS, 'forex');
       }
 
-      // 4. Trending 24h (BSC)
+      // Category 4: Dedicated BSC Trending 24h Pools
       async function buildTrending24hList() {
         const rpcUrl = await getWorkingRpc('bsc', BSC_RPCS);
         const tJson = await fetchJson(`${GT_API_BASE}/networks/bsc/trending_pools?duration=24h&page=1`);
@@ -485,7 +486,7 @@
         );
       }
 
-      // All 4 Categories
+      // Category 5: Test All 4 Categories
       async function buildAllFourCategories() {
         const [base, nonbase, forex, trending] = await Promise.all([
           buildBaseTokensList(),
@@ -511,6 +512,8 @@
         };
       }
 
+      let currentList = [];
+
       const labelEl = document.getElementById('active-list-label');
       const countEl = document.getElementById('item-count');
       const statusBox = document.getElementById('status-box');
@@ -525,6 +528,7 @@
       }
 
       function renderList(title, items) {
+        currentList = items;
         labelEl.textContent = `Active List: ${title}`;
         countEl.textContent = `${items.length} items`;
         cardsEl.innerHTML = '';
@@ -610,6 +614,7 @@
       document.getElementById('btn-all').onclick = () =>
         runAction('All 4 Categories Combined', buildAllFourCategories);
       document.getElementById('btn-clear').onclick = () => {
+        currentList = [];
         cardsEl.innerHTML = '';
         labelEl.textContent = 'Active List: None';
         countEl.textContent = '0 items';
