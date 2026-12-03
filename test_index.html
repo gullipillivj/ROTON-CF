@@ -765,6 +765,21 @@
         return { wei: latest, formatted: formatUnits(latest, decimals || 18) };
       }
 
+      async function waitForTxReceiptResilient(pub, walletProvider, txHash, timeoutMs = 120000) {
+        const start = Date.now();
+        while (Date.now() - start < timeoutMs) {
+          for (const prov of [pub, walletProvider]) {
+            if (!prov || typeof prov.getTransactionReceipt !== 'function') continue;
+            try {
+              const receipt = await prov.getTransactionReceipt(txHash);
+              if (receipt) return receipt;
+            } catch (_) {}
+          }
+          await new Promise((r) => setTimeout(r, 2000));
+        }
+        throw new Error(`Confirmation polling exceeded ${Math.round(timeoutMs / 1000)}s for tx ${txHash} (check explorer — tx may still confirm).`);
+      }
+
       async function getWorkingProvider(chainId) {
         const urls = CHAIN_META[chainId].rpcs;
         let lastErr = null;
@@ -1210,7 +1225,17 @@
         const readRouter = new Contract(rAddr, ROTON_ROUTER_ABI, pub);
         const writeRouter = new Contract(rAddr, ROTON_ROUTER_ABI, signer);
 
-        const quotedOut = await estimateExpectedPoolOut(pub, poolAddress, tokenIn, tokenOut, amountInWei);
+        // Account for 0.05% (5 bps) RotonRouter protocol fee so pool input check matches net amount forwarded to pair
+        const netAmountInWei = (amountInWei * 9995n) / 10000n;
+        if (netAmountInWei <= 0n) {
+          throw new Error(`Input amount (${amountInWei.toString()} wei) is too small after RotonRouter 0.05% fee.`);
+        }
+        const quotedOut = await estimateExpectedPoolOut(pub, poolAddress, tokenIn, tokenOut, netAmountInWei);
+        if (quotedOut <= 0n) {
+          throw new Error(
+            `Pool ${poolAddress} output rounds to 0 for input ${amountInWei.toString()} wei (UniswapV2: INSUFFICIENT_INPUT_AMOUNT). Increase Polygon USDC trade amount.`
+          );
+        }
         const slippageBps = 150n;
         const amountOutMin = computeSlippageAmountOutMin(quotedOut, slippageBps);
         const args = [normAddr(poolAddress), normAddr(tokenIn), normAddr(tokenOut), amountInWei, amountOutMin];
@@ -1266,7 +1291,7 @@
         logMsg(`[SWAP SENT] ${amountStr} ${srcTok.symbol} → ${dstTok.symbol} on ${CHAIN_META[chainId].name}: ${txHash}`);
 
         if (waitReceipt) {
-          const receipt = await pub.waitForTransaction(txHash, 1, 60000);
+          const receipt = await waitForTxReceiptResilient(pub, walletProvider, txHash, 120000);
           if (receipt && receipt.status === 0) throw new Error(`Transaction reverted on-chain: ${txHash}`);
           const settled = await waitForSettledBalance(pub, dstTok.address, dstTok.decimals || 18, prevDstBal);
           logMsg(`[SWAP SETTLED] ${dstTok.symbol} balance: ${settled.formatted}`);
@@ -1382,8 +1407,17 @@
 
         try {
           const rhNetId = await resolveRobinhoodCoinGeckoNetwork();
-          const rhRes = await fetch(`${CG_ONCHAIN_BASE}/networks/${rhNetId}/trending_pools?duration=24h&include=base_token,quote_token`);
-          if (rhRes.ok) {
+          let rhRes = null;
+          for (const candidateNet of [rhNetId, 'robinhood-chain']) {
+            try {
+              const r = await fetch(`${CG_ONCHAIN_BASE}/networks/${candidateNet}/trending_pools?duration=24h&include=base_token,quote_token`);
+              if (r.ok) {
+                rhRes = r;
+                break;
+              }
+            } catch (_) {}
+          }
+          if (rhRes && rhRes.ok) {
             const rhJson = await rhRes.json();
             const includedMap = new Map();
             (rhJson.included || []).forEach((inc) => includedMap.set(inc.id, inc.attributes || {}));
@@ -1466,7 +1500,7 @@
         pnlState.swaps += 1;
         renderPnl();
         logMsg(`[KYBERSWAP ENTRY SENT] Polygon USDC → RH WETH: ${txHash}`);
-        await polyPub.waitForTransaction(txHash, 1, 60000);
+        await waitForTxReceiptResilient(polyPub, walletProvider, txHash, 120000);
 
         const settledRhWeth = await waitForSettledBalance(rhPub, RH_EXIT_TOKEN.address, 18, prevRhWeth, 16, 1500);
         logMsg(`[KYBERSWAP ENTRY SETTLED] Robinhood WETH balance: ${settledRhWeth.formatted}`);
@@ -1504,7 +1538,7 @@
         pnlState.sellBacks += 1;
         renderPnl();
         logMsg(`[KYBERSWAP EXIT SENT] RH WETH → Polygon USDC: ${txHash}`);
-        await rhPub.waitForTransaction(txHash, 1, 60000);
+        await waitForTxReceiptResilient(rhPub, walletProvider, txHash, 120000);
 
         const settledUsdc = await waitForSettledBalance(polyPub, POLY_USDC_TOKEN.address, 6, prevPolyUsdc, 16, 1500);
         logMsg(`[KYBERSWAP EXIT SETTLED] Polygon USDC balance: ${Number(settledUsdc.formatted).toFixed(4)} USDC ready for next trade!`);
@@ -1647,10 +1681,8 @@
         try {
           await kyberRoutePolygonUsdcToRhWeth(polyUsdc, formatUnits(entryUsdcWei, 6));
         } catch (entryErr) {
-          const errText = entryErr?.message || String(entryErr);
           logMsg(
-            `[STAGE 2B ENTRY NOTE] Direct Polygon USDC → Robinhood WETH route unavailable via KyberSwap (${errText}). Checking Robinhood (4663) WETH balance...`,
-            true
+            `[STAGE 2B ENTRY NOTE] Cross-chain Polygon (137) USDC → Robinhood (4663) WETH requires a bridge (KyberSwap routes same-chain swaps only). Checking Robinhood (4663) WETH balance...`
           );
           if (existingRhWethWei > 0n) {
             logMsg(
