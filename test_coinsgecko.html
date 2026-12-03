@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ROTON — 5-Category Discovery (Plain CSS)</title>
+    <title>ROTON — 5-Category Discovery</title>
     <style>
       * { box-sizing: border-box; }
       body {
@@ -129,6 +129,10 @@
       const SEL_DECIMALS = '0x313ce567';
 
       const CHAIN_RPCS = {
+        ethereum: [
+          'https://ethereum-rpc.publicnode.com',
+          'https://cloudflare-eth.com',
+        ],
         bsc: [
           'https://bsc-dataseed.binance.org/',
           'https://bsc-rpc.publicnode.com',
@@ -327,7 +331,7 @@
       }
 
       async function discoverNetworkSlug(keywords) {
-        for (let page = 1; page <= 5; page++) {
+        for (let page = 1; page <= 15; page++) {
           try {
             const json = await fetchJson(`${GT_API_BASE}/networks?page=${page}`);
             const rows = json?.data || [];
@@ -449,16 +453,27 @@
         return out;
       }
 
-      // 4. Tokenised Stocks (BSC chain)
+      // 4. Tokenised Stocks (BSC chain + live tokenized equity tickers/issuers)
       async function buildTokenisedStocks() {
         const rpcUrl = await getWorkingRpc('bsc');
         const map = new Map();
+        const queries = [
+          'nvda', 'nvdax', 'nvdaon',
+          'antx', 'spcx', 'rspcx',
+          'googl', 'googlx',
+          'sndk', 'sndkx',
+          'mstr', 'mstrb',
+          'tsla', 'tslaon',
+          'crcl', 'crclon',
+          'aapl', 'aaplon',
+          'ondo', 'xstock', 'stock'
+        ];
 
-        for (const q of ['stock', 'ondo', 'xstock', 'nvda', 'tsla', 'aapl', 'msft', 'amzn', 'goog']) {
+        for (const q of queries) {
           try {
-            const sJson = await fetchJson(`${GT_API_BASE}/search/pools?query=${encodeURIComponent(q)}&network=bsc&page=1`);
+            const sJson = await fetchJson(`${GT_API_BASE}/search/pools?query=${encodeURIComponent(q)}&page=1`);
             for (const p of sJson?.data || []) {
-              const netId = String(p?.relationships?.network?.data?.id || 'bsc');
+              const netId = String(p?.relationships?.network?.data?.id || '');
               if (netId !== 'bsc') continue;
               const dexId = String(p?.relationships?.dex?.data?.id || 'dex');
               const parsed = parsePoolItem(p, 'bsc', dexId, 'tokenised_stocks');
@@ -469,29 +484,15 @@
           } catch (_) {}
         }
 
-        if (map.size < 6) {
-          for (const dexId of ['pancakeswap_v2', 'biswap']) {
-            try {
-              const dJson = await fetchJson(`${GT_API_BASE}/networks/bsc/dexes/${dexId}/pools?page=1`);
-              for (const p of dJson?.data || []) {
-                const parsed = parsePoolItem(p, 'bsc', dexId, 'tokenised_stocks');
-                if (!parsed) continue;
-                const key = `${parsed.network}:${parsed.tokenAddress}:${parsed.poolAddress}`;
-                if (!map.has(key)) map.set(key, parsed);
-              }
-            } catch (_) {}
-          }
-        }
-
         const out = [];
-        for (const item of Array.from(map.values()).slice(0, 12)) {
+        for (const item of Array.from(map.values()).slice(0, 20)) {
           const check = await checkV2PoolAndDecimals(rpcUrl, 'bsc', item.poolAddress, item.tokenAddress, item.quoteAddress);
           out.push({ ...item, verifiedV2: check.valid, decimals: check.decimals });
         }
-        return out;
+        return out.sort((a, b) => b.volume24h - a.volume24h || b.liquidityUsd - a.liquidityUsd);
       }
 
-      // 5. Robinhood Trending (network slug if listed, with search fallback)
+      // 5. Robinhood Trending
       async function buildRobinhoodTrending() {
         const rhSlug = await discoverNetworkSlug(['robinhood']);
         const map = new Map();
@@ -569,6 +570,51 @@
             total: combined.length,
           },
         };
+      }
+
+      // KyberSwap Ethereum Aggregator Swap Helper (Route + Encoded Calldata)
+      const KYBER_API_BASE = 'https://aggregator-api.kyberswap.com/ethereum/api/v1';
+      const NATIVE_ETH_ADDR = '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE';
+
+      async function getKyberEthereumRoute(tokenIn, tokenOut, amountInWei) {
+        const params = new URLSearchParams({
+          tokenIn,
+          tokenOut,
+          amountIn: String(amountInWei),
+          gasInclude: 'true',
+        });
+        return fetchJson(`${KYBER_API_BASE}/routes?${params.toString()}`);
+      }
+
+      async function buildKyberEthereumSwapTx({ routeSummary, routerAddress, sender, recipient, slippageBps = 50 }) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 10000);
+        try {
+          const res = await fetch(`${KYBER_API_BASE}/route/build`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+            },
+            body: JSON.stringify({
+              routeSummary,
+              sender,
+              recipient,
+              slippageTolerance: slippageBps,
+            }),
+            signal: controller.signal,
+          });
+          if (!res.ok) throw new Error(`KyberSwap build HTTP ${res.status}`);
+          const json = await res.json();
+          return {
+            routerAddress: json?.data?.routerAddress || routerAddress,
+            encodedSwapData: json?.data?.data || '',
+            amountOut: json?.data?.amountOut || '',
+            raw: json,
+          };
+        } finally {
+          clearTimeout(timer);
+        }
       }
 
       const labelEl = document.getElementById('active-list-label');
