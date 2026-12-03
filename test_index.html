@@ -696,7 +696,7 @@
         ACTION_BUTTON_IDS.forEach((id) => {
           const btn = document.getElementById(id);
           if (!btn) return;
-          if (id === 'btn-run-auto') {
+          if (id === 'btn-run-auto' || btn.classList.contains('stage-auto-btn')) {
             btn.disabled = locked || execMode !== 'auto';
           } else {
             btn.disabled = locked;
@@ -1076,7 +1076,6 @@
         addedInWalletSet.add(keyFor(token.chainId, token.address));
         selectToToken(token);
         renderTable();
-      syncLiveTrendingTokens().catch(() => {});
         return true;
       }
 
@@ -1736,10 +1735,7 @@
 
         const autoPanel = document.getElementById('auto-panel');
         autoPanel.style.display = isAuto ? 'block' : 'none';
-        document.getElementById('btn-run-auto').disabled = !isAuto;
-        document.querySelectorAll('.stage-auto-btn').forEach((b) => {
-          b.disabled = !isAuto;
-        });
+        setActionButtonsLocked(busy);
 
         document.getElementById('mode-manual-btn').className = !isAuto
           ? 'rounded-lg bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 cursor-pointer'
