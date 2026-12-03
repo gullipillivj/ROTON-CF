@@ -47,8 +47,8 @@
           <div class="text-slate-300">
             • <b>Stage 1A (BSC Base):</b> <span class="font-mono text-amber-300">WBNB</span> ↔ <span class="font-mono text-emerald-300">USDT</span> (RotonRouter)<br />
             • <b>Stage 1B (BSC Non-Base &amp; Stocks):</b> <span class="font-mono text-amber-300">WBNB</span> ↔ CAKE, RRTR &amp; 24h BSC Tokenized Stocks<br />
-            • <b>Stage 2A (Polygon Forex):</b> <span class="font-mono text-purple-300">Polygon USDC</span> ↔ Forex (RRTRN, etc. via RotonRouter) → back to Polygon USDC<br />
-            • <b>Stage 2B (Polygon USDC ↔ Robinhood 4663):</b> KyberSwap routes <span class="font-mono text-purple-300">Polygon USDC</span> → Robinhood <span class="font-mono text-sky-300">WETH</span> → ARROW &amp; 24h RH Trending → settles back into <span class="font-mono text-purple-300">Polygon USDC</span>
+            • <b>Stage 2A (Polygon Forex):</b> Reads <span class="font-mono text-purple-300">Polygon USDC</span> directly from wallet ↔ Forex (RRTRN, etc. via RotonRouter) → back to Polygon USDC<br />
+            • <b>Stage 2B (Polygon USDC ↔ Robinhood 4663):</b> Reads <span class="font-mono text-purple-300">Polygon USDC</span> directly from connected wallet; KyberSwap routes USDC → Robinhood <span class="font-mono text-sky-300">WETH</span> → ARROW &amp; 24h RH Trending → settles back into <span class="font-mono text-purple-300">Polygon USDC</span>
           </div>
         </div>
         <div class="flex flex-wrap gap-2 font-mono text-[11px] shrink-0">
@@ -313,8 +313,8 @@
             <div class="rounded-lg border border-slate-800 bg-slate-900/70 p-3 flex flex-col justify-between gap-2">
               <div>
                 <div class="text-[11px] font-mono text-purple-400">STAGE 2A · POLYGON (137)</div>
-                <div class="text-xs font-semibold text-white mt-0.5">Polygon Forex (USDC ↔ RRTRN)</div>
-                <div class="text-[11px] text-slate-400 mt-1">Starts &amp; ends in Polygon USDC via RotonRouter.</div>
+                <div class="text-xs font-semibold text-white mt-0.5">Polygon Forex (Wallet USDC ↔ RRTRN)</div>
+                <div class="text-[11px] text-slate-400 mt-1">Loads Polygon USDC from wallet; swaps via RotonRouter.</div>
               </div>
               <button
                 id="btn-run-s2a"
@@ -328,9 +328,9 @@
 
             <div class="rounded-lg border border-slate-800 bg-slate-900/70 p-3 flex flex-col justify-between gap-2">
               <div>
-                <div class="text-[11px] font-mono text-sky-400">STAGE 2B · POLY USDC ↔ RH (4663)</div>
+                <div class="text-[11px] font-mono text-sky-400">STAGE 2B · WALLET POLY USDC ↔ RH (4663)</div>
                 <div class="text-xs font-semibold text-white mt-0.5">RH WETH, ARROW &amp; 24h → Poly USDC</div>
-                <div class="text-[11px] text-slate-400 mt-1">KyberSwap USDC → RH WETH → ARROW/24h → Poly USDC.</div>
+                <div class="text-[11px] text-slate-400 mt-1">Loads wallet Polygon USDC → KyberSwap RH WETH → ARROW/24h → Poly USDC.</div>
               </div>
               <button
                 id="btn-run-s2b"
@@ -351,7 +351,7 @@
           <div>
             <h2 class="text-lg font-semibold text-white">Wrap &amp; Unwrap Gas Coin</h2>
             <p class="text-xs text-slate-400">
-              Convert between native gas coins and wrapped ERC-20 tokens on <b>BSC (BNB ↔ WBNB)</b>, <b>Polygon (POL ↔ WPOL)</b>, and <b>Robinhood (ETH ↔ WETH)</b>.
+              Convert between native gas coins and wrapped ERC-20 tokens on <b>BSC (BNB ↔ WBNB)</b>, <b>Polygon (POL ↔ WPOL)</b>, and <b>Robinhood (ETH ↔ <span class="text-sky-300 font-semibold">WETH Robinhood</span>)</b>.
             </p>
           </div>
           <div class="flex flex-wrap gap-2">
@@ -374,7 +374,7 @@
               type="button"
               class="wrap-chain-btn rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800 cursor-pointer"
             >
-              Robinhood (4663)
+              Robinhood (4663) · WETH
             </button>
           </div>
         </div>
@@ -384,6 +384,7 @@
             <div class="text-slate-400">Selected Chain Balances</div>
             <div id="wrap-native-bal" class="text-white">Native: —</div>
             <div id="wrap-wrapped-bal" class="text-emerald-400">Wrapped: —</div>
+            <div id="wrap-rh-weth-bal" class="text-sky-300 pt-0.5 border-t border-slate-800/80">WETH Robinhood: —</div>
           </div>
 
           <div class="space-y-2">
@@ -785,14 +786,10 @@
         return { raw, provider: new BrowserProvider(raw) };
       }
 
-      // -------------------------------------------------------------------------
-      // ROBUST CHAIN SWITCHING WITH USER-REJECTION & RPC RECOVERY
-      // -------------------------------------------------------------------------
       async function ensureWalletChain(rawProvider, targetChainId) {
         const meta = CHAIN_META[targetChainId];
         const hex = meta.chainHex.toLowerCase();
 
-        // Check active chain first so we never prompt an unnecessary chain switch
         try {
           const currentHex = ((await rawProvider.request({ method: 'eth_chainId' })) || '').toLowerCase();
           if (currentHex === hex) return;
@@ -807,12 +804,10 @@
           const code = err?.code ?? err?.data?.originalError?.code;
           const msg = `${err?.message || ''} ${err?.data?.message || ''}`.toLowerCase();
 
-          // Explicit user rejection in wallet modal
           if (code === 4001 || /user rejected|rejected the request|user denied/i.test(msg)) {
             throw new Error(`Chain switch to ${meta.name} (${targetChainId}) was rejected in wallet.`);
           }
 
-          // Unrecognized chain (4902 or wallet doesn't know chain yet)
           if (code === 4902 || /unrecognized chain|unknown chain|try adding/i.test(msg)) {
             try {
               await rawProvider.request({
@@ -844,7 +839,6 @@
             }
           }
 
-          // Some mobile/WalletConnect wallets throw generic/RPC error on switch even after switching or when RPC is flaky
           await new Promise((r) => setTimeout(r, 800));
           const afterHex = ((await rawProvider.request({ method: 'eth_chainId' })) || '').toLowerCase();
           if (afterHex === hex) return;
@@ -888,7 +882,6 @@
             reserveOut = BigInt(reserves[0]);
           }
           if (reserveIn <= 0n || reserveOut <= 0n || amountInWei <= 0n) return 0n;
-          // Standard x*y=k with 997/1000 fee approximation for non-zero slippage floor
           const amountInWithFee = amountInWei * 997n;
           const numerator = amountInWithFee * reserveOut;
           const denominator = reserveIn * 1000n + amountInWithFee;
@@ -988,8 +981,11 @@
         const wrpWei = heldBalancesMap.get(keyFor(wrapChainId, meta.wrappedAddress));
         document.getElementById('wrap-native-bal').textContent =
           `Native ${meta.nativeSymbol}: ${natWei !== undefined ? Number(formatUnits(natWei, 18)).toFixed(4) : '—'}`;
+        const rhWethWei = heldBalancesMap.get(keyFor(4663, CHAIN_META[4663].wrappedAddress));
         document.getElementById('wrap-wrapped-bal').textContent =
           `Wrapped ${meta.wrappedSymbol}: ${wrpWei !== undefined ? Number(formatUnits(wrpWei, 18)).toFixed(4) : '—'}`;
+        document.getElementById('wrap-rh-weth-bal').textContent =
+          `WETH Robinhood: ${rhWethWei !== undefined ? Number(formatUnits(rhWethWei, 18)).toFixed(4) : '—'}`;
 
         document.getElementById('wrap-amount-label').textContent =
           wrapDirection === 'wrap' ? `${meta.nativeSymbol} Amount` : `${meta.wrappedSymbol} Amount`;
@@ -1160,7 +1156,10 @@
         });
         const qJson = await qRes.json();
         if (!qRes.ok || qJson?.code || !qJson?.data?.routeSummary) {
-          throw new Error(qJson?.message || `Aggregator route not found on ${slug}`);
+          const detailMsg = qJson?.message || `Aggregator route not found on ${slug}`;
+          throw new Error(
+            `${detailMsg} [chain=${slug}(${chainId}), tokenIn=${tokenIn}, tokenOut=${tokenOut}, amountIn=${amountInWei.toString()}]`
+          );
         }
 
         const bRes = await fetch(`${KS_BASE_URL}/${slug}/api/v1/route/build`, {
@@ -1212,7 +1211,7 @@
         const writeRouter = new Contract(rAddr, ROTON_ROUTER_ABI, signer);
 
         const quotedOut = await estimateExpectedPoolOut(pub, poolAddress, tokenIn, tokenOut, amountInWei);
-        const slippageBps = 150n; // 1.5% slippage (within 1-2% target)
+        const slippageBps = 150n;
         const amountOutMin = computeSlippageAmountOutMin(quotedOut, slippageBps);
         const args = [normAddr(poolAddress), normAddr(tokenIn), normAddr(tokenOut), amountInWei, amountOutMin];
 
@@ -1431,6 +1430,16 @@
         renderTable();
       }
 
+      async function getWalletPolygonUsdcBalance(ownerAddr) {
+        const { provider: polyPub } = await getWorkingProvider(137);
+        const usdcAddr = normAddr(POLY_USDC_TOKEN.address);
+        const balWei = BigInt(await new Contract(usdcAddr, ERC20_ABI, polyPub).balanceOf(normAddr(ownerAddr)));
+        heldBalancesMap.set(keyFor(137, usdcAddr), balWei);
+        const el = document.getElementById('bal-poly-usdc');
+        if (el) el.textContent = `Poly USDC: ${Number(formatUnits(balWei, 6)).toFixed(4)}`;
+        return { polyPub, balWei, formatted: formatUnits(balWei, 6) };
+      }
+
       async function kyberRoutePolygonUsdcToRhWeth(polyUsdcTok, usdcAmountStr) {
         const { raw, provider: walletProvider } = await getWalletCtx();
         const { provider: polyPub } = await getWorkingProvider(137);
@@ -1443,7 +1452,7 @@
         const { provider: rhPub } = await getWorkingProvider(4663);
         const prevRhWeth = BigInt(await new Contract(normAddr(RH_EXIT_TOKEN.address), ERC20_ABI, rhPub).balanceOf(normAddr(walletAddress)));
 
-        logMsg(`[KYBERSWAP ENTRY] Routing ${usdcAmountStr} Polygon (137) USDC → Robinhood (4663) WETH...`);
+        logMsg(`[KYBERSWAP ENTRY] Routing ${usdcAmountStr} Wallet Polygon (137) USDC → Robinhood (4663) WETH...`);
         const txHash = await executeKyberSwap(
           137,
           polyUsdcTok.address,
@@ -1584,20 +1593,22 @@
         if (!walletAddress) throw new Error('Connect wallet first.');
         const polyUsdcStr = (document.getElementById('poly-usdc-amount')?.value || '5.0').trim() || '5.0';
         const autoSellBack = Boolean(document.getElementById('chk-auto-sellback')?.checked);
-        const polyUsdc = WALLET_FROM_TOKENS.find((t) => t.id === 'from-poly-usdc');
+        const polyUsdc = WALLET_FROM_TOKENS.find((t) => t.id === 'from-poly-usdc') || POLY_USDC_TOKEN;
         const polyForexTokens = BASE_TO_TOKENS.filter((t) => t.category === 'forex' && t.chainId === 137 && validAddr(t.poolAddress));
 
-        logMsg('=== [STAGE 2A · POLYGON 137] Polygon Forex (USDC ↔ RRTRN) ===');
-        const { provider: polyPub } = await getWorkingProvider(137);
+        logMsg('=== [STAGE 2A · POLYGON 137] Polygon Forex (Wallet USDC ↔ RRTRN) ===');
         const owner = normAddr(walletAddress);
-        const startPolyUsdcWei = BigInt(await new Contract(normAddr(polyUsdc.address), ERC20_ABI, polyPub).balanceOf(owner));
-        if (startPolyUsdcWei <= 0n) throw new Error('Top up Polygon (137) USDC to run Stage 2A.');
+        const { balWei: startPolyUsdcWei, formatted: startPolyUsdcFmt } = await getWalletPolygonUsdcBalance(owner);
+        logMsg(`[WALLET SOURCE] Loaded Polygon USDC from wallet: ${Number(startPolyUsdcFmt).toFixed(6)} USDC`);
+        if (startPolyUsdcWei <= 0n) {
+          throw new Error('No Polygon (137) USDC found in wallet for Stage 2A.');
+        }
 
         if (polyForexTokens.length > 0) {
           const polyForex = polyForexTokens[0];
-          const desiredPolyWei = parseUnits(polyUsdcStr, polyUsdc.decimals);
+          const desiredPolyWei = parseUnits(polyUsdcStr, polyUsdc.decimals || 6);
           const tradePolyWei = desiredPolyWei <= startPolyUsdcWei ? desiredPolyWei : startPolyUsdcWei;
-          const polyAmt = formatUnits(tradePolyWei, polyUsdc.decimals);
+          const polyAmt = formatUnits(tradePolyWei, polyUsdc.decimals || 6);
 
           const { settled } = await runSwap({ fromTok: polyUsdc, toTok: polyForex, amountStr: polyAmt, isSellBack: false, waitReceipt: true });
           if (autoSellBack) {
@@ -1605,6 +1616,7 @@
             const retPoly = settled && settled.wei > 0n ? settled.formatted : polyAmt;
             await runSwap({ fromTok: polyUsdc, toTok: polyForex, amountStr: retPoly, isSellBack: true, waitReceipt: true });
           }
+          await getWalletPolygonUsdcBalance(owner);
         }
         logMsg('=== [STAGE 2A COMPLETE] ===');
       }
@@ -1615,19 +1627,41 @@
         const autoSellBack = Boolean(document.getElementById('chk-auto-sellback')?.checked);
         if (dynamicTrendingTokens.length === 0) await syncLiveTrendingTokens();
 
-        const polyUsdc = WALLET_FROM_TOKENS.find((t) => t.id === 'from-poly-usdc');
-        const { provider: polyPub } = await getWorkingProvider(137);
+        const polyUsdc = WALLET_FROM_TOKENS.find((t) => t.id === 'from-poly-usdc') || POLY_USDC_TOKEN;
         const owner = normAddr(walletAddress);
 
-        logMsg('=== [STAGE 2B · POLY USDC ↔ ROBINHOOD 4663] KyberSwap USDC → RH WETH → ARROW & 24h → Back to Poly USDC ===');
-        const startPolyUsdcWei = BigInt(await new Contract(normAddr(polyUsdc.address), ERC20_ABI, polyPub).balanceOf(owner));
-        const desiredWei = parseUnits(polyUsdcStr, polyUsdc.decimals);
+        logMsg('=== [STAGE 2B · WALLET POLY USDC ↔ ROBINHOOD 4663] KyberSwap USDC → RH WETH → ARROW & 24h → Back to Poly USDC ===');
+        const { polyPub, balWei: startPolyUsdcWei, formatted: startPolyUsdcFmt } = await getWalletPolygonUsdcBalance(owner);
+        logMsg(`[WALLET SOURCE] Loaded Polygon USDC from wallet: ${Number(startPolyUsdcFmt).toFixed(6)} USDC`);
+        const desiredWei = parseUnits(polyUsdcStr, polyUsdc.decimals || 6);
         const entryUsdcWei = desiredWei <= startPolyUsdcWei ? desiredWei : startPolyUsdcWei;
-        if (entryUsdcWei <= 0n) throw new Error('Top up Polygon (137) USDC to run Stage 2B.');
-
-        await kyberRoutePolygonUsdcToRhWeth(polyUsdc, formatUnits(entryUsdcWei, 6));
+        if (entryUsdcWei <= 0n) {
+          throw new Error('No Polygon (137) USDC found in wallet for Stage 2B.');
+        }
 
         const { provider: rhPub } = await getWorkingProvider(4663);
+        const existingRhWethWei = BigInt(
+          await new Contract(normAddr(RH_EXIT_TOKEN.address), ERC20_ABI, rhPub).balanceOf(owner)
+        );
+
+        try {
+          await kyberRoutePolygonUsdcToRhWeth(polyUsdc, formatUnits(entryUsdcWei, 6));
+        } catch (entryErr) {
+          const errText = entryErr?.message || String(entryErr);
+          logMsg(
+            `[STAGE 2B ENTRY NOTE] Direct Polygon USDC → Robinhood WETH route unavailable via KyberSwap (${errText}). Checking Robinhood (4663) WETH balance...`,
+            true
+          );
+          if (existingRhWethWei > 0n) {
+            logMsg(
+              `[STAGE 2B] Using existing WETH Robinhood balance: ${formatUnits(existingRhWethWei, 18)} WETH`
+            );
+          } else {
+            logMsg(
+              `[STAGE 2B] No WETH Robinhood balance available yet — you can wrap ETH → WETH Robinhood in the Wrap & Unwrap section or run RH swaps once WETH is present.`
+            );
+          }
+        }
         const rhTargets = [];
         const rhArrow = BASE_TO_TOKENS.find((t) => t.id === 'to-rh-arrow');
         if (rhArrow) rhTargets.push(rhArrow);
@@ -1895,7 +1929,11 @@
 
       document.getElementById('btn-manual-buy').onclick = async () => {
         if (busy) return;
-        const amountStr = (document.getElementById('trade-amount')?.value || '0.0001').trim() || '0.0001';
+        const isPolyUsdcFrom = selectedFromToken?.id === 'from-poly-usdc' || (selectedFromToken?.chainId === 137 && selectedFromToken?.symbol === 'USDC');
+        const rawAmtInput = isPolyUsdcFrom
+          ? (document.getElementById('poly-usdc-amount')?.value || document.getElementById('trade-amount')?.value || '5.0')
+          : (document.getElementById('trade-amount')?.value || '0.0001');
+        const amountStr = String(rawAmtInput).trim() || (isPolyUsdcFrom ? '5.0' : '0.0001');
         if (!selectedToToken) {
           logMsg('[MANUAL] Select a To token from the table first.', true);
           return;
@@ -1903,6 +1941,10 @@
         busy = true;
         setActionButtonsLocked(true);
         try {
+          if (isPolyUsdcFrom && walletAddress) {
+            const { formatted: wUsdc } = await getWalletPolygonUsdcBalance(walletAddress);
+            logMsg(`[WALLET SOURCE] Using Polygon USDC from wallet: ${Number(wUsdc).toFixed(6)} USDC`);
+          }
           await runSwap({ fromTok: selectedFromToken, toTok: selectedToToken, amountStr, isSellBack: false });
           await refreshAllBalances();
         } catch (e) {
