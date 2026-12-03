@@ -1,166 +1,148 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ROTON — V2 Discovery Test (All 4 Categories)</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <title>ROTON — 5-Category Discovery (Plain CSS)</title>
     <style>
+      * { box-sizing: border-box; }
       body {
-        background-color: #020617;
-        color: #f1f5f9;
-        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         margin: 0;
         padding: 16px;
+        background: #0b0f17;
+        color: #e6edf3;
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 14px;
       }
+      .wrap { max-width: 760px; margin: 0 auto; }
+      .box {
+        background: #131a26;
+        border: 1px solid #263248;
+        border-radius: 6px;
+        padding: 14px;
+        margin-bottom: 14px;
+      }
+      h1 { margin: 0 0 6px 0; font-size: 18px; color: #38d996; }
+      h2 { margin: 0 0 8px 0; font-size: 14px; color: #c9d1d9; }
+      p { margin: 0; color: #9fb0c7; font-size: 12px; }
+      .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
       button {
-        touch-action: manipulation;
+        padding: 8px 12px;
+        border: 1px solid #394b6a;
+        border-radius: 4px;
+        background: #1e293b;
+        color: #f8fafc;
+        font-weight: bold;
+        font-size: 12px;
         cursor: pointer;
+        touch-action: manipulation;
+      }
+      button:hover { background: #2c3b52; }
+      button.primary { background: #38d996; color: #061018; border-color: #38d996; }
+      .meta { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 8px; }
+      .mono { font-family: "Courier New", Courier, monospace; }
+      .status {
+        background: #090d14;
+        border: 1px solid #1e293b;
+        border-radius: 4px;
+        padding: 10px;
+        white-space: pre-wrap;
+        font-size: 12px;
+        color: #7ee787;
+      }
+      .status.err { color: #ff7b72; border-color: #6e2b2b; background: #1d0c0e; }
+      .cards { max-height: 340px; overflow-y: auto; }
+      .card {
+        display: block;
+        width: 100%;
+        text-align: left;
+        margin-bottom: 8px;
+        padding: 10px;
+        background: #090d14;
+        border: 1px solid #1e293b;
+        border-radius: 4px;
+        font-weight: normal;
+      }
+      .card:hover { border-color: #38d996; }
+      .card-top { display: flex; justify-content: space-between; gap: 8px; }
+      .card-sub { margin-top: 4px; font-size: 11px; color: #8b9bb4; }
+      .card-addr { margin-top: 4px; font-size: 11px; color: #64748b; word-break: break-all; }
+      .pos { color: #38d996; font-weight: bold; }
+      .neg { color: #ff7b72; font-weight: bold; }
+      pre {
+        margin: 0;
+        padding: 10px;
+        max-height: 260px;
+        overflow: auto;
+        background: #090d14;
+        border: 1px solid #1e293b;
+        border-radius: 4px;
+        font-size: 11px;
+        color: #7ee787;
+        white-space: pre-wrap;
+        word-break: break-all;
       }
     </style>
   </head>
-  <body class="min-h-screen bg-slate-950 text-slate-100 p-4 font-sans">
-    <div class="mx-auto max-w-2xl space-y-4">
-      <header class="rounded-xl border border-slate-800 bg-slate-900 p-4">
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <div>
-            <h1 class="text-lg font-bold text-emerald-400">ROTON V2 Discovery (4 Categories)</h1>
-            <p class="text-xs text-slate-400 mt-1">
-              Test all 4 categories individually or together in memory with no VPS file writes.
-            </p>
-          </div>
-          <button
-            id="btn-all"
-            type="button"
-            class="rounded-lg bg-violet-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-violet-300"
-          >
-            Test All 4 Categories
-          </button>
+  <body>
+    <div class="wrap">
+      <div class="box">
+        <h1>ROTON 5-Category Discovery</h1>
+        <p>1. Base Tokens · 2. Non-Base · 3. Forex · 4. Tokenised Stocks · 5. Robinhood Trending</p>
+        <div class="row">
+          <button id="btn-base" type="button">1. Base Tokens</button>
+          <button id="btn-nonbase" type="button">2. Non-Base</button>
+          <button id="btn-forex" type="button">3. Forex</button>
+          <button id="btn-stocks" type="button">4. Tokenised Stocks</button>
+          <button id="btn-robinhood" type="button">5. Robinhood Trending</button>
+          <button id="btn-all" class="primary" type="button">All 5 Categories</button>
+          <button id="btn-clear" type="button">Clear</button>
         </div>
+      </div>
 
-        <div class="mt-3 grid grid-cols-2 sm:grid-cols-5 gap-2">
-          <button
-            id="btn-base"
-            type="button"
-            class="rounded-lg bg-amber-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300"
-          >
-            1. Base Tokens
-          </button>
-          <button
-            id="btn-nonbase"
-            type="button"
-            class="rounded-lg bg-emerald-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-300"
-          >
-            2. Non-Base Tokens
-          </button>
-          <button
-            id="btn-forex"
-            type="button"
-            class="rounded-lg bg-sky-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-sky-300"
-          >
-            3. Polygon Forex
-          </button>
-          <button
-            id="btn-trending"
-            type="button"
-            class="rounded-lg bg-fuchsia-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-fuchsia-300"
-          >
-            4. Trending 24h
-          </button>
-          <button
-            id="btn-clear"
-            type="button"
-            class="rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800"
-          >
-            Clear
-          </button>
+      <div class="box">
+        <div class="meta">
+          <strong id="active-list-label">Active List: None</strong>
+          <span id="item-count" class="mono">0 items</span>
         </div>
-      </header>
+        <div id="status-box" class="status mono">Ready.</div>
+      </div>
 
-      <section class="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-2">
-        <div class="flex items-center justify-between text-xs text-slate-400">
-          <span id="active-list-label" class="font-semibold text-slate-200">Active List: None</span>
-          <span id="item-count" class="font-mono text-emerald-400">0 items</span>
-        </div>
-        <div
-          id="status-box"
-          class="rounded-lg bg-slate-950 border border-slate-800 p-3 font-mono text-xs text-slate-300 whitespace-pre-wrap"
-        >
-          Ready. Tap any category button or "Test All 4 Categories".
-        </div>
-      </section>
+      <div class="box">
+        <h2>Results (Tap item to inspect JSON)</h2>
+        <div id="pool-cards" class="cards"></div>
+      </div>
 
-      <section class="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-2">
-        <h2 class="text-sm font-semibold text-slate-200">Scrollable List (Tap card to inspect JSON)</h2>
-        <div id="pool-cards" class="max-h-80 overflow-y-auto space-y-2 text-xs"></div>
-      </section>
-
-      <section class="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-2">
-        <h2 class="text-sm font-semibold text-slate-200">Selected Item / JSON Output</h2>
-        <pre
-          id="raw-json"
-          class="max-h-72 overflow-auto rounded-lg bg-slate-950 border border-slate-800 p-3 font-mono text-[11px] text-emerald-300 whitespace-pre-wrap break-all"
-        >{}</pre>
-      </section>
+      <div class="box">
+        <h2>JSON Output</h2>
+        <pre id="raw-json" class="mono">{}</pre>
+      </div>
     </div>
 
     <script>
-      // Pure fetch + raw EVM JSON-RPC verification (no external module CDN required)
       const ZERO_ADDR = '0x0000000000000000000000000000000000000000';
       const GT_API_BASE = 'https://api.geckoterminal.com/api/v2';
 
-      // Standard EVM function selectors:
-      // token0()       -> 0x0dfe1681
-      // token1()       -> 0xd21220a7
-      // getReserves()  -> 0x0902f1ac
-      // decimals()     -> 0x313ce567
       const SEL_TOKEN0 = '0x0dfe1681';
       const SEL_TOKEN1 = '0xd21220a7';
       const SEL_GET_RESERVES = '0x0902f1ac';
       const SEL_DECIMALS = '0x313ce567';
 
-      const BSC_RPCS = [
-        'https://bsc-dataseed.binance.org/',
-        'https://bsc-rpc.publicnode.com',
-        'https://bsc-dataseed1.defibit.io/',
-      ];
-
-      const POLYGON_RPCS = [
-        'https://polygon-bor-rpc.publicnode.com',
-        'https://polygon-rpc.com',
-      ];
-
-      // 1. BSC Base Tokens
-      const BSC_BASE_TOKENS = [
-        { symbol: 'WBNB', address: '0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c' },
-        { symbol: 'USDT', address: '0x55d398326f99059fF775485246999027B3197955' },
-        { symbol: 'USDC', address: '0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d' },
-        { symbol: 'CAKE', address: '0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82' },
-        { symbol: 'BTCB', address: '0x7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c' },
-        { symbol: 'RRTRN', address: '0xE7c921e2f78a9BCA5e959acf4517501F426BfE30' },
-      ];
-
-      // 2. BSC Seeded Non-Base Tokens
-      const BSC_NONBASE_SEEDS = [
-        { symbol: 'TWT', address: '0x4B0F1812e5Df2A09796481Ff14017e6005508003' },
-        { symbol: 'SFP', address: '0xD41FDb03Ba84762dD66a0af1a6C8540FF1ba5dfb' },
-        { symbol: 'XVS', address: '0xcF6BB5389c92Bdda8a3747Ddb454cB7a64626C63' },
-        { symbol: 'LINK', address: '0xF8A0BF9cF54Bb92F17374d9e9A321E6a111a51bD' },
-        { symbol: 'UNI', address: '0xBf5140A22578168FD562DCcF235E5D43A02ce9B1' },
-        { symbol: 'ADA', address: '0x3EE2200Efb3400fAbB9AacF31297cBdD1d435D47' },
-        { symbol: 'DOGE', address: '0xbA2aE424d960c26247Dd6c32edC70B295c744C43' },
-        { symbol: 'XRP', address: '0x1D2F0da169ceB9fC7B3144628dB156f3F6c60dBE' },
-        { symbol: 'LTC', address: '0x4338665CBB7B2485A8855A139b75D5e34AB0DB94' },
-      ];
-
-      // 3. Polygon Forex Tokens
-      const POLYGON_FOREX_TOKENS = [
-        { symbol: 'JPYC', address: '0xE7C3D8C9a439feDe00D2600032D5dB0Be71C3c29' },
-        { symbol: 'EURA', address: '0xE0B52e49357Fd4DAf2c15e02058DCE6BC0057db4' },
-        { symbol: 'XSGD', address: '0xDC3326e71D45186F113a2F448984CA0e8D201995' },
-        { symbol: 'tGBP', address: '0x27f6c8289550fCE67f6B50BeD1F519966aFE5287' },
-        { symbol: 'AUSD', address: '0x00000000eFE302BEAA2b3e6e1b18d08D69a9012a' },
-      ];
+      const CHAIN_RPCS = {
+        bsc: [
+          'https://bsc-dataseed.binance.org/',
+          'https://bsc-rpc.publicnode.com',
+          'https://bsc-dataseed1.defibit.io/',
+        ],
+        polygon_pos: [
+          'https://polygon-bor-rpc.publicnode.com',
+          'https://polygon-rpc.com',
+        ],
+        robinhood: [
+          'https://rpc.mainnet.chain.robinhood.com',
+          'https://robinhood-rpc.publicnode.com',
+        ],
+      };
 
       const rpcUrlCache = new Map();
       const decimalsCache = new Map();
@@ -206,18 +188,19 @@
         }
       }
 
-      async function getWorkingRpc(chainKey, rpcs) {
-        if (rpcUrlCache.has(chainKey)) return rpcUrlCache.get(chainKey);
+      async function getWorkingRpc(networkKey) {
+        if (rpcUrlCache.has(networkKey)) return rpcUrlCache.get(networkKey);
+        const rpcs = CHAIN_RPCS[networkKey] || [];
         for (const url of rpcs) {
           try {
             const blockHex = await rpcCall(url, 'eth_blockNumber', []);
             if (blockHex && blockHex.startsWith('0x')) {
-              rpcUrlCache.set(chainKey, url);
+              rpcUrlCache.set(networkKey, url);
               return url;
             }
           } catch (_) {}
         }
-        throw new Error(`No working RPC for ${chainKey}`);
+        return null;
       }
 
       async function ethCall(rpcUrl, toAddr, dataHex) {
@@ -251,7 +234,7 @@
         }
       }
 
-      function parsePoolItem(pool, gtNetwork, dexLabel, listType, forcedSymbol = null) {
+      function parsePoolItem(pool, gtNetwork, dexLabel, category) {
         const attrs = pool?.attributes || {};
         const rels = pool?.relationships || {};
 
@@ -269,12 +252,13 @@
           .split('/')
           .map((s) => s.trim())
           .filter(Boolean);
-        const symbol = (forcedSymbol || parts[0] || 'TOKEN').toUpperCase();
+        const symbol = (parts[0] || 'TOKEN').toUpperCase();
         const quoteSymbol = (parts[1] || 'QUOTE').toUpperCase();
 
         return {
-          listType,
-          name: forcedSymbol ? `${symbol} (${parts.join('/') || 'Pool'})` : `${symbol}/${quoteSymbol}`,
+          category,
+          network: gtNetwork,
+          name: `${symbol}/${quoteSymbol}`,
           symbol,
           tokenAddress: tokenAddr,
           quoteSymbol,
@@ -290,10 +274,11 @@
         };
       }
 
-      async function getTokenDecimals(rpcUrl, chainKey, tokenAddr) {
+      async function getTokenDecimals(rpcUrl, networkKey, tokenAddr) {
+        if (!rpcUrl) return 18;
         const chk = normalizeHexAddr(tokenAddr);
         if (!chk || chk === ZERO_ADDR) return 18;
-        const key = `${chainKey}:${chk}`;
+        const key = `${networkKey}:${chk}`;
         if (decimalsCache.has(key)) return decimalsCache.get(key);
         let decimals = 18;
         try {
@@ -307,13 +292,13 @@
         return decimals;
       }
 
-      async function checkV2PoolAndDecimals(rpcUrl, chainKey, poolAddress, tokenA, tokenB) {
+      async function checkV2PoolAndDecimals(rpcUrl, networkKey, poolAddress, tokenA, tokenB) {
         const poolChk = normalizeHexAddr(poolAddress);
         const addrA = normalizeHexAddr(tokenA);
         const addrB = normalizeHexAddr(tokenB);
-        const decimals = await getTokenDecimals(rpcUrl, chainKey, addrA);
+        const decimals = await getTokenDecimals(rpcUrl, networkKey, addrA);
 
-        if (!poolChk || poolChk === ZERO_ADDR || !addrA || !addrB) {
+        if (!rpcUrl || !poolChk || poolChk === ZERO_ADDR || !addrA || !addrB) {
           return { valid: false, decimals };
         }
 
@@ -341,77 +326,68 @@
         }
       }
 
-      async function fetchSeededTokenList(gtNetwork, chainKey, rpcUrl, entries, listType) {
-        const results = [];
-        for (const entry of entries) {
-          const tokChk = normalizeHexAddr(entry.address);
-          if (!tokChk) continue;
-          let best = null;
+      async function discoverNetworkSlug(keywords) {
+        for (let page = 1; page <= 5; page++) {
           try {
-            const json = await fetchJson(
-              `${GT_API_BASE}/networks/${gtNetwork}/tokens/${tokChk}/pools?page=1`
-            );
-            for (const p of json?.data || []) {
-              const dexId = String(p?.relationships?.dex?.data?.id || 'dex');
-              const parsed = parsePoolItem(p, gtNetwork, dexId, listType, entry.symbol);
-              if (!parsed) continue;
-              const check = await checkV2PoolAndDecimals(
-                rpcUrl,
-                chainKey,
-                parsed.poolAddress,
-                parsed.tokenAddress,
-                parsed.quoteAddress
-              );
-              const candidate = { ...parsed, verifiedV2: check.valid, decimals: check.decimals };
-              if (
-                !best ||
-                (candidate.verifiedV2 && !best.verifiedV2) ||
-                (candidate.verifiedV2 === best.verifiedV2 && candidate.liquidityUsd > best.liquidityUsd)
-              ) {
-                best = candidate;
+            const json = await fetchJson(`${GT_API_BASE}/networks?page=${page}`);
+            const rows = json?.data || [];
+            if (!rows.length) break;
+            for (const net of rows) {
+              const id = String(net?.id || '').toLowerCase();
+              const name = String(net?.attributes?.name || '').toLowerCase();
+              if (keywords.some((kw) => id.includes(kw) || name.includes(kw))) {
+                return net.id;
               }
             }
-          } catch (_) {}
-
-          if (best) {
-            results.push(best);
-          } else {
-            const decimals = await getTokenDecimals(rpcUrl, chainKey, tokChk);
-            results.push({
-              listType,
-              name: `${entry.symbol} (No Pool Found)`,
-              symbol: entry.symbol,
-              tokenAddress: tokChk,
-              quoteSymbol: 'N/A',
-              quoteAddress: ZERO_ADDR,
-              poolAddress: ZERO_ADDR,
-              dex: 'none',
-              priceUsd: 0,
-              change24hPct: 0,
-              liquidityUsd: 0,
-              volume24h: 0,
-              verifiedV2: false,
-              decimals,
-            });
+          } catch (_) {
+            break;
           }
         }
-        return results;
+        return null;
       }
 
-      // Category 1: BSC Base Tokens
-      async function buildBaseTokensList() {
-        const rpcUrl = await getWorkingRpc('bsc', BSC_RPCS);
-        return fetchSeededTokenList('bsc', 'bsc', rpcUrl, BSC_BASE_TOKENS, 'base');
-      }
-
-      // Category 2: BSC Non-Base Tokens
-      async function buildNonBaseTokensList() {
-        const rpcUrl = await getWorkingRpc('bsc', BSC_RPCS);
+      // 1. Base Tokens
+      async function buildBaseTokens() {
+        const rpcUrl = await getWorkingRpc('bsc');
+        const json = await fetchJson(`${GT_API_BASE}/networks/bsc/pools?page=1`);
         const map = new Map();
-        for (const dexId of ['pancakeswap_v2', 'biswap']) {
+        for (const p of json?.data || []) {
+          const dexId = String(p?.relationships?.dex?.data?.id || 'dex');
+          const parsed = parsePoolItem(p, 'bsc', dexId, 'base');
+          if (!parsed) continue;
+          const key = `${parsed.tokenAddress}:${parsed.poolAddress}`;
+          if (!map.has(key)) map.set(key, parsed);
+        }
+
+        const sorted = Array.from(map.values())
+          .sort((a, b) => b.liquidityUsd - a.liquidityUsd)
+          .slice(0, 12);
+
+        const out = [];
+        for (const item of sorted) {
+          const check = await checkV2PoolAndDecimals(rpcUrl, 'bsc', item.poolAddress, item.tokenAddress, item.quoteAddress);
+          out.push({ ...item, verifiedV2: check.valid, decimals: check.decimals });
+        }
+        return out;
+      }
+
+      // 2. Non-Base
+      async function buildNonBase() {
+        const rpcUrl = await getWorkingRpc('bsc');
+        const map = new Map();
+        const dexes = ['pancakeswap_v2', 'biswap'];
+
+        try {
+          const dList = await fetchJson(`${GT_API_BASE}/networks/bsc/dexes?page=1`);
+          for (const d of dList?.data || []) {
+            if (d?.id && dexes.length < 4 && !dexes.includes(d.id)) dexes.push(d.id);
+          }
+        } catch (_) {}
+
+        for (const dexId of dexes) {
           try {
-            const dJson = await fetchJson(`${GT_API_BASE}/networks/bsc/dexes/${dexId}/pools?page=1`);
-            for (const p of dJson?.data || []) {
+            const json = await fetchJson(`${GT_API_BASE}/networks/bsc/dexes/${dexId}/pools?page=1`);
+            for (const p of json?.data || []) {
               const parsed = parsePoolItem(p, 'bsc', dexId, 'nonbase');
               if (parsed && parsed.liquidityUsd >= 1000) {
                 const key = `${parsed.tokenAddress}:${parsed.poolAddress}`;
@@ -421,98 +397,142 @@
           } catch (_) {}
         }
 
-        const verified = [];
         const sorted = Array.from(map.values())
           .sort((a, b) => Math.abs(b.change24hPct) - Math.abs(a.change24hPct) || b.volume24h - a.volume24h)
-          .slice(0, 15);
+          .slice(0, 12);
 
+        const out = [];
         for (const item of sorted) {
-          const check = await checkV2PoolAndDecimals(
-            rpcUrl,
-            'bsc',
-            item.poolAddress,
-            item.tokenAddress,
-            item.quoteAddress
-          );
-          if (check.valid) verified.push({ ...item, verifiedV2: true, decimals: check.decimals });
+          const check = await checkV2PoolAndDecimals(rpcUrl, 'bsc', item.poolAddress, item.tokenAddress, item.quoteAddress);
+          out.push({ ...item, verifiedV2: check.valid, decimals: check.decimals });
         }
+        return out;
+      }
 
-        const extraSeeded = await fetchSeededTokenList('bsc', 'bsc', rpcUrl, BSC_NONBASE_SEEDS, 'nonbase');
-        for (const s of extraSeeded) {
-          if (!verified.some((v) => v.tokenAddress === s.tokenAddress)) {
-            verified.push(s);
+      // 3. Forex
+      async function buildForex() {
+        const polyRpc = await getWorkingRpc('polygon_pos');
+        const map = new Map();
+
+        try {
+          const pJson = await fetchJson(`${GT_API_BASE}/networks/polygon_pos/pools?page=1`);
+          for (const p of pJson?.data || []) {
+            const dexId = String(p?.relationships?.dex?.data?.id || 'dex');
+            const parsed = parsePoolItem(p, 'polygon_pos', dexId, 'forex');
+            if (!parsed) continue;
+            const key = `${parsed.network}:${parsed.tokenAddress}:${parsed.poolAddress}`;
+            if (!map.has(key)) map.set(key, parsed);
           }
+        } catch (_) {}
+
+        for (const q of ['eur', 'jpyc', 'xsgd', 'gbp']) {
+          try {
+            const sJson = await fetchJson(`${GT_API_BASE}/search/pools?query=${encodeURIComponent(q)}&page=1`);
+            for (const p of sJson?.data || []) {
+              const netId = String(p?.relationships?.network?.data?.id || '');
+              if (!netId) continue;
+              const dexId = String(p?.relationships?.dex?.data?.id || 'dex');
+              const parsed = parsePoolItem(p, netId, dexId, 'forex');
+              if (!parsed) continue;
+              const key = `${parsed.network}:${parsed.tokenAddress}:${parsed.poolAddress}`;
+              if (!map.has(key)) map.set(key, parsed);
+            }
+          } catch (_) {}
         }
-        return verified;
+
+        const out = [];
+        for (const item of Array.from(map.values()).slice(0, 12)) {
+          const rpc = item.network === 'polygon_pos' ? polyRpc : await getWorkingRpc(item.network);
+          const check = await checkV2PoolAndDecimals(rpc, item.network, item.poolAddress, item.tokenAddress, item.quoteAddress);
+          out.push({ ...item, verifiedV2: check.valid, decimals: check.decimals });
+        }
+        return out;
       }
 
-      // Category 3: Polygon Forex Tokens
-      async function buildPolygonForexList() {
-        const rpcUrl = await getWorkingRpc('polygon', POLYGON_RPCS);
-        return fetchSeededTokenList('polygon_pos', 'polygon', rpcUrl, POLYGON_FOREX_TOKENS, 'forex');
+      // 4. Tokenised Stocks
+      async function buildTokenisedStocks() {
+        const map = new Map();
+        for (const q of ['stock', 'ondo', 'xstock', 'nvda', 'tsla', 'aapl']) {
+          try {
+            const sJson = await fetchJson(`${GT_API_BASE}/search/pools?query=${encodeURIComponent(q)}&page=1`);
+            for (const p of sJson?.data || []) {
+              const netId = String(p?.relationships?.network?.data?.id || '');
+              if (!netId) continue;
+              const dexId = String(p?.relationships?.dex?.data?.id || 'dex');
+              const parsed = parsePoolItem(p, netId, dexId, 'tokenised_stocks');
+              if (!parsed) continue;
+              const key = `${parsed.network}:${parsed.tokenAddress}:${parsed.poolAddress}`;
+              if (!map.has(key)) map.set(key, parsed);
+            }
+          } catch (_) {}
+        }
+
+        const out = [];
+        for (const item of Array.from(map.values()).slice(0, 12)) {
+          const rpc = await getWorkingRpc(item.network);
+          const check = await checkV2PoolAndDecimals(rpc, item.network, item.poolAddress, item.tokenAddress, item.quoteAddress);
+          out.push({ ...item, verifiedV2: check.valid, decimals: check.decimals });
+        }
+        return out;
       }
 
-      // Category 4: Dedicated BSC Trending 24h Pools
-      async function buildTrending24hList() {
-        const rpcUrl = await getWorkingRpc('bsc', BSC_RPCS);
-        const tJson = await fetchJson(`${GT_API_BASE}/networks/bsc/trending_pools?duration=24h&page=1`);
-        const candidates = [];
-        const seen = new Set();
+      // 5. Robinhood Trending
+      async function buildRobinhoodTrending() {
+        const rhSlug = await discoverNetworkSlug(['robinhood']);
+        if (!rhSlug) {
+          throw new Error('Robinhood network not found in /networks response');
+        }
+        const rpcUrl = await getWorkingRpc(rhSlug);
+        const endpoints = [
+          `${GT_API_BASE}/networks/${rhSlug}/trending_pools?duration=24h&page=1`,
+          `${GT_API_BASE}/networks/${rhSlug}/pools?page=1`,
+        ];
 
-        for (const p of tJson?.data || []) {
-          const dexId = String(p?.relationships?.dex?.data?.id || 'dex');
-          const parsed = parsePoolItem(p, 'bsc', dexId, 'trending');
-          if (!parsed) continue;
-          const key = `${parsed.tokenAddress}:${parsed.poolAddress}`;
-          if (seen.has(key)) continue;
-          seen.add(key);
-          candidates.push(parsed);
+        const map = new Map();
+        for (const ep of endpoints) {
+          try {
+            const json = await fetchJson(ep);
+            for (const p of json?.data || []) {
+              const dexId = String(p?.relationships?.dex?.data?.id || 'dex');
+              const parsed = parsePoolItem(p, rhSlug, dexId, 'robinhood_trending');
+              if (!parsed) continue;
+              const key = `${parsed.tokenAddress}:${parsed.poolAddress}`;
+              if (!map.has(key)) map.set(key, parsed);
+            }
+          } catch (_) {}
         }
 
-        const results = [];
-        for (const item of candidates.slice(0, 20)) {
-          const check = await checkV2PoolAndDecimals(
-            rpcUrl,
-            'bsc',
-            item.poolAddress,
-            item.tokenAddress,
-            item.quoteAddress
-          );
-          results.push({ ...item, verifiedV2: check.valid, decimals: check.decimals });
+        const out = [];
+        for (const item of Array.from(map.values()).slice(0, 15)) {
+          const check = await checkV2PoolAndDecimals(rpcUrl, rhSlug, item.poolAddress, item.tokenAddress, item.quoteAddress);
+          out.push({ ...item, verifiedV2: check.valid, decimals: check.decimals });
         }
-
-        return results.sort(
+        return out.sort(
           (a, b) => Math.abs(b.change24hPct) - Math.abs(a.change24hPct) || b.volume24h - a.volume24h
         );
       }
 
-      // Category 5: Test All 4 Categories
-      async function buildAllFourCategories() {
-        const [base, nonbase, forex, trending] = await Promise.all([
-          buildBaseTokensList(),
-          buildNonBaseTokensList(),
-          buildPolygonForexList(),
-          buildTrending24hList(),
+      async function buildAllFiveCategories() {
+        const [base, nonbase, forex, stocks, rhTrending] = await Promise.all([
+          buildBaseTokens(),
+          buildNonBase(),
+          buildForex(),
+          buildTokenisedStocks(),
+          buildRobinhoodTrending(),
         ]);
-        const combined = [
-          ...base.map((x, i) => ({ ...x, categoryRank: i + 1 })),
-          ...nonbase.map((x, i) => ({ ...x, categoryRank: i + 1 })),
-          ...forex.map((x, i) => ({ ...x, categoryRank: i + 1 })),
-          ...trending.map((x, i) => ({ ...x, categoryRank: i + 1 })),
-        ];
+        const combined = [...base, ...nonbase, ...forex, ...stocks, ...rhTrending];
         return {
           items: combined,
           summary: {
             base: base.length,
             nonbase: nonbase.length,
             forex: forex.length,
-            trending: trending.length,
+            tokenisedStocks: stocks.length,
+            robinhoodTrending: rhTrending.length,
             total: combined.length,
           },
         };
       }
-
-      let currentList = [];
 
       const labelEl = document.getElementById('active-list-label');
       const countEl = document.getElementById('item-count');
@@ -522,19 +542,16 @@
 
       function setStatus(msg, isError = false) {
         statusBox.textContent = msg;
-        statusBox.className = isError
-          ? 'rounded-lg bg-rose-950/50 border border-rose-800 p-3 font-mono text-xs text-rose-300 whitespace-pre-wrap'
-          : 'rounded-lg bg-slate-950 border border-slate-800 p-3 font-mono text-xs text-emerald-300 whitespace-pre-wrap';
+        statusBox.className = isError ? 'status mono err' : 'status mono';
       }
 
       function renderList(title, items) {
-        currentList = items;
         labelEl.textContent = `Active List: ${title}`;
         countEl.textContent = `${items.length} items`;
         cardsEl.innerHTML = '';
 
         if (!items.length) {
-          cardsEl.innerHTML = '<div class="text-slate-400">No items returned.</div>';
+          cardsEl.innerHTML = '<div>No items returned.</div>';
           rawJsonEl.textContent = '[]';
           return;
         }
@@ -543,59 +560,47 @@
 
         items.forEach((p, idx) => {
           const chg = Number(p.change24hPct || 0);
-          const chgColor = chg >= 0 ? 'text-emerald-400' : 'text-rose-400';
           const sign = chg >= 0 ? '+' : '';
-          const catBadge = `<span class="rounded bg-slate-800 border border-slate-700 px-1.5 py-0.5 text-[10px] uppercase text-sky-300">${p.listType}</span>`;
-          const v2Badge = p.verifiedV2
-            ? '<span class="rounded bg-emerald-950 border border-emerald-700 px-1.5 py-0.5 text-[10px] text-emerald-300">V2 OK</span>'
-            : '<span class="rounded bg-slate-800 border border-slate-700 px-1.5 py-0.5 text-[10px] text-slate-400">Non-V2 / Unverified</span>';
-
-          const card = document.createElement('button');
-          card.type = 'button';
-          card.className =
-            'w-full text-left rounded-lg border border-slate-800 bg-slate-950 hover:border-emerald-500/60 p-3 transition';
-          card.innerHTML = `
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="font-semibold text-white">${idx + 1}. ${p.name}</span>
-                ${catBadge}
-                ${v2Badge}
-              </div>
-              <span class="font-mono font-semibold ${chgColor}">${sign}${chg.toFixed(2)}% (24h)</span>
+          const cls = chg >= 0 ? 'pos' : 'neg';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'card';
+          btn.innerHTML = `
+            <div class="card-top">
+              <strong>${idx + 1}. ${p.name} [${p.network}:${p.category}]</strong>
+              <span class="mono ${cls}">${sign}${chg.toFixed(2)}%</span>
             </div>
-            <div class="mt-1 flex flex-wrap justify-between gap-2 font-mono text-[11px] text-slate-400">
-              <span>DEX: ${p.dex}</span>
-              <span>Dec: ${p.decimals}</span>
-              <span>Liq: $${Math.round(p.liquidityUsd || 0).toLocaleString()}</span>
+            <div class="card-sub mono">
+              DEX: ${p.dex} | Dec: ${p.decimals} | V2: ${p.verifiedV2 ? 'OK' : 'NO'} | Liq: $${Math.round(p.liquidityUsd || 0).toLocaleString()}
             </div>
-            <div class="mt-1 font-mono text-[11px] text-slate-500 break-all">
+            <div class="card-addr mono">
               Token: ${p.tokenAddress} | Pool: ${p.poolAddress}
             </div>
           `;
-          card.onclick = () => {
+          btn.onclick = () => {
             rawJsonEl.textContent = JSON.stringify(p, null, 2);
-            setStatus(`Selected [${title}] #${idx + 1}: ${p.name} (${sign}${chg.toFixed(2)}%)`);
+            setStatus(`Selected #${idx + 1}: ${p.name}`);
           };
-          cardsEl.appendChild(card);
+          cardsEl.appendChild(btn);
         });
       }
 
       async function runAction(title, fn) {
         cardsEl.innerHTML = '';
         labelEl.textContent = `Active List: ${title}`;
-        countEl.textContent = 'Loading…';
-        setStatus(`Fetching & checking ${title} in memory…`);
+        countEl.textContent = 'Loading...';
+        setStatus(`Loading ${title}...`);
         try {
           const result = await fn();
           if (result && Array.isArray(result.items)) {
             renderList(title, result.items);
             const s = result.summary;
             setStatus(
-              `All 4 categories loaded (${s.total} total): Base=${s.base}, Non-Base=${s.nonbase}, Polygon Forex=${s.forex}, Trending 24h=${s.trending}`
+              `Total ${s.total}: Base=${s.base}, Non-Base=${s.nonbase}, Forex=${s.forex}, Tokenised Stocks=${s.tokenisedStocks}, Robinhood Trending=${s.robinhoodTrending}`
             );
           } else {
             renderList(title, result);
-            setStatus(`Loaded ${result.length} items for ${title} in memory.`);
+            setStatus(`Loaded ${result.length} items for ${title}.`);
           }
         } catch (err) {
           setStatus(`Error (${title}): ${err?.message || String(err)}`, true);
@@ -603,32 +608,19 @@
         }
       }
 
-      document.getElementById('btn-base').onclick = () =>
-        runAction('1. Base Tokens (BSC)', buildBaseTokensList);
-      document.getElementById('btn-nonbase').onclick = () =>
-        runAction('2. Non-Base Tokens (BSC)', buildNonBaseTokensList);
-      document.getElementById('btn-forex').onclick = () =>
-        runAction('3. Polygon Forex Tokens', buildPolygonForexList);
-      document.getElementById('btn-trending').onclick = () =>
-        runAction('4. Trending 24h (BSC)', buildTrending24hList);
-      document.getElementById('btn-all').onclick = () =>
-        runAction('All 4 Categories Combined', buildAllFourCategories);
+      document.getElementById('btn-base').onclick = () => runAction('1. Base Tokens', buildBaseTokens);
+      document.getElementById('btn-nonbase').onclick = () => runAction('2. Non-Base', buildNonBase);
+      document.getElementById('btn-forex').onclick = () => runAction('3. Forex', buildForex);
+      document.getElementById('btn-stocks').onclick = () => runAction('4. Tokenised Stocks', buildTokenisedStocks);
+      document.getElementById('btn-robinhood').onclick = () => runAction('5. Robinhood Trending', buildRobinhoodTrending);
+      document.getElementById('btn-all').onclick = () => runAction('All 5 Categories', buildAllFiveCategories);
       document.getElementById('btn-clear').onclick = () => {
-        currentList = [];
         cardsEl.innerHTML = '';
         labelEl.textContent = 'Active List: None';
         countEl.textContent = '0 items';
         rawJsonEl.textContent = '{}';
-        setStatus('Cleared in-memory list.');
+        setStatus('Cleared.');
       };
-
-      window.addEventListener('error', (ev) => {
-        setStatus(`Page Error: ${ev.message || 'Unknown error'}`, true);
-      });
-      window.addEventListener('unhandledrejection', (ev) => {
-        const reason = ev.reason?.message || String(ev.reason || 'Promise rejected');
-        setStatus(`Async Error: ${reason}`, true);
-      });
     </script>
   </body>
 </html>
