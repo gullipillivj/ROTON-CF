@@ -3,23 +3,36 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ROTON — V2 Discovery Test (All 4 Categories)</title>
+    <title>ROTON — CoinGecko / GeckoTerminal Discovery Test (4 Categories)</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      body {
+        background-color: #020617;
+        color: #f1f5f9;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        margin: 0;
+        padding: 16px;
+      }
+      button {
+        touch-action: manipulation;
+        cursor: pointer;
+      }
+    </style>
   </head>
   <body class="min-h-screen bg-slate-950 text-slate-100 p-4 font-sans">
     <div class="mx-auto max-w-2xl space-y-4">
       <header class="rounded-xl border border-slate-800 bg-slate-900 p-4">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div>
-            <h1 class="text-lg font-bold text-emerald-400">ROTON V2 Discovery (4 Categories)</h1>
+            <h1 class="text-lg font-bold text-emerald-400">ROTON Discovery Test (All 4 Categories)</h1>
             <p class="text-xs text-slate-400 mt-1">
-              Test all 4 categories individually or together in memory with no VPS file writes.
+              Pure fetch + EVM JSON-RPC verification (no external module CDN required).
             </p>
           </div>
           <button
             id="btn-all"
             type="button"
-            class="rounded-lg bg-violet-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-violet-300 cursor-pointer"
+            class="rounded-lg bg-violet-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-violet-300"
           >
             Test All 4 Categories
           </button>
@@ -29,35 +42,35 @@
           <button
             id="btn-base"
             type="button"
-            class="rounded-lg bg-amber-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300 cursor-pointer"
+            class="rounded-lg bg-amber-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300"
           >
             1. Base Tokens
           </button>
           <button
             id="btn-nonbase"
             type="button"
-            class="rounded-lg bg-emerald-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-300 cursor-pointer"
+            class="rounded-lg bg-emerald-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-300"
           >
             2. Non-Base Tokens
           </button>
           <button
             id="btn-forex"
             type="button"
-            class="rounded-lg bg-sky-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-sky-300 cursor-pointer"
+            class="rounded-lg bg-sky-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-sky-300"
           >
             3. Polygon Forex
           </button>
           <button
             id="btn-trending"
             type="button"
-            class="rounded-lg bg-fuchsia-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-fuchsia-300 cursor-pointer"
+            class="rounded-lg bg-fuchsia-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-fuchsia-300"
           >
             4. Trending 24h
           </button>
           <button
             id="btn-clear"
             type="button"
-            class="rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800 cursor-pointer"
+            class="rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800"
           >
             Clear
           </button>
@@ -91,21 +104,19 @@
       </section>
     </div>
 
-    <script type="module">
-      import { Contract, JsonRpcProvider, getAddress } from 'https://esm.sh/ethers@6.13.0';
-
+    <script>
       const ZERO_ADDR = '0x0000000000000000000000000000000000000000';
       const GT_API_BASE = 'https://api.geckoterminal.com/api/v2';
 
-      const PAIR_V2_ABI = [
-        'function token0() external view returns (address)',
-        'function token1() external view returns (address)',
-        'function getReserves() external view returns (uint112 reserve0, uint112 reserve1, uint32 blockTimestampLast)',
-      ];
-
-      const ERC20_DECIMALS_ABI = [
-        'function decimals() external view returns (uint8)',
-      ];
+      // Method selectors (keccak256 first 4 bytes):
+      // token0() -> 0x0dfe1681
+      // token1() -> 0xd21220a7
+      // getReserves() -> 0x0902f1ac
+      // decimals() -> 0x313ce567
+      const SEL_TOKEN0 = '0x0dfe1681';
+      const SEL_TOKEN1 = '0xd21220a7';
+      const SEL_GET_RESERVES = '0x0902f1ac';
+      const SEL_DECIMALS = '0x313ce567';
 
       const BSC_RPCS = [
         'https://bsc-dataseed.binance.org/',
@@ -150,18 +161,66 @@
         { symbol: 'AUSD', address: '0x00000000eFE302BEAA2b3e6e1b18d08D69a9012a' },
       ];
 
-      const providerCache = new Map();
+      const rpcUrlCache = new Map();
       const decimalsCache = new Map();
 
-      function safeChecksum(addr) {
+      function normalizeHexAddr(addr) {
         if (typeof addr !== 'string') return null;
         const trimmed = addr.trim();
         if (!/^0x[0-9a-fA-F]{40}$/.test(trimmed)) return null;
+        return '0x' + trimmed.slice(2).toLowerCase();
+      }
+
+      function decodeAbiAddress(hexResult) {
+        if (typeof hexResult !== 'string' || !hexResult.startsWith('0x')) return null;
+        const clean = hexResult.slice(2).padStart(64, '0');
+        if (clean.length < 64) return null;
+        return normalizeHexAddr('0x' + clean.slice(-40));
+      }
+
+      function decodeAbiUint(hexResult, wordIndex = 0) {
+        if (typeof hexResult !== 'string' || !hexResult.startsWith('0x')) return 0n;
+        const clean = hexResult.slice(2);
+        const start = wordIndex * 64;
+        if (clean.length < start + 64) return 0n;
+        return BigInt('0x' + clean.slice(start, start + 64));
+      }
+
+      async function rpcCall(rpcUrl, method, params = []) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 8000);
         try {
-          return getAddress(trimmed.toLowerCase());
-        } catch (_) {
-          return null;
+          const res = await fetch(rpcUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+            signal: controller.signal,
+          });
+          if (!res.ok) throw new Error(`RPC HTTP ${res.status}`);
+          const data = await res.json();
+          if (data.error) throw new Error(data.error.message || 'RPC error');
+          return data.result;
+        } finally {
+          clearTimeout(timer);
         }
+      }
+
+      async function getWorkingRpc(chainKey, rpcs) {
+        if (rpcUrlCache.has(chainKey)) return rpcUrlCache.get(chainKey);
+        for (const url of rpcs) {
+          try {
+            const blockHex = await rpcCall(url, 'eth_blockNumber', []);
+            if (blockHex && blockHex.startsWith('0x')) {
+              rpcUrlCache.set(chainKey, url);
+              return url;
+            }
+          } catch (_) {}
+        }
+        throw new Error(`No working RPC for ${chainKey}`);
+      }
+
+      async function ethCall(rpcUrl, toAddr, dataHex) {
+        return rpcCall(rpcUrl, 'eth_call', [{ to: toAddr, data: dataHex }, 'latest']);
       }
 
       function stripNetworkPrefix(idStr, gtNetwork) {
@@ -170,36 +229,24 @@
         return idStr.startsWith(prefix) ? idStr.slice(prefix.length) : idStr;
       }
 
-      async function getProvider(chainId, rpcs) {
-        if (providerCache.has(chainId)) {
-          return providerCache.get(chainId);
-        }
-        for (const url of rpcs) {
-          try {
-            const p = new JsonRpcProvider(url, chainId, { staticNetwork: true });
-            await p.getBlockNumber();
-            providerCache.set(chainId, p);
-            return p;
-          } catch (_) {}
-        }
-        throw new Error(`No working RPC for chainId ${chainId}`);
-      }
-
       async function fetchJson(url, retries = 2) {
         for (let attempt = 0; attempt <= retries; attempt++) {
-          const res = await fetch(url, {
-            headers: {
-              Accept: 'application/json;version=20230203',
-            },
-          });
-          if (res.status === 429 && attempt < retries) {
-            await new Promise((r) => setTimeout(r, 1200 * (attempt + 1)));
-            continue;
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 10000);
+          try {
+            const res = await fetch(url, {
+              headers: { Accept: 'application/json;version=20230203' },
+              signal: controller.signal,
+            });
+            if (res.status === 429 && attempt < retries) {
+              await new Promise((r) => setTimeout(r, 1200 * (attempt + 1)));
+              continue;
+            }
+            if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+            return await res.json();
+          } finally {
+            clearTimeout(timer);
           }
-          if (!res.ok) {
-            throw new Error(`HTTP ${res.status} for ${url}`);
-          }
-          return res.json();
         }
       }
 
@@ -207,15 +254,14 @@
         const attrs = pool?.attributes || {};
         const rels = pool?.relationships || {};
 
-        // Fix: GeckoTerminal pool id is `<network>_<poolAddress>`, while relationships.pool.data.id may be absent
         const rawPoolId = rels?.pool?.data?.id || pool?.id || '';
-        const poolAddr = safeChecksum(stripNetworkPrefix(rawPoolId, gtNetwork));
+        const poolAddr = normalizeHexAddr(stripNetworkPrefix(rawPoolId, gtNetwork));
         if (!poolAddr || poolAddr === ZERO_ADDR) return null;
 
         const baseId = rels?.base_token?.data?.id || '';
         const quoteId = rels?.quote_token?.data?.id || '';
-        const tokenAddr = safeChecksum(stripNetworkPrefix(baseId, gtNetwork));
-        const quoteAddr = safeChecksum(stripNetworkPrefix(quoteId, gtNetwork));
+        const tokenAddr = normalizeHexAddr(stripNetworkPrefix(baseId, gtNetwork));
+        const quoteAddr = normalizeHexAddr(stripNetworkPrefix(quoteId, gtNetwork));
         if (!tokenAddr || !quoteAddr || tokenAddr === quoteAddr) return null;
 
         const parts = String(attrs.name || '')
@@ -243,54 +289,49 @@
         };
       }
 
-      async function getTokenDecimals(provider, chainId, tokenAddr) {
-        const chk = safeChecksum(tokenAddr);
+      async function getTokenDecimals(rpcUrl, chainKey, tokenAddr) {
+        const chk = normalizeHexAddr(tokenAddr);
         if (!chk || chk === ZERO_ADDR) return 18;
-        const cacheKey = `${chainId}:${chk.toLowerCase()}`;
-        if (decimalsCache.has(cacheKey)) {
-          return decimalsCache.get(cacheKey);
-        }
+        const key = `${chainKey}:${chk}`;
+        if (decimalsCache.has(key)) return decimalsCache.get(key);
         let decimals = 18;
         try {
-          const erc20 = new Contract(chk, ERC20_DECIMALS_ABI, provider);
-          const rawDec = await erc20.decimals();
-          const parsedDec = Number(rawDec);
-          if (Number.isFinite(parsedDec) && parsedDec >= 0 && parsedDec <= 36) {
-            decimals = parsedDec;
+          const hex = await ethCall(rpcUrl, chk, SEL_DECIMALS);
+          const parsed = Number(decodeAbiUint(hex, 0));
+          if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 36) {
+            decimals = parsed;
           }
         } catch (_) {}
-        decimalsCache.set(cacheKey, decimals);
+        decimalsCache.set(key, decimals);
         return decimals;
       }
 
-      async function checkV2PoolAndDecimals(provider, chainId, poolAddress, tokenA, tokenB) {
-        const poolChk = safeChecksum(poolAddress);
-        const addrA = safeChecksum(tokenA);
-        const addrB = safeChecksum(tokenB);
-
-        const decimals = await getTokenDecimals(provider, chainId, addrA);
+      async function checkV2PoolAndDecimals(rpcUrl, chainKey, poolAddress, tokenA, tokenB) {
+        const poolChk = normalizeHexAddr(poolAddress);
+        const addrA = normalizeHexAddr(tokenA);
+        const addrB = normalizeHexAddr(tokenB);
+        const decimals = await getTokenDecimals(rpcUrl, chainKey, addrA);
 
         if (!poolChk || poolChk === ZERO_ADDR || !addrA || !addrB) {
           return { valid: false, decimals };
         }
 
         try {
-          const pair = new Contract(poolChk, PAIR_V2_ABI, provider);
-          const [t0, t1, reserves] = await Promise.all([
-            pair.token0(),
-            pair.token1(),
-            pair.getReserves(),
+          const [t0Hex, t1Hex, reservesHex] = await Promise.all([
+            ethCall(rpcUrl, poolChk, SEL_TOKEN0),
+            ethCall(rpcUrl, poolChk, SEL_TOKEN1),
+            ethCall(rpcUrl, poolChk, SEL_GET_RESERVES),
           ]);
-          const c0 = safeChecksum(t0);
-          const c1 = safeChecksum(t1);
-          const r0 = BigInt(reserves[0] ?? reserves.reserve0 ?? 0);
-          const r1 = BigInt(reserves[1] ?? reserves.reserve1 ?? 0);
+          const c0 = decodeAbiAddress(t0Hex);
+          const c1 = decodeAbiAddress(t1Hex);
+          const r0 = decodeAbiUint(reservesHex, 0);
+          const r1 = decodeAbiUint(reservesHex, 1);
 
           if (!c0 || !c1 || r0 <= 0n || r1 <= 0n) {
             return { valid: false, decimals };
           }
-          const pairSet = new Set([c0.toLowerCase(), c1.toLowerCase()]);
-          if (!pairSet.has(addrA.toLowerCase()) || !pairSet.has(addrB.toLowerCase())) {
+          const pairSet = new Set([c0, c1]);
+          if (!pairSet.has(addrA) || !pairSet.has(addrB)) {
             return { valid: false, decimals };
           }
           return { valid: true, decimals };
@@ -299,40 +340,32 @@
         }
       }
 
-      async function fetchSeededTokenList(gtNetwork, chainId, provider, entries, listType) {
+      async function fetchSeededTokenList(gtNetwork, chainKey, rpcUrl, entries, listType) {
         const results = [];
         for (const entry of entries) {
-          const tokChk = safeChecksum(entry.address);
+          const tokChk = normalizeHexAddr(entry.address);
           if (!tokChk) continue;
-
           let best = null;
           try {
             const json = await fetchJson(
-              `${GT_API_BASE}/networks/${gtNetwork}/tokens/${tokChk.toLowerCase()}/pools?page=1`
+              `${GT_API_BASE}/networks/${gtNetwork}/tokens/${tokChk}/pools?page=1`
             );
             for (const p of json?.data || []) {
               const dexId = String(p?.relationships?.dex?.data?.id || 'dex');
               const parsed = parsePoolItem(p, gtNetwork, dexId, listType, entry.symbol);
               if (!parsed) continue;
               const check = await checkV2PoolAndDecimals(
-                provider,
-                chainId,
+                rpcUrl,
+                chainKey,
                 parsed.poolAddress,
                 parsed.tokenAddress,
                 parsed.quoteAddress
               );
-              const candidate = {
-                ...parsed,
-                verifiedV2: check.valid,
-                decimals: check.decimals,
-              };
-              if (!best) {
-                best = candidate;
-              } else if (candidate.verifiedV2 && !best.verifiedV2) {
-                best = candidate;
-              } else if (
-                candidate.verifiedV2 === best.verifiedV2 &&
-                candidate.liquidityUsd > best.liquidityUsd
+              const candidate = { ...parsed, verifiedV2: check.valid, decimals: check.decimals };
+              if (
+                !best ||
+                (candidate.verifiedV2 && !best.verifiedV2) ||
+                (candidate.verifiedV2 === best.verifiedV2 && candidate.liquidityUsd > best.liquidityUsd)
               ) {
                 best = candidate;
               }
@@ -342,7 +375,7 @@
           if (best) {
             results.push(best);
           } else {
-            const decimals = await getTokenDecimals(provider, chainId, tokChk);
+            const decimals = await getTokenDecimals(rpcUrl, chainKey, tokChk);
             results.push({
               listType,
               name: `${entry.symbol} (No Pool Found)`,
@@ -364,26 +397,23 @@
         return results;
       }
 
-      // Category 1: BSC Base Tokens
+      // 1. Base Tokens (BSC)
       async function buildBaseTokensList() {
-        const provider = await getProvider(56, BSC_RPCS);
-        return fetchSeededTokenList('bsc', 56, provider, BSC_BASE_TOKENS, 'base');
+        const rpcUrl = await getWorkingRpc('bsc', BSC_RPCS);
+        return fetchSeededTokenList('bsc', 'bsc', rpcUrl, BSC_BASE_TOKENS, 'base');
       }
 
-      // Category 2: BSC Non-Base Tokens (PancakeSwap V2 & Biswap + seeded non-base)
+      // 2. Non-Base Tokens (BSC)
       async function buildNonBaseTokensList() {
-        const provider = await getProvider(56, BSC_RPCS);
+        const rpcUrl = await getWorkingRpc('bsc', BSC_RPCS);
         const map = new Map();
-
         for (const dexId of ['pancakeswap_v2', 'biswap']) {
           try {
-            const dJson = await fetchJson(
-              `${GT_API_BASE}/networks/bsc/dexes/${dexId}/pools?page=1`
-            );
+            const dJson = await fetchJson(`${GT_API_BASE}/networks/bsc/dexes/${dexId}/pools?page=1`);
             for (const p of dJson?.data || []) {
               const parsed = parsePoolItem(p, 'bsc', dexId, 'nonbase');
               if (parsed && parsed.liquidityUsd >= 1000) {
-                const key = `${parsed.tokenAddress.toLowerCase()}:${parsed.poolAddress.toLowerCase()}`;
+                const key = `${parsed.tokenAddress}:${parsed.poolAddress}`;
                 if (!map.has(key)) map.set(key, parsed);
               }
             }
@@ -397,40 +427,34 @@
 
         for (const item of sorted) {
           const check = await checkV2PoolAndDecimals(
-            provider,
-            56,
+            rpcUrl,
+            'bsc',
             item.poolAddress,
             item.tokenAddress,
             item.quoteAddress
           );
-          if (check.valid) {
-            verified.push({ ...item, verifiedV2: true, decimals: check.decimals });
-          }
+          if (check.valid) verified.push({ ...item, verifiedV2: true, decimals: check.decimals });
         }
 
-        const extraSeeded = await fetchSeededTokenList('bsc', 56, provider, BSC_NONBASE_SEEDS, 'nonbase');
+        const extraSeeded = await fetchSeededTokenList('bsc', 'bsc', rpcUrl, BSC_NONBASE_SEEDS, 'nonbase');
         for (const s of extraSeeded) {
-          if (!verified.some((v) => v.tokenAddress.toLowerCase() === s.tokenAddress.toLowerCase())) {
+          if (!verified.some((v) => v.tokenAddress === s.tokenAddress)) {
             verified.push(s);
           }
         }
-
         return verified;
       }
 
-      // Category 3: Polygon Forex Tokens
+      // 3. Polygon Forex
       async function buildPolygonForexList() {
-        const provider = await getProvider(137, POLYGON_RPCS);
-        return fetchSeededTokenList('polygon_pos', 137, provider, POLYGON_FOREX_TOKENS, 'forex');
+        const rpcUrl = await getWorkingRpc('polygon', POLYGON_RPCS);
+        return fetchSeededTokenList('polygon_pos', 'polygon', rpcUrl, POLYGON_FOREX_TOKENS, 'forex');
       }
 
-      // Category 4: Dedicated BSC Trending 24h Pools
+      // 4. Trending 24h (BSC)
       async function buildTrending24hList() {
-        const provider = await getProvider(56, BSC_RPCS);
-        const tJson = await fetchJson(
-          `${GT_API_BASE}/networks/bsc/trending_pools?duration=24h&page=1`
-        );
-
+        const rpcUrl = await getWorkingRpc('bsc', BSC_RPCS);
+        const tJson = await fetchJson(`${GT_API_BASE}/networks/bsc/trending_pools?duration=24h&page=1`);
         const candidates = [];
         const seen = new Set();
 
@@ -438,7 +462,7 @@
           const dexId = String(p?.relationships?.dex?.data?.id || 'dex');
           const parsed = parsePoolItem(p, 'bsc', dexId, 'trending');
           if (!parsed) continue;
-          const key = `${parsed.tokenAddress.toLowerCase()}:${parsed.poolAddress.toLowerCase()}`;
+          const key = `${parsed.tokenAddress}:${parsed.poolAddress}`;
           if (seen.has(key)) continue;
           seen.add(key);
           candidates.push(parsed);
@@ -447,17 +471,13 @@
         const results = [];
         for (const item of candidates.slice(0, 20)) {
           const check = await checkV2PoolAndDecimals(
-            provider,
-            56,
+            rpcUrl,
+            'bsc',
             item.poolAddress,
             item.tokenAddress,
             item.quoteAddress
           );
-          results.push({
-            ...item,
-            verifiedV2: check.valid,
-            decimals: check.decimals,
-          });
+          results.push({ ...item, verifiedV2: check.valid, decimals: check.decimals });
         }
 
         return results.sort(
@@ -465,7 +485,7 @@
         );
       }
 
-      // Category 5 (Runner): Test All 4 Categories in Sequence
+      // All 4 Categories
       async function buildAllFourCategories() {
         const [base, nonbase, forex, trending] = await Promise.all([
           buildBaseTokensList(),
@@ -473,14 +493,12 @@
           buildPolygonForexList(),
           buildTrending24hList(),
         ]);
-
         const combined = [
           ...base.map((x, i) => ({ ...x, categoryRank: i + 1 })),
           ...nonbase.map((x, i) => ({ ...x, categoryRank: i + 1 })),
           ...forex.map((x, i) => ({ ...x, categoryRank: i + 1 })),
           ...trending.map((x, i) => ({ ...x, categoryRank: i + 1 })),
         ];
-
         return {
           items: combined,
           summary: {
@@ -492,8 +510,6 @@
           },
         };
       }
-
-      let currentList = [];
 
       const labelEl = document.getElementById('active-list-label');
       const countEl = document.getElementById('item-count');
@@ -509,10 +525,105 @@
       }
 
       function renderList(title, items) {
-        currentList = items;
         labelEl.textContent = `Active List: ${title}`;
         countEl.textContent = `${items.length} items`;
         cardsEl.innerHTML = '';
 
         if (!items.length) {
-          cardsEl.innerHTML = '<div class="text-sl
+          cardsEl.innerHTML = '<div class="text-slate-400">No items returned.</div>';
+          rawJsonEl.textContent = '[]';
+          return;
+        }
+
+        rawJsonEl.textContent = JSON.stringify(items[0], null, 2);
+
+        items.forEach((p, idx) => {
+          const chg = Number(p.change24hPct || 0);
+          const chgColor = chg >= 0 ? 'text-emerald-400' : 'text-rose-400';
+          const sign = chg >= 0 ? '+' : '';
+          const catBadge = `<span class="rounded bg-slate-800 border border-slate-700 px-1.5 py-0.5 text-[10px] uppercase text-sky-300">${p.listType}</span>`;
+          const v2Badge = p.verifiedV2
+            ? '<span class="rounded bg-emerald-950 border border-emerald-700 px-1.5 py-0.5 text-[10px] text-emerald-300">V2 OK</span>'
+            : '<span class="rounded bg-slate-800 border border-slate-700 px-1.5 py-0.5 text-[10px] text-slate-400">Non-V2 / Unverified</span>';
+
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className =
+            'w-full text-left rounded-lg border border-slate-800 bg-slate-950 hover:border-emerald-500/60 p-3 transition';
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-semibold text-white">${idx + 1}. ${p.name}</span>
+                ${catBadge}
+                ${v2Badge}
+              </div>
+              <span class="font-mono font-semibold ${chgColor}">${sign}${chg.toFixed(2)}% (24h)</span>
+            </div>
+            <div class="mt-1 flex flex-wrap justify-between gap-2 font-mono text-[11px] text-slate-400">
+              <span>DEX: ${p.dex}</span>
+              <span>Dec: ${p.decimals}</span>
+              <span>Liq: $${Math.round(p.liquidityUsd || 0).toLocaleString()}</span>
+            </div>
+            <div class="mt-1 font-mono text-[11px] text-slate-500 break-all">
+              Token: ${p.tokenAddress} | Pool: ${p.poolAddress}
+            </div>
+          `;
+          card.onclick = () => {
+            rawJsonEl.textContent = JSON.stringify(p, null, 2);
+            setStatus(`Selected [${title}] #${idx + 1}: ${p.name} (${sign}${chg.toFixed(2)}%)`);
+          };
+          cardsEl.appendChild(card);
+        });
+      }
+
+      async function runAction(title, fn) {
+        cardsEl.innerHTML = '';
+        labelEl.textContent = `Active List: ${title}`;
+        countEl.textContent = 'Loading…';
+        setStatus(`Fetching & checking ${title} in memory…`);
+        try {
+          const result = await fn();
+          if (result && Array.isArray(result.items)) {
+            renderList(title, result.items);
+            const s = result.summary;
+            setStatus(
+              `All 4 categories loaded (${s.total} total): Base=${s.base}, Non-Base=${s.nonbase}, Polygon Forex=${s.forex}, Trending 24h=${s.trending}`
+            );
+          } else {
+            renderList(title, result);
+            setStatus(`Loaded ${result.length} items for ${title} in memory.`);
+          }
+        } catch (err) {
+          setStatus(`Error (${title}): ${err?.message || String(err)}`, true);
+          rawJsonEl.textContent = JSON.stringify({ error: err?.message || String(err) }, null, 2);
+        }
+      }
+
+      document.getElementById('btn-base').onclick = () =>
+        runAction('1. Base Tokens (BSC)', buildBaseTokensList);
+      document.getElementById('btn-nonbase').onclick = () =>
+        runAction('2. Non-Base Tokens (BSC)', buildNonBaseTokensList);
+      document.getElementById('btn-forex').onclick = () =>
+        runAction('3. Polygon Forex Tokens', buildPolygonForexList);
+      document.getElementById('btn-trending').onclick = () =>
+        runAction('4. Trending 24h (BSC)', buildTrending24hList);
+      document.getElementById('btn-all').onclick = () =>
+        runAction('All 4 Categories Combined', buildAllFourCategories);
+      document.getElementById('btn-clear').onclick = () => {
+        cardsEl.innerHTML = '';
+        labelEl.textContent = 'Active List: None';
+        countEl.textContent = '0 items';
+        rawJsonEl.textContent = '{}';
+        setStatus('Cleared in-memory list.');
+      };
+
+      window.addEventListener('error', (ev) => {
+        setStatus(`Page Error: ${ev.message || 'Unknown error'}`, true);
+      });
+      window.addEventListener('unhandledrejection', (ev) => {
+        const reason = ev.reason?.message || String(ev.reason || 'Promise rejected');
+        setStatus(`Async Error: ${reason}`, true);
+      });
+    </script>
+  </body>
+</html>
