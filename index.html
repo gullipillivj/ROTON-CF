@@ -2571,10 +2571,14 @@
       });
 
       const AI_KEY_STORAGE = 'roton_gemini_api_key_v1';
+      const AI_LAST_INTERACTION_STORAGE = 'roton_gemini_last_interaction_id_v1';
+      const AI_MODEL_ID = 'gemini-3.5-flash-lite';
       const aiKeyInput = document.getElementById('ai-api-key-input');
       const aiPromptInput = document.getElementById('ai-prompt-input');
       const aiResponseBox = document.getElementById('ai-response-box');
       const btnAiAsk = document.getElementById('btn-ai-ask');
+
+      let lastInteractionId = localStorage.getItem(AI_LAST_INTERACTION_STORAGE) || null;
 
       if (aiKeyInput) {
         const savedKey = localStorage.getItem(AI_KEY_STORAGE) || '';
@@ -2589,7 +2593,9 @@
       document.getElementById('btn-ai-clear-key').onclick = () => {
         if (aiKeyInput) aiKeyInput.value = '';
         localStorage.removeItem(AI_KEY_STORAGE);
-        aiResponseBox.textContent = 'Cleared saved API key from localStorage.';
+        lastInteractionId = null;
+        localStorage.removeItem(AI_LAST_INTERACTION_STORAGE);
+        aiResponseBox.textContent = 'Cleared saved API key and interaction history from localStorage.';
       };
 
       document.getElementById('btn-ai-preset-plan').onclick = () => {
@@ -2606,6 +2612,31 @@
         aiPromptInput.value = 'Check my current hold seconds, target gain %, and chain routing (RotonRouter vs KyberSwap) for slippage or gas risks.';
         btnAiAsk.click();
       };
+
+      function extractInteractionText(data) {
+        if (!data) return '';
+        if (typeof data.output_text === 'string' && data.output_text.trim()) {
+          return data.output_text.trim();
+        }
+        const parts = [];
+        if (Array.isArray(data.outputs)) {
+          for (const out of data.outputs) {
+            if (typeof out?.text === 'string' && out.text) {
+              parts.push(out.text);
+            } else if (Array.isArray(out?.content)) {
+              for (const c of out.content) {
+                if (typeof c?.text === 'string' && c.text) parts.push(c.text);
+              }
+            }
+          }
+        }
+        if (!parts.length && Array.isArray(data.steps)) {
+          for (const step of data.steps) {
+            if (typeof step?.text === 'string' && step.text) parts.push(step.text);
+          }
+        }
+        return parts.join('\n').trim();
+      }
 
       async function askAiTradeCopilot(promptText) {
         const apiKey = (aiKeyInput?.value || '').trim() || (localStorage.getItem(AI_KEY_STORAGE) || '').trim();
@@ -2651,44 +2682,63 @@
           'Keep the response concise, structured, and actionable.',
         ].join(' ');
 
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            system_instruction: { parts: [{ text: systemInstruction }] },
-            contents: [
-              {
-                role: 'user',
-                parts: [
-                  {
-                    text: `Live Suite Snapshot:
-${JSON.stringify(snapshot, null, 2)}
+        const payload = {
+          model: AI_MODEL_ID,
+          system_instruction: systemInstruction,
+          input: `Live Suite Snapshot:\n${JSON.stringify(snapshot, null, 2)}\n\nQuestion:\n${promptText}`,
+          generation_config: {
+            max_output_tokens: 450,
+            thinking_level: 'low',
+          },
+          store: true,
+        };
+        if (lastInteractionId) {
+          payload.previous_interaction_id = lastInteractionId;
+        }
 
-Question:
-${promptText}`,
-                  },
-                ],
-              },
-            ],
-            generationConfig: {
-              temperature: 0.3,
-              maxOutputTokens: 450,
-            },
-          }),
+        const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
+          body: JSON.stringify(payload),
         });
 
         const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data?.error?.message || `Gemini API request failed (${res.status})`);
+        if (!res.ok && res.status === 400 && lastInteractionId) {
+          lastInteractionId = null;
+          localStorage.removeItem(AI_LAST_INTERACTION_STORAGE);
+          delete payload.previous_interaction_id;
+          const retryRes = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': apiKey,
+            },
+            body: JSON.stringify(payload),
+          });
+          const retryData = await retryRes.json();
+          if (!retryRes.ok) {
+            throw new Error(retryData?.error?.message || `Interactions API request failed (${retryRes.status})`);
+          }
+          if (retryData?.id) {
+            lastInteractionId = retryData.id;
+            localStorage.setItem(AI_LAST_INTERACTION_STORAGE, retryData.id);
+          }
+          return extractInteractionText(retryData) || 'No response received.';
         }
 
-        const text =
-          data?.candidates?.[0]?.content?.parts
-            ?.map((p) => p.text || '')
-            .join('')
-            .trim() || 'No response received.';
-        return text;
+        if (!res.ok) {
+          throw new Error(data?.error?.message || `Interactions API request failed (${res.status})`);
+        }
+
+        if (data?.id) {
+          lastInteractionId = data.id;
+          localStorage.setItem(AI_LAST_INTERACTION_STORAGE, data.id);
+        }
+
+        return extractInteractionText(data) || 'No response received.';
       }
 
       btnAiAsk.onclick = async () => {
@@ -2699,11 +2749,11 @@ ${promptText}`,
         }
         btnAiAsk.disabled = true;
         btnAiAsk.textContent = 'Thinking...';
-        aiResponseBox.textContent = 'Analyzing live suite state and recent logs...';
+        aiResponseBox.textContent = 'Analyzing live suite state and recent logs via Gemini 3.5 Flash-Lite...';
         try {
           const answer = await askAiTradeCopilot(prompt);
           aiResponseBox.textContent = answer;
-          logMsg('[AI COPILOT] Advisory response generated.');
+          logMsg('[AI COPILOT] Advisory response generated (gemini-3.5-flash-lite · Interactions API).');
         } catch (err) {
           const errMsg = err?.message || String(err);
           aiResponseBox.textContent = `Error: ${errMsg}`;
@@ -2713,7 +2763,6 @@ ${promptText}`,
           btnAiAsk.textContent = 'Ask AI Copilot';
         }
       };
-
 
       renderPnl();
       syncFromDropdownAndSummary();
