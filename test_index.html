@@ -1692,23 +1692,89 @@
         });
       }
 
+      function scoreAndPickBestTarget(chainId, candidates, predicate = null) {
+        const filtered = candidates.filter((t) => {
+          if (!t || t.chainId !== chainId || !validAddr(t.address)) return false;
+          if (predicate && !predicate(t)) return false;
+          return true;
+        });
+        if (filtered.length === 0) return null;
+
+        // Rank by: (1) has valid poolAddress, (2) positive wallet balance / liquidity metadata, (3) non-zero liquidityUsd
+        return [...filtered].sort((a, b) => {
+          const poolA = validAddr(a.poolAddress) ? 1 : 0;
+          const poolB = validAddr(b.poolAddress) ? 1 : 0;
+          if (poolB !== poolA) return poolB - poolA;
+
+          const balA = heldBalancesMap.get(keyFor(chainId, a.address)) || 0n;
+          const balB = heldBalancesMap.get(keyFor(chainId, b.address)) || 0n;
+          if (balB !== balA) return balB > balA ? 1 : -1;
+
+          const liqA = Number(a.liquidityUsd || 0);
+          const liqB = Number(b.liquidityUsd || 0);
+          return liqB - liqA;
+        })[0];
+      }
+
       async function runStage1ABscBase() {
         if (!walletAddress) throw new Error('Connect wallet first.');
         const bscAmountStr = (document.getElementById('trade-amount')?.value || '0.0001').trim() || '0.0001';
         const autoSellBack = Boolean(document.getElementById('chk-auto-sellback')?.checked);
+        const { provider: bscPub } = await getWorkingProvider(56);
+        const owner = normAddr(walletAddress);
+
         const bscWbnb = WALLET_FROM_TOKENS.find((t) => t.id === 'from-bsc-wbnb');
-        const bscUsdt = BASE_TO_TOKENS.find((t) => t.id === 'to-bsc-usdt');
+        const bscRrtr = BASE_TO_TOKENS.find((t) => t.id === 'to-bsc-rrtr');
+        const secondaryCandidates = getAllToTokens().filter(
+          (t) =>
+            t.chainId === 56 &&
+            validAddr(t.poolAddress) &&
+            t.address.toLowerCase() !== bscWbnb.address.toLowerCase() &&
+            (!bscRrtr || t.address.toLowerCase() !== bscRrtr.address.toLowerCase())
+        );
+        const secTok = scoreAndPickBestTarget(56, secondaryCandidates, (t) => t.id === 'to-bsc-nonbase-fallback' || t.id === 'to-bsc-usdt' || true);
 
-        logMsg('=== [STAGE 1A · BSC 56 · WALLET ONLY] Base Token (WBNB ↔ USDT) ===');
-        await assertBalanceOrTopUp(56, bscWbnb.address, 'WBNB', 18, parseUnits(bscAmountStr, 18));
-        const walletBaseTargets = getWalletHeldTokensOnChain(56, (t) => t.id === 'to-bsc-usdt' || t.id === 'to-bsc-usdc');
-        const target = walletBaseTargets[0] || bscUsdt;
+        if (!secTok || !bscRrtr) {
+          throw new Error('Stage 1A requires WBNB, a qualifying BSC secondary token (e.g. CAKE), and RRTR.');
+        }
 
-        const { settled } = await runSwap({ fromTok: bscWbnb, toTok: target, amountStr: bscAmountStr, isSellBack: false, waitReceipt: true });
-        if (autoSellBack) {
+        const totalWei = parseUnits(bscAmountStr, 18);
+        await assertBalanceOrTopUp(56, bscWbnb.address, 'WBNB', 18, totalWei);
+        const leg1WbnbWei = totalWei / 2n;
+        const leg3WbnbWei = totalWei - leg1WbnbWei;
+
+        logMsg(`=== [STAGE 1A · BSC 56 · CHAINED] WBNB → ${secTok.symbol} → RRTR | WBNB → RRTR → ${secTok.symbol} ===`);
+
+        // Leg 1: WBNB -> Secondary (e.g., CAKE)
+        const prevSecWei = BigInt(await new Contract(normAddr(secTok.address), ERC20_ABI, bscPub).balanceOf(owner));
+        await runSwap({ fromTok: bscWbnb, toTok: secTok, amountStr: formatUnits(leg1WbnbWei, 18), isSellBack: false, waitReceipt: true });
+        await sleepHold();
+        const secAcquired = await waitForSettledBalance(bscPub, secTok.address, secTok.decimals || 18, prevSecWei);
+
+        // Leg 2: Secondary -> RRTR (no immediate sell-back to WBNB)
+        const secFromTok = { id: `chain-${secTok.id}`, symbol: secTok.symbol, address: secTok.address, decimals: secTok.decimals || 18, chainId: 56 };
+        const prevRrtrAfterLeg2 = BigInt(await new Contract(normAddr(bscRrtr.address), ERC20_ABI, bscPub).balanceOf(owner));
+        if (secAcquired.wei > 0n) {
+          await runSwap({ fromTok: secFromTok, toTok: bscRrtr, amountStr: secAcquired.formatted, isSellBack: false, waitReceipt: true });
           await sleepHold();
-          const retAmt = settled && settled.wei > 0n ? settled.formatted : bscAmountStr;
-          await runSwap({ fromTok: bscWbnb, toTok: target, amountStr: retAmt, isSellBack: true, waitReceipt: true });
+        }
+
+        // Leg 3: WBNB -> RRTR
+        if (leg3WbnbWei > 0n) {
+          await runSwap({ fromTok: bscWbnb, toTok: bscRrtr, amountStr: formatUnits(leg3WbnbWei, 18), isSellBack: false, waitReceipt: true });
+          await sleepHold();
+        }
+
+        // Leg 4: RRTR -> Secondary (rotate portion of RRTR into secondary without immediate WBNB exit)
+        const rrtrAfterLeg3 = await waitForSettledBalance(bscPub, bscRrtr.address, bscRrtr.decimals || 18, prevRrtrAfterLeg2);
+        if (rrtrAfterLeg3.wei > 0n) {
+          const rrtrFromTok = { id: 'chain-bsc-rrtr', symbol: bscRrtr.symbol, address: bscRrtr.address, decimals: bscRrtr.decimals || 18, chainId: 56 };
+          const secDestForRrtr = { ...secTok, poolAddress: bscRrtr.poolAddress || secTok.poolAddress };
+          await runSwap({ fromTok: rrtrFromTok, toTok: secDestForRrtr, amountStr: rrtrAfterLeg3.formatted, isSellBack: false, waitReceipt: true });
+        }
+
+        if (autoSellBack) {
+          logMsg('[STAGE 1A NOTE] Auto Sell-Back is checked, but immediate per-leg A→B→A sell-back is disabled to avoid fee/gas burn; positions remain held for intentional exit/rebalance.');
         }
         logMsg('=== [STAGE 1A COMPLETE] ===');
       }
@@ -1732,9 +1798,7 @@
         for (const target of heldNonBase) {
           const { settled } = await runSwap({ fromTok: bscWbnb, toTok: target, amountStr: bscAmountStr, isSellBack: false, waitReceipt: true });
           if (autoSellBack) {
-            await sleepHold();
-            const retAmt = settled && settled.wei > 0n ? settled.formatted : bscAmountStr;
-            await runSwap({ fromTok: bscWbnb, toTok: target, amountStr: retAmt, isSellBack: true, waitReceipt: true });
+            logMsg('[STAGE 1B NOTE] Skipping immediate A→B→A sell-back to avoid fee/gas burn; holding acquired token.');
           }
         }
         logMsg('=== [STAGE 1B COMPLETE] ===');
@@ -1746,33 +1810,65 @@
         const autoSellBack = Boolean(document.getElementById('chk-auto-sellback')?.checked);
         const polyUsdc = WALLET_FROM_TOKENS.find((t) => t.id === 'from-poly-usdc') || POLY_USDC_TOKEN;
 
-        logMsg('=== [STAGE 2A · POLYGON 137 · WALLET ONLY] Polygon Forex (Wallet USDC ↔ Held Forex) ===');
+        logMsg('=== [STAGE 2A · POLYGON 137 · CHAINED] Wallet USDC → Forex → RRTRN | USDC → RRTRN → Forex ===');
         const owner = normAddr(walletAddress);
-        const { balWei: startPolyUsdcWei, formatted: startPolyUsdcFmt } = await getWalletPolygonUsdcBalance(owner);
+        const { polyPub, balWei: startPolyUsdcWei, formatted: startPolyUsdcFmt } = await getWalletPolygonUsdcBalance(owner);
         logMsg(`[WALLET SOURCE] Loaded Polygon USDC from wallet: ${Number(startPolyUsdcFmt).toFixed(6)} USDC`);
         if (startPolyUsdcWei <= 0n) {
           throw new Error('No Polygon (137) USDC found in wallet for Stage 2A.');
         }
 
-        const heldForex = getWalletHeldTokensOnChain(
-          137,
-          (t) => t.category === 'forex' && t.address.toLowerCase() !== polyUsdc.address.toLowerCase()
+        const polyRrtrn = BASE_TO_TOKENS.find((t) => t.id === 'to-poly-rrtrn');
+        const forexCandidates = BASE_TO_TOKENS.filter(
+          (t) =>
+            t.category === 'forex' &&
+            t.chainId === 137 &&
+            validAddr(t.poolAddress) &&
+            t.id !== 'to-poly-rrtrn'
         );
-        if (heldForex.length === 0) {
-          logMsg('[STAGE 2A] No Polygon forex tokens with positive balance found in wallet; skipping.', true);
+        const polyForex = scoreAndPickBestTarget(137, forexCandidates);
+        if (!polyForex || !polyRrtrn) {
+          logMsg('[STAGE 2A] Missing qualifying Polygon forex pool or RRTRN pool; skipping.', true);
           return;
         }
 
-        const polyForex = heldForex[0];
         const desiredPolyWei = parseUnits(polyUsdcStr, polyUsdc.decimals || 6);
         const tradePolyWei = desiredPolyWei <= startPolyUsdcWei ? desiredPolyWei : startPolyUsdcWei;
-        const polyAmt = formatUnits(tradePolyWei, polyUsdc.decimals || 6);
+        const leg1UsdcWei = tradePolyWei / 2n;
+        const leg3UsdcWei = tradePolyWei - leg1UsdcWei;
 
-        const { settled } = await runSwap({ fromTok: polyUsdc, toTok: polyForex, amountStr: polyAmt, isSellBack: false, waitReceipt: true });
-        if (autoSellBack) {
+        // Leg 1: USDC -> Top-Scored Forex Token
+        const prevForexWei = BigInt(await new Contract(normAddr(polyForex.address), ERC20_ABI, polyPub).balanceOf(owner));
+        if (leg1UsdcWei > 0n) {
+          await runSwap({ fromTok: polyUsdc, toTok: polyForex, amountStr: formatUnits(leg1UsdcWei, 6), isSellBack: false, waitReceipt: true });
           await sleepHold();
-          const retPoly = settled && settled.wei > 0n ? settled.formatted : polyAmt;
-          await runSwap({ fromTok: polyUsdc, toTok: polyForex, amountStr: retPoly, isSellBack: true, waitReceipt: true });
+        }
+        const forexAcquired = await waitForSettledBalance(polyPub, polyForex.address, polyForex.decimals || 18, prevForexWei);
+
+        // Leg 2: Forex Token -> RRTRN (no immediate sell-back to USDC)
+        const forexFromTok = { id: `chain-${polyForex.id}`, symbol: polyForex.symbol, address: polyForex.address, decimals: polyForex.decimals || 18, chainId: 137 };
+        const prevRrtrnWei = BigInt(await new Contract(normAddr(polyRrtrn.address), ERC20_ABI, polyPub).balanceOf(owner));
+        if (forexAcquired.wei > 0n) {
+          await runSwap({ fromTok: forexFromTok, toTok: polyRrtrn, amountStr: forexAcquired.formatted, isSellBack: false, waitReceipt: true });
+          await sleepHold();
+        }
+
+        // Leg 3: USDC -> RRTRN
+        if (leg3UsdcWei > 0n) {
+          await runSwap({ fromTok: polyUsdc, toTok: polyRrtrn, amountStr: formatUnits(leg3UsdcWei, 6), isSellBack: false, waitReceipt: true });
+          await sleepHold();
+        }
+
+        // Leg 4: RRTRN -> Forex Token
+        const rrtrnAcquired = await waitForSettledBalance(polyPub, polyRrtrn.address, polyRrtrn.decimals || 18, prevRrtrnWei);
+        if (rrtrnAcquired.wei > 0n) {
+          const rrtrnFromTok = { id: 'chain-poly-rrtrn', symbol: polyRrtrn.symbol, address: polyRrtrn.address, decimals: polyRrtrn.decimals || 18, chainId: 137 };
+          const forexDestForRrtrn = { ...polyForex, poolAddress: polyRrtrn.poolAddress || polyForex.poolAddress };
+          await runSwap({ fromTok: rrtrnFromTok, toTok: forexDestForRrtrn, amountStr: rrtrnAcquired.formatted, isSellBack: false, waitReceipt: true });
+        }
+
+        if (autoSellBack) {
+          logMsg('[STAGE 2A NOTE] Auto Sell-Back is checked, but immediate per-leg A→B→A sell-back is disabled to avoid fee/gas burn; positions remain held for intentional exit/rebalance.');
         }
         await getWalletPolygonUsdcBalance(owner);
         logMsg('=== [STAGE 2A COMPLETE] ===');
@@ -1832,16 +1928,7 @@
             forceKyber: true,
           });
           if (autoSellBack) {
-            await sleepHold();
-            const returnAmt = settled && settled.wei > 0n ? settled.formatted : legAmt;
-            await runSwap({
-              fromTok: RH_EXIT_TOKEN,
-              toTok: targetTok,
-              amountStr: returnAmt,
-              isSellBack: true,
-              waitReceipt: true,
-              forceKyber: true,
-            });
+            logMsg('[STAGE 2B NOTE] Skipping immediate A→B→A sell-back to avoid fee/gas burn; holding RH target token.');
           }
         }
         logMsg('=== [STAGE 2B COMPLETE] ===');
@@ -1901,16 +1988,7 @@
             forceKyber: true,
           });
           if (autoSellBack) {
-            await sleepHold();
-            const retAmt = settled && settled.wei > 0n ? settled.formatted : tradeAmtStr;
-            await runSwap({
-              fromTok: activeEthFrom,
-              toTok: stockTok,
-              amountStr: retAmt,
-              isSellBack: true,
-              waitReceipt: true,
-              forceKyber: true,
-            });
+            logMsg('[STAGE 2C NOTE] Skipping immediate A→B→A sell-back to avoid fee/gas burn; holding tokenised stock.');
           }
         }
         logMsg('=== [STAGE 2C COMPLETE] ===');
