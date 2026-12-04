@@ -45,20 +45,30 @@
             Split Modular Execution (Test Any Sub-Stage Independently Without Signing Everything at Once):
           </div>
           <div class="text-slate-300">
-            • <b>Stage 1A (BSC Base):</b> <span class="font-mono text-amber-300">WBNB</span> ↔ <span class="font-mono text-emerald-300">USDT</span> (RotonRouter)<br />
-            • <b>Stage 1B (BSC Non-Base &amp; Stocks):</b> <span class="font-mono text-amber-300">WBNB</span> ↔ CAKE, RRTR &amp; 24h BSC Tokenized Stocks<br />
-            • <b>Stage 2A (Polygon Forex):</b> Reads <span class="font-mono text-purple-300">Polygon USDC</span> directly from wallet ↔ Forex (RRTRN, etc. via RotonRouter) → back to Polygon USDC<br />
-            • <b>Stage 2B (Polygon USDC ↔ Robinhood 4663):</b> Reads <span class="font-mono text-purple-300">Polygon USDC</span> directly from connected wallet; KyberSwap routes USDC → Robinhood <span class="font-mono text-sky-300">WETH</span> → ARROW &amp; 24h RH Trending → settles back into <span class="font-mono text-purple-300">Polygon USDC</span>
+            • <b>Wallet-Only Token Loading (1A, 1B, 2A, 2B, 2C):</b> All stages load and trade tokens already present in your connected wallet (zero unrequested token adds or blind auto-picks).<br />
+            • <b>Stage 1A (BSC Base):</b> Wallet <span class="font-mono text-amber-300">WBNB</span> ↔ <span class="font-mono text-emerald-300">USDT</span> (RotonRouter)<br />
+            • <b>Stage 1B (BSC Non-Base):</b> Wallet <span class="font-mono text-amber-300">WBNB</span> ↔ CAKE, RRTR &amp; 24h BSC Non-Base tokens held in wallet<br />
+            • <b>Stage 2A (Polygon Forex):</b> Reads <span class="font-mono text-purple-300">Polygon USDC</span> from wallet ↔ Forex tokens held in wallet (RRTRN, etc.)<br />
+            • <b>Stage 2B (Robinhood 4663 ETH / WETH Robinhood):</b> Uses wallet <span class="font-mono text-sky-300">ETH</span> &amp; <span class="font-mono text-sky-300">WETH Robinhood</span> directly as starting tokens → ARROW &amp; 24h RH Trending in wallet<br />
+            • <b>Stage 2C (Ethereum 1 Tokenised Stocks):</b> Uses wallet <span class="font-mono text-fuchsia-300">ETH / WETH / USDC / USDT</span> on Ethereum (1) ↔ Tokenised Stock tokens held in wallet
           </div>
         </div>
         <div class="flex flex-wrap gap-2 font-mono text-[11px] shrink-0">
           <span id="pill-s1-ready" class="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-slate-300">BSC WBNB: —</span>
           <span id="pill-s2-ready" class="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-slate-300">Poly USDC: —</span>
+          <span id="pill-s2b-rh" class="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-slate-300">RH ETH/WETH: —</span>
+          <span id="pill-s2c-eth" class="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-slate-300">ETH Mainnet: —</span>
         </div>
       </div>
 
-      <!-- Balances Grid (BNB, WBNB, USDT, POL/WPOL, ETH/WETH) -->
-      <section class="grid grid-cols-2 md:grid-cols-5 gap-4">
+      <!-- Balances Grid (ETH Mainnet, BNB/WBNB, USDT/Poly USDC, POL/WPOL, RH ETH/WETH, Mode) -->
+      <section class="grid grid-cols-2 md:grid-cols-6 gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs font-mono text-indigo-400">Ethereum (1)</div>
+          <div class="text-xs text-slate-400 mt-1">ETH / WETH</div>
+          <div id="bal-eth-native" class="text-lg font-semibold text-white font-mono mt-1">—</div>
+          <div id="bal-eth-weth" class="text-xs text-indigo-300 font-mono">WETH: —</div>
+        </div>
         <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
           <div class="text-xs font-mono text-amber-400">BSC (56)</div>
           <div class="text-xs text-slate-400 mt-1">BNB / WBNB</div>
@@ -273,11 +283,11 @@
               disabled
               class="rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-bold text-slate-200 hover:bg-slate-800 disabled:opacity-40 cursor-pointer"
             >
-              Run All Stages (1A → 1B → 2A → 2B)
+              Run All Stages (1A → 1B → 2A → 2B → 2C)
             </button>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             <div class="rounded-lg border border-slate-800 bg-slate-900/70 p-3 flex flex-col justify-between gap-2">
               <div>
                 <div class="text-[11px] font-mono text-amber-400">STAGE 1A · BSC (56)</div>
@@ -328,17 +338,33 @@
 
             <div class="rounded-lg border border-slate-800 bg-slate-900/70 p-3 flex flex-col justify-between gap-2">
               <div>
-                <div class="text-[11px] font-mono text-sky-400">STAGE 2B · WALLET POLY USDC ↔ RH (4663)</div>
-                <div class="text-xs font-semibold text-white mt-0.5">RH WETH, ARROW &amp; 24h → Poly USDC</div>
-                <div class="text-[11px] text-slate-400 mt-1">Loads wallet Polygon USDC → KyberSwap RH WETH → ARROW/24h → Poly USDC.</div>
+                <div class="text-[11px] font-mono text-sky-400">STAGE 2B · ROBINHOOD (4663)</div>
+                <div class="text-xs font-semibold text-white mt-0.5">RH ETH &amp; WETH Robinhood → ARROW / 24h</div>
+                <div class="text-[11px] text-slate-400 mt-1">Starts from wallet RH ETH / WETH Robinhood only.</div>
               </div>
               <button
                 id="btn-run-s2b"
                 type="button"
                 disabled
-                class="stage-auto-btn w-full rounded-lg bg-emerald-500 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-40 cursor-pointer"
+                class="stage-auto-btn w-full rounded-lg bg-sky-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-sky-300 disabled:opacity-40 cursor-pointer"
               >
                 Run Stage 2B (Robinhood)
+              </button>
+            </div>
+
+            <div class="rounded-lg border border-slate-800 bg-slate-900/70 p-3 flex flex-col justify-between gap-2">
+              <div>
+                <div class="text-[11px] font-mono text-indigo-400">STAGE 2C · ETHEREUM (1)</div>
+                <div class="text-xs font-semibold text-white mt-0.5">Tokenised Stocks (Wallet Only)</div>
+                <div class="text-[11px] text-slate-400 mt-1">Ethereum ETH/WETH/USDC/USDT ↔ wallet stock tokens.</div>
+              </div>
+              <button
+                id="btn-run-s2c"
+                type="button"
+                disabled
+                class="stage-auto-btn w-full rounded-lg bg-indigo-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-indigo-300 disabled:opacity-40 cursor-pointer"
+              >
+                Run Stage 2C (ETH Stocks)
               </button>
             </div>
           </div>
@@ -375,6 +401,13 @@
               class="wrap-chain-btn rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800 cursor-pointer"
             >
               Robinhood (4663) · WETH
+            </button>
+            <button
+              data-wrap-chain="1"
+              type="button"
+              class="wrap-chain-btn rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800 cursor-pointer"
+            >
+              Ethereum (1) · WETH
             </button>
           </div>
         </div>
@@ -470,7 +503,7 @@
               type="button"
               class="rounded-lg border border-emerald-700 bg-emerald-950/60 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-900 cursor-pointer"
             >
-              Sync CoinGecko (BSC Stocks + RH 24h)
+              Sync 24h (DEX Screener + GT → CG)
             </button>
           </div>
         </div>
@@ -507,7 +540,7 @@
     <script type="module">
       import { createAppKit } from 'https://esm.sh/@reown/appkit';
       import { EthersAdapter } from 'https://esm.sh/@reown/appkit-adapter-ethers';
-      import { bsc, polygon, defineChain } from 'https://esm.sh/@reown/appkit/networks';
+      import { mainnet, bsc, polygon, defineChain } from 'https://esm.sh/@reown/appkit/networks';
       import {
         BrowserProvider,
         JsonRpcProvider,
@@ -542,6 +575,20 @@
       });
 
       const CHAIN_META = {
+        1: {
+          name: 'Ethereum',
+          slug: 'ethereum',
+          gtNetwork: 'eth',
+          cgPlatform: 'ethereum',
+          nativeSymbol: 'ETH',
+          chainHex: '0x1',
+          rpcs: ['https://ethereum-rpc.publicnode.com'],
+          rotonRouter: null,
+          wrappedSymbol: 'WETH',
+          wrappedAddress: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
+          usdtAddress: '0xdAC17F958D2ee523a2206206994597C13D831ec7',
+          usdcAddress: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+        },
         56: {
           name: 'BSC',
           slug: 'bsc',
@@ -618,7 +665,11 @@
         { id: 'from-poly-tgbp', symbol: 'tGBP', address: '0x27f6c8289550fce67f6b50bed1f519966afe5287', decimals: 18, chainId: 137 },
         { id: 'from-poly-xsgd', symbol: 'XSGD', address: '0x769434dca8b37780d87a42cb9839d34c5f0212b7', decimals: 6, chainId: 137 },
         { id: 'from-poly-ausd', symbol: 'AUSD', address: '0x00000000efe302beaa2b3e6e1b18d08d69a9012a', decimals: 6, chainId: 137 },
-        { id: 'from-rh-weth', symbol: 'WETH', address: '0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73', decimals: 18, chainId: 4663 },
+        { id: 'from-rh-weth', symbol: 'WETH Robinhood', address: '0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73', decimals: 18, chainId: 4663 },
+        { id: 'from-eth-native', symbol: 'ETH', address: NATIVE_SENTINEL, decimals: 18, chainId: 1, isNative: true },
+        { id: 'from-eth-weth', symbol: 'WETH', address: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2', decimals: 18, chainId: 1 },
+        { id: 'from-eth-usdc', symbol: 'USDC', address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48', decimals: 6, chainId: 1 },
+        { id: 'from-eth-usdt', symbol: 'USDT', address: '0xdAC17F958D2ee523a2206206994597C13D831ec7', decimals: 6, chainId: 1 },
       ];
 
       const BASE_TO_TOKENS = [
@@ -661,7 +712,7 @@
 
       const modal = createAppKit({
         adapters: [new EthersAdapter()],
-        networks: [bsc, polygon, robinhoodChain],
+        networks: [bsc, polygon, robinhoodChain, mainnet],
         defaultNetwork: bsc,
         projectId: PROJECT_ID,
         metadata: {
@@ -690,6 +741,7 @@
         'btn-run-s1b',
         'btn-run-s2a',
         'btn-run-s2b',
+        'btn-run-s2c',
         'btn-wrap-execute',
       ];
 
@@ -1313,24 +1365,80 @@
         return 'robinhood';
       }
 
+      const DEXSCREENER_SEARCH_BASE = 'https://api.dexscreener.com/latest/dex/search';
+      const GT_PUBLIC_BASE = 'https://api.geckoterminal.com/api/v2';
+
+      function isDynamicTokenizedStock(symbol, name) {
+        const sym = String(symbol || '').trim().toUpperCase();
+        const full = `${sym} ${String(name || '')}`.toLowerCase();
+        if (!sym || /^(WBNB|WETH|WPOL|USDT|USDC|BUSD|DAI|WBTC|BNB|POL|ETH)$/.test(sym)) return false;
+        if (TOKENIZED_STOCK_TICKER_RE.test(sym)) return true;
+        if (/xstock|backed|tokenized\s*stock|tokenised\s*stock|ondo|equity/i.test(full)) return true;
+        if (/^[A-Z]{2,5}(?:X|ON|B)$/.test(sym)) return true;
+        return false;
+      }
+
       async function syncLiveTrendingTokens() {
-        logMsg('[COINGECKO SYNC] Fetching 24h BSC trending/stocks & 24h Robinhood Chain (4663) trending tokens...');
+        logMsg('[DISCOVERY SYNC] Keyless-first sync: DEX Screener + GeckoTerminal (BSC Stocks & Robinhood 4663 24h) → CoinGecko fallback...');
         const discovered = [];
         const seenAddrs = new Set(BASE_TO_TOKENS.map((t) => keyFor(t.chainId, t.address)));
 
-        try {
-          const res = await fetch(`${CG_ONCHAIN_BASE}/networks/bsc/trending_pools?duration=24h&include=base_token,quote_token`);
-          if (res.ok) {
-            const json = await res.json();
-            const includedMap = new Map();
-            (json.included || []).forEach((inc) => includedMap.set(inc.id, inc.attributes || {}));
+        // 1. Primary Keyless: Dynamic 24h Ethereum (1) Tokenised Stocks with good liquidity (>= $10k) via DEX Screener search
+        const stockSearchTerms = ['xstock', 'ondo', 'tokenized stock', 'tokenised stock', 'nvdaon', 'tslaon', 'aaplon', 'mstron', 'qqqon', 'hoodon'];
+        for (const q of stockSearchTerms) {
+          try {
+            const dsRes = await fetch(`${DEXSCREENER_SEARCH_BASE}?q=${encodeURIComponent(q)}`);
+            if (!dsRes.ok) continue;
+            const dsJson = await dsRes.json();
+            for (const pair of dsJson?.pairs || []) {
+              if (String(pair?.chainId || '').toLowerCase() !== 'ethereum') continue;
+              const tokenAddr = pair?.baseToken?.address;
+              const poolAddr = pair?.pairAddress;
+              const symbol = String(pair?.baseToken?.symbol || '').trim();
+              const name = String(pair?.baseToken?.name || '').trim();
+              const liqUsd = Number(pair?.liquidity?.usd || 0);
 
-            for (const pool of json.data || []) {
+              if (!validAddr(tokenAddr) || !symbol || liqUsd < 10000) continue;
+              if (!isDynamicTokenizedStock(symbol, name)) continue;
+              const k = keyFor(1, tokenAddr);
+              if (seenAddrs.has(k)) continue;
+
+              seenAddrs.add(k);
+              discovered.push({
+                id: `ds-eth-stock-${tokenAddr.slice(2, 10).toLowerCase()}`,
+                category: 'nonbase',
+                trending: true,
+                isStock: true,
+                useMetaMaskSwap: true,
+                symbol: symbol.toUpperCase(),
+                address: normAddr(tokenAddr),
+                decimals: 18,
+                chainId: 1,
+                liquidityUsd: liqUsd,
+                poolAddress: validAddr(poolAddr) ? normAddr(poolAddr) : '',
+              });
+            }
+          } catch (_) {}
+          if (discovered.filter((d) => d.chainId === 1 && d.isStock).length >= 10) break;
+        }
+
+        // 2. Primary Keyless: 24h BSC Trending / Non-Base via GeckoTerminal public API
+        try {
+          const bscGtRes = await fetch(`${GT_PUBLIC_BASE}/networks/bsc/trending_pools?duration=24h&include=base_token,quote_token`, {
+            headers: { Accept: 'application/json;version=20230203' },
+          });
+          if (bscGtRes.ok) {
+            const bscGtJson = await bscGtRes.json();
+            const includedMap = new Map();
+            (bscGtJson.included || []).forEach((inc) => includedMap.set(inc.id, inc.attributes || {}));
+
+            for (const pool of bscGtJson.data || []) {
               const attr = pool.attributes || {};
-              const poolAddr = attr.address;
+              const rawPoolId = String(pool.id || '');
+              const poolAddr = attr.address || rawPoolId.replace(/^bsc_/i, '');
               const baseRelId = pool.relationships?.base_token?.data?.id;
               const baseAttr = includedMap.get(baseRelId) || {};
-              const tokenAddr = baseAttr.address || (baseRelId ? baseRelId.split('_')[1] : null);
+              const tokenAddr = baseAttr.address || (baseRelId ? baseRelId.replace(/^bsc_/i, '') : null);
               const symbol = (baseAttr.symbol || attr.name?.split('/')[0] || '').trim();
               const name = (baseAttr.name || attr.name || '').trim();
               const reserveUsd = Number(attr.reserve_in_usd || 0);
@@ -1339,13 +1447,10 @@
               const k = keyFor(56, tokenAddr);
               if (seenAddrs.has(k)) continue;
 
-              const isStock =
-                TOKENIZED_STOCK_TICKER_RE.test(symbol) ||
-                /xstock|backed|tokenized\s*stock|ondo/i.test(`${symbol} ${name}`);
-
+              const isStock = false;
               seenAddrs.add(k);
               discovered.push({
-                id: `cg-bsc-${tokenAddr.slice(2, 10).toLowerCase()}`,
+                id: `gt-bsc-${tokenAddr.slice(2, 10).toLowerCase()}`,
                 category: 'nonbase',
                 trending: true,
                 isStock,
@@ -1359,69 +1464,27 @@
             }
           }
         } catch (err) {
-          logMsg(`[COINGECKO BSC WARN] ${err.message}`, true);
+          logMsg(`[GT BSC WARN] ${err.message}`, true);
         }
 
+        // 3. Primary Keyless: 24h Robinhood Chain (4663) Trending via GeckoTerminal public API
+        let rhLoaded = false;
         try {
-          const stockRes = await fetch(
-            `${CG_PUBLIC_BASE}/coins/markets?vs_currency=usd&category=tokenized-stock&order=volume_desc&per_page=25&page=1`
-          );
-          if (stockRes.ok) {
-            const coins = await stockRes.json();
-            for (const c of coins || []) {
-              const sym = (c.symbol || '').toUpperCase();
-              if (!sym) continue;
-              try {
-                const detailRes = await fetch(`${CG_PUBLIC_BASE}/coins/${encodeURIComponent(c.id)}?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false`);
-                if (!detailRes.ok) continue;
-                const detail = await detailRes.json();
-                const bscAddr = detail?.platforms?.['binance-smart-chain'];
-                if (validAddr(bscAddr) && !seenAddrs.has(keyFor(56, bscAddr))) {
-                  seenAddrs.add(keyFor(56, bscAddr));
-                  discovered.push({
-                    id: `cg-stock-${bscAddr.slice(2, 10).toLowerCase()}`,
-                    category: 'nonbase',
-                    trending: true,
-                    isStock: true,
-                    useMetaMaskSwap: true,
-                    symbol: sym,
-                    address: normAddr(bscAddr),
-                    decimals: Number(detail?.detail_platforms?.['binance-smart-chain']?.decimal_place || 18),
-                    chainId: 56,
-                    poolAddress: '',
-                  });
-                }
-              } catch (_) {}
-              if (discovered.filter((d) => d.chainId === 56 && d.isStock).length >= 6) break;
-            }
-          }
-        } catch (err) {
-          logMsg(`[COINGECKO STOCKS WARN] ${err.message}`, true);
-        }
-
-        try {
-          const rhNetId = await resolveRobinhoodCoinGeckoNetwork();
-          let rhRes = null;
-          for (const candidateNet of [rhNetId, 'robinhood-chain']) {
-            try {
-              const r = await fetch(`${CG_ONCHAIN_BASE}/networks/${candidateNet}/trending_pools?duration=24h&include=base_token,quote_token`);
-              if (r.ok) {
-                rhRes = r;
-                break;
-              }
-            } catch (_) {}
-          }
-          if (rhRes && rhRes.ok) {
-            const rhJson = await rhRes.json();
+          const rhGtRes = await fetch(`${GT_PUBLIC_BASE}/networks/robinhood/trending_pools?duration=24h&include=base_token,quote_token`, {
+            headers: { Accept: 'application/json;version=20230203' },
+          });
+          if (rhGtRes.ok) {
+            const rhGtJson = await rhGtRes.json();
             const includedMap = new Map();
-            (rhJson.included || []).forEach((inc) => includedMap.set(inc.id, inc.attributes || {}));
+            (rhGtJson.included || []).forEach((inc) => includedMap.set(inc.id, inc.attributes || {}));
 
-            for (const pool of rhJson.data || []) {
+            for (const pool of rhGtJson.data || []) {
               const attr = pool.attributes || {};
-              const poolAddr = attr.address;
+              const rawPoolId = String(pool.id || '');
+              const poolAddr = attr.address || rawPoolId.replace(/^robinhood_/i, '');
               const baseRelId = pool.relationships?.base_token?.data?.id;
               const baseAttr = includedMap.get(baseRelId) || {};
-              const tokenAddr = baseAttr.address || (baseRelId ? baseRelId.split('_')[1] : null);
+              const tokenAddr = baseAttr.address || (baseRelId ? baseRelId.replace(/^robinhood_/i, '') : null);
               const symbol = (baseAttr.symbol || attr.name?.split('/')[0] || '').trim();
               const reserveUsd = Number(attr.reserve_in_usd || 0);
 
@@ -1431,8 +1494,9 @@
               if (seenAddrs.has(k)) continue;
 
               seenAddrs.add(k);
+              rhLoaded = true;
               discovered.push({
-                id: `cg-rh-${tokenAddr.slice(2, 10).toLowerCase()}`,
+                id: `gt-rh-${tokenAddr.slice(2, 10).toLowerCase()}`,
                 category: 'nonbase',
                 trending: true,
                 isStock: false,
@@ -1446,14 +1510,63 @@
             }
           }
         } catch (err) {
-          logMsg(`[COINGECKO ROBINHOOD WARN] ${err.message}`, true);
+          logMsg(`[GT ROBINHOOD WARN] ${err.message}`, true);
+        }
+
+        // 4. Fallback: CoinGecko Onchain API (only if keyless BSC or Robinhood discovery came up empty)
+        const ethStocksSoFar = discovered.filter((d) => d.chainId === 1 && d.isStock).length;
+        if (ethStocksSoFar === 0 || !rhLoaded) {
+          try {
+            const rhNetId = await resolveRobinhoodCoinGeckoNetwork();
+            for (const candidateNet of [rhNetId, 'robinhood-chain']) {
+              try {
+                const r = await fetch(`${CG_ONCHAIN_BASE}/networks/${candidateNet}/trending_pools?duration=24h&include=base_token,quote_token`);
+                if (!r.ok) continue;
+                const rhJson = await r.json();
+                const includedMap = new Map();
+                (rhJson.included || []).forEach((inc) => includedMap.set(inc.id, inc.attributes || {}));
+
+                for (const pool of rhJson.data || []) {
+                  const attr = pool.attributes || {};
+                  const poolAddr = attr.address;
+                  const baseRelId = pool.relationships?.base_token?.data?.id;
+                  const baseAttr = includedMap.get(baseRelId) || {};
+                  const tokenAddr = baseAttr.address || (baseRelId ? baseRelId.split('_')[1] : null);
+                  const symbol = (baseAttr.symbol || attr.name?.split('/')[0] || '').trim();
+                  const reserveUsd = Number(attr.reserve_in_usd || 0);
+
+                  if (!validAddr(tokenAddr) || !symbol || reserveUsd < 500) continue;
+                  if (tokenAddr.toLowerCase() === RH_EXIT_TOKEN.address.toLowerCase()) continue;
+                  const k = keyFor(4663, tokenAddr);
+                  if (seenAddrs.has(k)) continue;
+
+                  seenAddrs.add(k);
+                  discovered.push({
+                    id: `cg-rh-${tokenAddr.slice(2, 10).toLowerCase()}`,
+                    category: 'nonbase',
+                    trending: true,
+                    isStock: false,
+                    useMetaMaskSwap: true,
+                    symbol: symbol.toUpperCase(),
+                    address: normAddr(tokenAddr),
+                    decimals: Number(baseAttr.decimals || 18),
+                    chainId: 4663,
+                    poolAddress: validAddr(poolAddr) ? normAddr(poolAddr) : '',
+                  });
+                }
+                break;
+              } catch (_) {}
+            }
+          } catch (err) {
+            logMsg(`[COINGECKO FALLBACK WARN] ${err.message}`, true);
+          }
         }
 
         dynamicTrendingTokens = discovered;
-        const bscStocksCount = discovered.filter((d) => d.chainId === 56 && d.isStock).length;
+        const ethStocksCount = discovered.filter((d) => d.chainId === 1 && d.isStock).length;
         const rhTrendingCount = discovered.filter((d) => d.chainId === 4663).length;
         logMsg(
-          `[COINGECKO SYNC] Loaded ${discovered.length} 24h tokens (${bscStocksCount} BSC Stocks, ${rhTrendingCount} Robinhood 4663 Trending + built-in ARROW).`
+          `[DISCOVERY SYNC] Loaded ${discovered.length} 24h tokens (${ethStocksCount} ETH Tokenised Stocks, ${rhTrendingCount} Robinhood 4663 Trending + built-in ARROW).`
         );
         renderTable();
       }
@@ -1560,6 +1673,25 @@
         await refreshAllBalances();
       }
 
+      function getWalletHeldTokensOnChain(chainId, predicate = null) {
+        const owner = normAddr(walletAddress);
+        const candidates = new Map();
+        WALLET_FROM_TOKENS.filter((t) => t.chainId === chainId && !t.isNative).forEach((t) =>
+          candidates.set(t.address.toLowerCase(), t)
+        );
+        getAllToTokens()
+          .filter((t) => t.chainId === chainId)
+          .forEach((t) => candidates.set(t.address.toLowerCase(), t));
+
+        return [...candidates.values()].filter((tok) => {
+          if (!validAddr(tok.address)) return false;
+          const bal = heldBalancesMap.get(keyFor(chainId, tok.address)) || 0n;
+          if (bal <= 0n) return false;
+          if (predicate) return predicate(tok, bal);
+          return true;
+        });
+      }
+
       async function runStage1ABscBase() {
         if (!walletAddress) throw new Error('Connect wallet first.');
         const bscAmountStr = (document.getElementById('trade-amount')?.value || '0.0001').trim() || '0.0001';
@@ -1567,12 +1699,16 @@
         const bscWbnb = WALLET_FROM_TOKENS.find((t) => t.id === 'from-bsc-wbnb');
         const bscUsdt = BASE_TO_TOKENS.find((t) => t.id === 'to-bsc-usdt');
 
-        logMsg('=== [STAGE 1A · BSC 56] Base Token (WBNB ↔ USDT) ===');
-        const { settled } = await runSwap({ fromTok: bscWbnb, toTok: bscUsdt, amountStr: bscAmountStr, isSellBack: false, waitReceipt: true });
+        logMsg('=== [STAGE 1A · BSC 56 · WALLET ONLY] Base Token (WBNB ↔ USDT) ===');
+        await assertBalanceOrTopUp(56, bscWbnb.address, 'WBNB', 18, parseUnits(bscAmountStr, 18));
+        const walletBaseTargets = getWalletHeldTokensOnChain(56, (t) => t.id === 'to-bsc-usdt' || t.id === 'to-bsc-usdc');
+        const target = walletBaseTargets[0] || bscUsdt;
+
+        const { settled } = await runSwap({ fromTok: bscWbnb, toTok: target, amountStr: bscAmountStr, isSellBack: false, waitReceipt: true });
         if (autoSellBack) {
           await sleepHold();
           const retAmt = settled && settled.wei > 0n ? settled.formatted : bscAmountStr;
-          await runSwap({ fromTok: bscWbnb, toTok: bscUsdt, amountStr: retAmt, isSellBack: true, waitReceipt: true });
+          await runSwap({ fromTok: bscWbnb, toTok: target, amountStr: retAmt, isSellBack: true, waitReceipt: true });
         }
         logMsg('=== [STAGE 1A COMPLETE] ===');
       }
@@ -1581,37 +1717,24 @@
         if (!walletAddress) throw new Error('Connect wallet first.');
         const bscAmountStr = (document.getElementById('trade-amount')?.value || '0.0001').trim() || '0.0001';
         const autoSellBack = Boolean(document.getElementById('chk-auto-sellback')?.checked);
-        if (dynamicTrendingTokens.length === 0) await syncLiveTrendingTokens();
-
         const bscWbnb = WALLET_FROM_TOKENS.find((t) => t.id === 'from-bsc-wbnb');
-        const bscCake = BASE_TO_TOKENS.find((t) => t.id === 'to-bsc-nonbase-fallback');
-        const bscRrtr = BASE_TO_TOKENS.find((t) => t.id === 'to-bsc-rrtr');
 
-        logMsg('=== [STAGE 1B · BSC 56] Non-Base (CAKE, RRTR) & 24h BSC Tokenized Stocks ===');
-        if (bscCake) {
-          const { settled } = await runSwap({ fromTok: bscWbnb, toTok: bscCake, amountStr: bscAmountStr, isSellBack: false, waitReceipt: true });
-          if (autoSellBack) {
-            await sleepHold();
-            const retAmt = settled && settled.wei > 0n ? settled.formatted : bscAmountStr;
-            await runSwap({ fromTok: bscWbnb, toTok: bscCake, amountStr: retAmt, isSellBack: true, waitReceipt: true });
-          }
+        logMsg('=== [STAGE 1B · BSC 56 · WALLET ONLY] Non-Base Tokens Held in Wallet ===');
+        await assertBalanceOrTopUp(56, bscWbnb.address, 'WBNB', 18, parseUnits(bscAmountStr, 18));
+        const heldNonBase = getWalletHeldTokensOnChain(
+          56,
+          (t) => t.category === 'nonbase' && t.address.toLowerCase() !== bscWbnb.address.toLowerCase()
+        );
+        if (heldNonBase.length === 0) {
+          logMsg('[STAGE 1B] No BSC non-base tokens with positive balance found in wallet; skipping.', true);
+          return;
         }
-        if (bscRrtr) {
-          const { settled } = await runSwap({ fromTok: bscWbnb, toTok: bscRrtr, amountStr: bscAmountStr, isSellBack: false, waitReceipt: true });
+        for (const target of heldNonBase) {
+          const { settled } = await runSwap({ fromTok: bscWbnb, toTok: target, amountStr: bscAmountStr, isSellBack: false, waitReceipt: true });
           if (autoSellBack) {
             await sleepHold();
             const retAmt = settled && settled.wei > 0n ? settled.formatted : bscAmountStr;
-            await runSwap({ fromTok: bscWbnb, toTok: bscRrtr, amountStr: retAmt, isSellBack: true, waitReceipt: true });
-          }
-        }
-        const bscStocks = dynamicTrendingTokens.filter((t) => t.chainId === 56 && t.isStock);
-        const stockTarget = bscStocks[0] || dynamicTrendingTokens.find((t) => t.chainId === 56);
-        if (stockTarget) {
-          const { settled } = await runSwap({ fromTok: bscWbnb, toTok: stockTarget, amountStr: bscAmountStr, isSellBack: false, waitReceipt: true });
-          if (autoSellBack) {
-            await sleepHold();
-            const retAmt = settled && settled.wei > 0n ? settled.formatted : bscAmountStr;
-            await runSwap({ fromTok: bscWbnb, toTok: stockTarget, amountStr: retAmt, isSellBack: true, waitReceipt: true });
+            await runSwap({ fromTok: bscWbnb, toTok: target, amountStr: retAmt, isSellBack: true, waitReceipt: true });
           }
         }
         logMsg('=== [STAGE 1B COMPLETE] ===');
@@ -1622,9 +1745,8 @@
         const polyUsdcStr = (document.getElementById('poly-usdc-amount')?.value || '5.0').trim() || '5.0';
         const autoSellBack = Boolean(document.getElementById('chk-auto-sellback')?.checked);
         const polyUsdc = WALLET_FROM_TOKENS.find((t) => t.id === 'from-poly-usdc') || POLY_USDC_TOKEN;
-        const polyForexTokens = BASE_TO_TOKENS.filter((t) => t.category === 'forex' && t.chainId === 137 && validAddr(t.poolAddress));
 
-        logMsg('=== [STAGE 2A · POLYGON 137] Polygon Forex (Wallet USDC ↔ RRTRN) ===');
+        logMsg('=== [STAGE 2A · POLYGON 137 · WALLET ONLY] Polygon Forex (Wallet USDC ↔ Held Forex) ===');
         const owner = normAddr(walletAddress);
         const { balWei: startPolyUsdcWei, formatted: startPolyUsdcFmt } = await getWalletPolygonUsdcBalance(owner);
         logMsg(`[WALLET SOURCE] Loaded Polygon USDC from wallet: ${Number(startPolyUsdcFmt).toFixed(6)} USDC`);
@@ -1632,76 +1754,72 @@
           throw new Error('No Polygon (137) USDC found in wallet for Stage 2A.');
         }
 
-        if (polyForexTokens.length > 0) {
-          const polyForex = polyForexTokens[0];
-          const desiredPolyWei = parseUnits(polyUsdcStr, polyUsdc.decimals || 6);
-          const tradePolyWei = desiredPolyWei <= startPolyUsdcWei ? desiredPolyWei : startPolyUsdcWei;
-          const polyAmt = formatUnits(tradePolyWei, polyUsdc.decimals || 6);
-
-          const { settled } = await runSwap({ fromTok: polyUsdc, toTok: polyForex, amountStr: polyAmt, isSellBack: false, waitReceipt: true });
-          if (autoSellBack) {
-            await sleepHold();
-            const retPoly = settled && settled.wei > 0n ? settled.formatted : polyAmt;
-            await runSwap({ fromTok: polyUsdc, toTok: polyForex, amountStr: retPoly, isSellBack: true, waitReceipt: true });
-          }
-          await getWalletPolygonUsdcBalance(owner);
+        const heldForex = getWalletHeldTokensOnChain(
+          137,
+          (t) => t.category === 'forex' && t.address.toLowerCase() !== polyUsdc.address.toLowerCase()
+        );
+        if (heldForex.length === 0) {
+          logMsg('[STAGE 2A] No Polygon forex tokens with positive balance found in wallet; skipping.', true);
+          return;
         }
+
+        const polyForex = heldForex[0];
+        const desiredPolyWei = parseUnits(polyUsdcStr, polyUsdc.decimals || 6);
+        const tradePolyWei = desiredPolyWei <= startPolyUsdcWei ? desiredPolyWei : startPolyUsdcWei;
+        const polyAmt = formatUnits(tradePolyWei, polyUsdc.decimals || 6);
+
+        const { settled } = await runSwap({ fromTok: polyUsdc, toTok: polyForex, amountStr: polyAmt, isSellBack: false, waitReceipt: true });
+        if (autoSellBack) {
+          await sleepHold();
+          const retPoly = settled && settled.wei > 0n ? settled.formatted : polyAmt;
+          await runSwap({ fromTok: polyUsdc, toTok: polyForex, amountStr: retPoly, isSellBack: true, waitReceipt: true });
+        }
+        await getWalletPolygonUsdcBalance(owner);
         logMsg('=== [STAGE 2A COMPLETE] ===');
       }
 
       async function runStage2BRobinhoodLoop() {
         if (!walletAddress) throw new Error('Connect wallet first.');
-        const polyUsdcStr = (document.getElementById('poly-usdc-amount')?.value || '5.0').trim() || '5.0';
         const autoSellBack = Boolean(document.getElementById('chk-auto-sellback')?.checked);
-        if (dynamicTrendingTokens.length === 0) await syncLiveTrendingTokens();
-
-        const polyUsdc = WALLET_FROM_TOKENS.find((t) => t.id === 'from-poly-usdc') || POLY_USDC_TOKEN;
         const owner = normAddr(walletAddress);
-
-        logMsg('=== [STAGE 2B · WALLET POLY USDC ↔ ROBINHOOD 4663] KyberSwap USDC → RH WETH → ARROW & 24h → Back to Poly USDC ===');
-        const { polyPub, balWei: startPolyUsdcWei, formatted: startPolyUsdcFmt } = await getWalletPolygonUsdcBalance(owner);
-        logMsg(`[WALLET SOURCE] Loaded Polygon USDC from wallet: ${Number(startPolyUsdcFmt).toFixed(6)} USDC`);
-        const desiredWei = parseUnits(polyUsdcStr, polyUsdc.decimals || 6);
-        const entryUsdcWei = desiredWei <= startPolyUsdcWei ? desiredWei : startPolyUsdcWei;
-        if (entryUsdcWei <= 0n) {
-          throw new Error('No Polygon (137) USDC found in wallet for Stage 2B.');
-        }
-
         const { provider: rhPub } = await getWorkingProvider(4663);
-        const existingRhWethWei = BigInt(
-          await new Contract(normAddr(RH_EXIT_TOKEN.address), ERC20_ABI, rhPub).balanceOf(owner)
+
+        logMsg('=== [STAGE 2B · ROBINHOOD 4663 · WALLET ONLY] Starting from RH ETH & WETH Robinhood ===');
+        const rhNativeWei = BigInt(await rhPub.getBalance(owner));
+        const rhWethContract = new Contract(normAddr(RH_EXIT_TOKEN.address), ERC20_ABI, rhPub);
+        let rhWethWei = BigInt(await rhWethContract.balanceOf(owner));
+        logMsg(
+          `[WALLET SOURCE · RH 4663] ETH=${Number(formatUnits(rhNativeWei, 18)).toFixed(6)}, WETH Robinhood=${Number(formatUnits(rhWethWei, 18)).toFixed(6)}`
         );
 
-        try {
-          await kyberRoutePolygonUsdcToRhWeth(polyUsdc, formatUnits(entryUsdcWei, 6));
-        } catch (entryErr) {
-          logMsg(
-            `[STAGE 2B ENTRY NOTE] Cross-chain Polygon (137) USDC → Robinhood (4663) WETH requires a bridge (KyberSwap routes same-chain swaps only). Checking Robinhood (4663) WETH balance...`
-          );
-          if (existingRhWethWei > 0n) {
-            logMsg(
-              `[STAGE 2B] Using existing WETH Robinhood balance: ${formatUnits(existingRhWethWei, 18)} WETH`
-            );
-          } else {
-            logMsg(
-              `[STAGE 2B] No WETH Robinhood balance available yet — you can wrap ETH → WETH Robinhood in the Wrap & Unwrap section or run RH swaps once WETH is present.`
-            );
+        if (rhWethWei <= 0n && rhNativeWei <= 0n) {
+          throw new Error('No Robinhood (4663) ETH or WETH Robinhood found in wallet for Stage 2B.');
+        }
+
+        // If wallet holds Robinhood ETH but 0 WETH Robinhood, wrap a small gas-safe slice of RH ETH → WETH Robinhood
+        if (rhWethWei <= 0n && rhNativeWei > 0n) {
+          const reserveGasWei = parseUnits('0.0005', 18);
+          const wrapWei = rhNativeWei > reserveGasWei * 2n ? rhNativeWei / 4n : rhNativeWei / 2n;
+          if (wrapWei > 0n) {
+            logMsg(`[STAGE 2B] Wrapping ${formatUnits(wrapWei, 18)} Robinhood ETH → WETH Robinhood...`);
+            await wrapNativeOnChain(4663, wrapWei);
+            rhWethWei = BigInt(await rhWethContract.balanceOf(owner));
           }
         }
-        const rhTargets = [];
-        const rhArrow = BASE_TO_TOKENS.find((t) => t.id === 'to-rh-arrow');
-        if (rhArrow) rhTargets.push(rhArrow);
 
-        const rhTrending24h = dynamicTrendingTokens.find(
-          (t) => t.chainId === 4663 && (!rhArrow || t.address.toLowerCase() !== rhArrow.address.toLowerCase())
+        const heldRhTargets = getWalletHeldTokensOnChain(
+          4663,
+          (t) => t.address.toLowerCase() !== RH_EXIT_TOKEN.address.toLowerCase()
         );
-        if (rhTrending24h) rhTargets.push(rhTrending24h);
+        if (heldRhTargets.length === 0) {
+          logMsg('[STAGE 2B] No secondary Robinhood tokens held in wallet; WETH Robinhood balance loaded and ready.');
+          return;
+        }
 
-        for (const targetTok of rhTargets) {
-          const curWeth = BigInt(await new Contract(normAddr(RH_EXIT_TOKEN.address), ERC20_ABI, rhPub).balanceOf(owner));
+        for (const targetTok of heldRhTargets) {
+          const curWeth = BigInt(await rhWethContract.balanceOf(owner));
           if (curWeth <= 0n) break;
-
-          const legWei = rhTargets.length > 1 ? curWeth / 2n : curWeth;
+          const legWei = heldRhTargets.length > 1 ? curWeth / 2n : curWeth;
           if (legWei <= 0n) continue;
           const legAmt = formatUnits(legWei, 18);
 
@@ -1726,16 +1844,76 @@
             });
           }
         }
+        logMsg('=== [STAGE 2B COMPLETE] ===');
+      }
 
-        await settleAllRobinhoodAssetsToPolygonUsdc();
+      async function runStage2CEthereumTokenisedStocks() {
+        if (!walletAddress) throw new Error('Connect wallet first.');
+        const autoSellBack = Boolean(document.getElementById('chk-auto-sellback')?.checked);
+        const owner = normAddr(walletAddress);
+        const { provider: ethPub } = await getWorkingProvider(1);
 
-        const finalPolyUsdcWei = BigInt(await new Contract(normAddr(polyUsdc.address), ERC20_ABI, polyPub).balanceOf(owner));
-        const deltaUsdc = Number(formatUnits(finalPolyUsdcWei - startPolyUsdcWei, 6));
-        pnlState.lastDelta = deltaUsdc;
-        pnlState.totalDelta += deltaUsdc;
-        pnlState.lastNote = `Poly USDC: ${Number(formatUnits(startPolyUsdcWei, 6)).toFixed(2)} → ${Number(formatUnits(finalPolyUsdcWei, 6)).toFixed(2)}`;
-        renderPnl();
-        logMsg('=== [STAGE 2B COMPLETE — SETTLED BACK TO POLYGON USDC] ===');
+        logMsg('=== [STAGE 2C · ETHEREUM 1 · WALLET ONLY] Tokenised Stocks in Wallet ===');
+        const ethFromCandidates = WALLET_FROM_TOKENS.filter((t) => t.chainId === 1);
+        let activeEthFrom = null;
+        let activeEthBalWei = 0n;
+
+        for (const cand of ethFromCandidates) {
+          const bal = cand.isNative
+            ? BigInt(await ethPub.getBalance(owner))
+            : BigInt(await new Contract(normAddr(cand.address), ERC20_ABI, ethPub).balanceOf(owner));
+          if (bal > 0n) {
+            activeEthFrom = cand;
+            activeEthBalWei = bal;
+            break;
+          }
+        }
+
+        const heldEthStocks = getWalletHeldTokensOnChain(
+          1,
+          (t) => Boolean(t.isStock) || isDynamicTokenizedStock(t.symbol, '')
+        );
+
+        logMsg(
+          `[WALLET SOURCE · ETH 1] Base=${activeEthFrom ? `${activeEthFrom.symbol} (${Number(formatUnits(activeEthBalWei, activeEthFrom.decimals || 18)).toFixed(6)})` : 'None'}, Held Tokenised Stocks=${heldEthStocks.length}`
+        );
+
+        if (!activeEthFrom || activeEthBalWei <= 0n) {
+          throw new Error('No Ethereum (1) ETH, WETH, USDC, or USDT found in wallet for Stage 2C.');
+        }
+        if (heldEthStocks.length === 0) {
+          logMsg('[STAGE 2C] No Ethereum tokenised stock tokens with positive balance found in wallet; skipping.', true);
+          return;
+        }
+
+        const dec = activeEthFrom.decimals || 18;
+        const tradeWei = activeEthBalWei / BigInt(Math.max(1, heldEthStocks.length * 2));
+        if (tradeWei <= 0n) throw new Error('Ethereum base balance too small for Stage 2C swap.');
+        const tradeAmtStr = formatUnits(tradeWei, dec);
+
+        for (const stockTok of heldEthStocks) {
+          const { settled } = await runSwap({
+            fromTok: activeEthFrom,
+            toTok: stockTok,
+            amountStr: tradeAmtStr,
+            isSellBack: false,
+            waitReceipt: true,
+            forceKyber: true,
+          });
+          if (autoSellBack) {
+            await sleepHold();
+            const retAmt = settled && settled.wei > 0n ? settled.formatted : tradeAmtStr;
+            await runSwap({
+              fromTok: activeEthFrom,
+              toTok: stockTok,
+              amountStr: retAmt,
+              isSellBack: true,
+              waitReceipt: true,
+              forceKyber: true,
+            });
+          }
+        }
+        logMsg('=== [STAGE 2C COMPLETE] ===');
       }
 
       async function runAllStagesSequentially() {
@@ -1743,6 +1921,7 @@
         await runStage1BBscNonBaseAndStocks();
         await runStage2APolygonForex();
         await runStage2BRobinhoodLoop();
+        await runStage2CEthereumTokenisedStocks();
         logMsg('=== [ALL STAGES COMPLETE] ===');
       }
 
@@ -1751,7 +1930,7 @@
         const owner = normAddr(walletAddress);
 
         await Promise.all(
-          [56, 137, 4663].map(async (chainId) => {
+          [1, 56, 137, 4663].map(async (chainId) => {
             try {
               const { provider: pub } = await getWorkingProvider(chainId);
               const nat = await pub.getBalance(owner);
@@ -1789,8 +1968,30 @@
         document.getElementById('bal-poly-usdc').textContent = `Poly USDC: ${fmt(heldBalancesMap.get(keyFor(137, CHAIN_META[137].usdcAddress)), 6)}`;
         document.getElementById('bal-poly-pol').textContent = fmt(nativeBalancesMap.get(137));
         document.getElementById('bal-poly-wpol').textContent = `WPOL: ${fmt(heldBalancesMap.get(keyFor(137, CHAIN_META[137].wrappedAddress)))}`;
+        document.getElementById('bal-eth-native').textContent = fmt(nativeBalancesMap.get(1));
+        document.getElementById('bal-eth-weth').textContent = `WETH: ${fmt(heldBalancesMap.get(keyFor(1, CHAIN_META[1].wrappedAddress)))}`;
         document.getElementById('bal-rh-eth').textContent = fmt(nativeBalancesMap.get(4663));
         document.getElementById('bal-rh-weth').textContent = `WETH: ${fmt(heldBalancesMap.get(keyFor(4663, CHAIN_META[4663].wrappedAddress)))}`;
+
+        const rhEthWei = nativeBalancesMap.get(4663) || 0n;
+        const rhWethWei = heldBalancesMap.get(keyFor(4663, CHAIN_META[4663].wrappedAddress)) || 0n;
+        const ethNatWei = nativeBalancesMap.get(1) || 0n;
+        const ethWethWei = heldBalancesMap.get(keyFor(1, CHAIN_META[1].wrappedAddress)) || 0n;
+
+        const p2b = document.getElementById('pill-s2b-rh');
+        if (p2b) {
+          p2b.textContent = `RH ETH: ${Number(formatUnits(rhEthWei, 18)).toFixed(4)} | WETH: ${Number(formatUnits(rhWethWei, 18)).toFixed(4)}`;
+          p2b.className = (rhEthWei > 0n || rhWethWei > 0n)
+            ? 'rounded-md border border-sky-700 bg-sky-950/60 px-2.5 py-1 text-sky-300'
+            : 'rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-slate-400';
+        }
+        const p2c = document.getElementById('pill-s2c-eth');
+        if (p2c) {
+          p2c.textContent = `ETH: ${Number(formatUnits(ethNatWei, 18)).toFixed(4)} | WETH: ${Number(formatUnits(ethWethWei, 18)).toFixed(4)}`;
+          p2c.className = (ethNatWei > 0n || ethWethWei > 0n)
+            ? 'rounded-md border border-indigo-700 bg-indigo-950/60 px-2.5 py-1 text-indigo-300'
+            : 'rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-slate-400';
+        }
 
         syncFromDropdownAndSummary();
         renderWrapUi();
@@ -1876,6 +2077,7 @@
       document.getElementById('btn-run-s1b').onclick = () => runGuardedStage(runStage1BBscNonBaseAndStocks);
       document.getElementById('btn-run-s2a').onclick = () => runGuardedStage(runStage2APolygonForex);
       document.getElementById('btn-run-s2b').onclick = () => runGuardedStage(runStage2BRobinhoodLoop);
+      document.getElementById('btn-run-s2c').onclick = () => runGuardedStage(runStage2CEthereumTokenisedStocks);
       document.getElementById('btn-run-auto').onclick = () => runGuardedStage(runAllStagesSequentially);
 
       document.querySelectorAll('.wrap-chain-btn').forEach((btn) => {
