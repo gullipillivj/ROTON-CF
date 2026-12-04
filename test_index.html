@@ -1120,23 +1120,19 @@
         const writeErc20 = new Contract(tAddr, ERC20_ABI, signer);
         const needed = BigInt(amountInWei);
 
-        let currentAllowance = BigInt(await walletReadErc20.allowance(ownerAddr, sAddr));
+        let pubAllowance = 0n;
+        let walAllowance = 0n;
+        try { pubAllowance = BigInt(await readErc20.allowance(ownerAddr, sAddr)); } catch (_) {}
+        try { walAllowance = BigInt(await walletReadErc20.allowance(ownerAddr, sAddr)); } catch (_) {}
+        const currentAllowance = pubAllowance > walAllowance ? pubAllowance : walAllowance;
+
         if (currentAllowance < needed) {
-          if (currentAllowance > 0n) {
-            const { gasLimit: resetGas } = await simulateAndEstimate(readErc20, writeErc20, 'approve', [sAddr, 0n]);
-            const resetTx = await writeErc20.approve(sAddr, 0n, { gasLimit: resetGas });
-            await resetTx.wait();
-          }
+          logMsg(`[APPROVE] Approving ${sAddr.slice(0, 8)}… to spend token ${tAddr.slice(0, 8)}…`);
           const { gasLimit: appGas } = await simulateAndEstimate(readErc20, writeErc20, 'approve', [sAddr, ethers.MaxUint256]);
           const approveTx = await writeErc20.approve(sAddr, ethers.MaxUint256, { gasLimit: appGas });
-          await approveTx.wait();
-
-          for (let attempt = 0; attempt < 8; attempt++) {
-            const pubAllow = BigInt(await readErc20.allowance(ownerAddr, sAddr));
-            const walAllow = BigInt(await walletReadErc20.allowance(ownerAddr, sAddr));
-            if (pubAllow >= needed && walAllow >= needed) return;
-            await new Promise((r) => setTimeout(r, 1000));
-          }
+          logMsg(`[APPROVE SENT] Tx: ${approveTx.hash} — waiting for confirmation...`);
+          await waitForTxReceiptResilient(pub, walletProvider, approveTx.hash, 90000);
+          logMsg(`[APPROVE CONFIRMED] Allowance set.`);
         }
       }
 
@@ -1488,6 +1484,7 @@
             : '0x0';
 
         await ensureAllowanceIfErc20(pub, walletProvider, signer, tokenIn, routerAddr, amountInWei);
+        await new Promise((r) => setTimeout(r, 600));
 
         await pub.call({
           from: normAddr(walletAddress),
@@ -2419,7 +2416,6 @@
 
       document.getElementById('btn-manual-sell').onclick = async () => {
         if (busy) return;
-        const amountStr = (document.getElementById('trade-amount')?.value || '0.0001').trim() || '0.0001';
         if (!selectedToToken) {
           logMsg('[MANUAL] Select a To token from the table first.', true);
           return;
@@ -2427,7 +2423,15 @@
         busy = true;
         setActionButtonsLocked(true);
         try {
-          await runSwap({ fromTok: selectedFromToken, toTok: selectedToToken, amountStr, isSellBack: true });
+          const { provider: pub } = await getWorkingProvider(selectedToToken.chainId);
+          const owner = normAddr(walletAddress);
+          const liveTokBal = BigInt(await new Contract(normAddr(selectedToToken.address), ERC20_ABI, pub).balanceOf(owner));
+          if (liveTokBal <= 0n) {
+            throw new Error(`No ${selectedToToken.symbol} balance found on ${CHAIN_META[selectedToToken.chainId].name} to sell back.`);
+          }
+          const sellAmtStr = formatUnits(liveTokBal, selectedToToken.decimals || 18);
+          logMsg(`[MANUAL SELL] Selling full balance ${sellAmtStr} ${selectedToToken.symbol} → ${selectedFromToken.symbol}...`);
+          await runSwap({ fromTok: selectedFromToken, toTok: selectedToToken, amountStr: sellAmtStr, isSellBack: true, waitReceipt: true });
           await refreshAllBalances();
         } catch (e) {
           logMsg(`[MANUAL SELL ERROR] ${e?.shortMessage || e?.reason || e?.message || e}`, true);
