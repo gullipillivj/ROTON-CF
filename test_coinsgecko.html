@@ -492,60 +492,107 @@
         return out.sort((a, b) => b.volume24h - a.volume24h || b.liquidityUsd - a.liquidityUsd);
       }
 
-      // 5. Robinhood Trending
+      // 5. Robinhood Trending (CoinGecko Onchain API v3: /onchain/networks/robinhood/trending_pools)
+      const CG_ONCHAIN_BASE = 'https://api.coingecko.com/api/v3/onchain';
+      const CG_DEMO_API_KEY = ''; // Optional: set your CoinGecko Demo API key here if needed
+
+      function buildCgHeaders() {
+        const headers = { Accept: 'application/json' };
+        if (CG_DEMO_API_KEY) headers['x-cg-demo-api-key'] = CG_DEMO_API_KEY;
+        return headers;
+      }
+
+      async function fetchCgJson(url, retries = 2) {
+        for (let attempt = 0; attempt <= retries; attempt++) {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 10000);
+          try {
+            const res = await fetch(url, {
+              headers: buildCgHeaders(),
+              signal: controller.signal,
+            });
+            if (res.status === 429 && attempt < retries) {
+              await new Promise((r) => setTimeout(r, 1200 * (attempt + 1)));
+              continue;
+            }
+            if (!res.ok) throw new Error(`CoinGecko HTTP ${res.status} for ${url}`);
+            return await res.json();
+          } finally {
+            clearTimeout(timer);
+          }
+        }
+      }
+
+      function parseCgPoolItem(pool, includedMap, gtNetwork, category) {
+        const attrs = pool?.attributes || {};
+        const rels = pool?.relationships || {};
+
+        const rawPoolId = pool?.id || rels?.pool?.data?.id || '';
+        const poolAddr = normalizeHexAddr(stripNetworkPrefix(rawPoolId, gtNetwork));
+        if (!poolAddr || poolAddr === ZERO_ADDR) return null;
+
+        const baseRefId = rels?.base_token?.data?.id || '';
+        const quoteRefId = rels?.quote_token?.data?.id || '';
+        const tokenAddr = normalizeHexAddr(stripNetworkPrefix(baseRefId, gtNetwork));
+        const quoteAddr = normalizeHexAddr(stripNetworkPrefix(quoteRefId, gtNetwork));
+        if (!tokenAddr || !quoteAddr || tokenAddr === quoteAddr) return null;
+
+        const baseInc = includedMap.get(baseRefId)?.attributes || {};
+        const parts = String(attrs.name || '')
+          .split('/')
+          .map((s) => s.trim())
+          .filter(Boolean);
+        const symbol = String(baseInc.symbol || parts[0] || 'TOKEN').toUpperCase();
+        const quoteSymbol = String(parts[1] || 'QUOTE').toUpperCase();
+        const dexId = String(rels?.dex?.data?.id || 'dex');
+
+        return {
+          category,
+          network: gtNetwork,
+          name: `${symbol}/${quoteSymbol}`,
+          symbol,
+          tokenAddress: tokenAddr,
+          quoteSymbol,
+          quoteAddress: quoteAddr,
+          poolAddress: poolAddr,
+          dex: dexId,
+          priceUsd: Number(attrs.base_token_price_usd || baseInc.price_usd || 0),
+          change24hPct: Number(attrs?.price_change_percentage?.h24 || 0),
+          liquidityUsd: Number(attrs.reserve_in_usd || 0),
+          volume24h: Number(attrs?.volume_usd?.h24 || 0),
+          verifiedV2: false,
+          decimals: Number.isFinite(Number(baseInc.decimals)) ? Number(baseInc.decimals) : 18,
+        };
+      }
+
       async function buildRobinhoodTrending() {
-        const rhSlug = await discoverNetworkSlug(['robinhood']);
+        const rhSlug = 'robinhood';
+        const url = `${CG_ONCHAIN_BASE}/networks/${rhSlug}/trending_pools?include=base_token&duration=24h`;
+        const json = await fetchCgJson(url);
+        const includedMap = new Map();
+        for (const inc of json?.included || []) {
+          if (inc?.id) includedMap.set(inc.id, inc);
+        }
+
         const map = new Map();
-
-        if (rhSlug) {
-          const rpcUrl = await getWorkingRpc(rhSlug);
-          const endpoints = [
-            `${GT_API_BASE}/networks/${rhSlug}/trending_pools?duration=24h&page=1`,
-            `${GT_API_BASE}/networks/${rhSlug}/pools?page=1`,
-          ];
-          for (const ep of endpoints) {
-            try {
-              const json = await fetchJson(ep);
-              for (const p of json?.data || []) {
-                const dexId = String(p?.relationships?.dex?.data?.id || 'dex');
-                const parsed = parsePoolItem(p, rhSlug, dexId, 'robinhood_trending');
-                if (!parsed) continue;
-                const key = `${parsed.network}:${parsed.tokenAddress}:${parsed.poolAddress}`;
-                if (!map.has(key)) map.set(key, parsed);
-              }
-            } catch (_) {}
-          }
-          const out = [];
-          for (const item of Array.from(map.values()).slice(0, 15)) {
-            const check = await checkV2PoolAndDecimals(rpcUrl, rhSlug, item.poolAddress, item.tokenAddress, item.quoteAddress);
-            out.push({ ...item, verifiedV2: check.valid, decimals: check.decimals });
-          }
-          if (out.length) {
-            return out.sort(
-              (a, b) => Math.abs(b.change24hPct) - Math.abs(a.change24hPct) || b.volume24h - a.volume24h
-            );
-          }
+        for (const p of json?.data || []) {
+          const parsed = parseCgPoolItem(p, includedMap, rhSlug, 'robinhood_trending');
+          if (!parsed) continue;
+          const key = `${parsed.tokenAddress}:${parsed.poolAddress}`;
+          if (!map.has(key)) map.set(key, parsed);
         }
 
-        try {
-          const sJson = await fetchJson(`${GT_API_BASE}/search/pools?query=robinhood&page=1`);
-          for (const p of sJson?.data || []) {
-            const netId = String(p?.relationships?.network?.data?.id || 'bsc');
-            const dexId = String(p?.relationships?.dex?.data?.id || 'dex');
-            const parsed = parsePoolItem(p, netId, dexId, 'robinhood_trending');
-            if (!parsed) continue;
-            const key = `${parsed.network}:${parsed.tokenAddress}:${parsed.poolAddress}`;
-            if (!map.has(key)) map.set(key, parsed);
-          }
-        } catch (_) {}
-
-        const fallback = [];
+        const rpcUrl = await getWorkingRpc(rhSlug);
+        const out = [];
         for (const item of Array.from(map.values()).slice(0, 15)) {
-          const rpcUrl = await getWorkingRpc(item.network);
-          const check = await checkV2PoolAndDecimals(rpcUrl, item.network, item.poolAddress, item.tokenAddress, item.quoteAddress);
-          fallback.push({ ...item, verifiedV2: check.valid, decimals: check.decimals });
+          const check = await checkV2PoolAndDecimals(rpcUrl, rhSlug, item.poolAddress, item.tokenAddress, item.quoteAddress);
+          out.push({
+            ...item,
+            verifiedV2: check.valid,
+            decimals: rpcUrl ? check.decimals : item.decimals,
+          });
         }
-        return fallback.sort(
+        return out.sort(
           (a, b) => Math.abs(b.change24hPct) - Math.abs(a.change24hPct) || b.volume24h - a.volume24h
         );
       }
