@@ -830,7 +830,6 @@
         const sym = String(tokenObj.symbol || '').toUpperCase();
         if (/^(USDC|USDT|AUSD|DAI)$/.test(sym)) return 1.0;
 
-        // Try V2 pool reserves against stable/wrapped base if available
         const poolAddr = validAddr(tokenObj.poolAddress) ? tokenObj.poolAddress : fallbackPoolAddress;
         if (validAddr(poolAddr) && validAddr(tokenObj.address)) {
           try {
@@ -858,7 +857,6 @@
           } catch (_) {}
         }
 
-        // Try CoinGecko token price endpoint
         try {
           const platform = { 1: 'ethereum', 56: 'binance-smart-chain', 137: 'polygon-pos' }[tokenObj.chainId];
           if (platform && validAddr(tokenObj.address)) {
@@ -1634,7 +1632,6 @@
         const discovered = [];
         const seenAddrs = new Set(BASE_TO_TOKENS.map((t) => keyFor(t.chainId, t.address)));
 
-        // 1. Ethereum (1) 24h Tokenised Stocks via DEX Screener
         const stockSearchTerms = ['xstock', 'ondo', 'tokenized stock', 'tokenised stock', 'nvdaon', 'tslaon', 'aaplon', 'mstron'];
         for (const q of stockSearchTerms) {
           try {
@@ -1671,7 +1668,6 @@
           if (discovered.filter((d) => d.chainId === 1 && d.isStock).length >= 10) break;
         }
 
-        // 2. BSC (56) 24h Trending via GeckoTerminal
         try {
           const bscGtRes = await fetch(`${GT_PUBLIC_BASE}/networks/bsc/trending_pools?duration=24h&include=base_token,quote_token`, {
             headers: { Accept: 'application/json;version=20230203' },
@@ -1711,7 +1707,6 @@
           logMsg(`[GT BSC WARN] ${err.message}`, true);
         }
 
-        // 3. Robinhood Chain (4663) 24h Trending via GeckoTerminal -> CoinGecko fallback
         let rhLoaded = false;
         try {
           const rhGtRes = await fetch(`${GT_PUBLIC_BASE}/networks/robinhood/trending_pools?duration=24h&include=base_token,quote_token`, {
@@ -2033,7 +2028,6 @@
           return;
         }
 
-        // Enroute A-B-RRTR when B is paired with RRTRN
         const leg1UsdcWei = tradePolyWei / 2n;
         const leg3UsdcWei = tradePolyWei - leg1UsdcWei;
 
