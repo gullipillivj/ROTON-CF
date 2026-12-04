@@ -73,6 +73,81 @@
         </div>
       </div>
 
+      <!-- AI Trade Copilot -->
+      <section id="ai-copilot-section" class="bg-slate-900 border border-cyan-800/60 rounded-xl p-6 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+          <div>
+            <h2 class="text-lg font-semibold text-cyan-300">AI Trade Copilot (Advisory &amp; Log Diagnostic)</h2>
+            <p class="text-xs text-slate-400">
+              Reads synced 24h tokens, wallet balances, P&amp;L, and console logs locally in your browser. Never signs transactions automatically.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input
+              id="ai-api-key-input"
+              type="password"
+              placeholder="Gemini API Key (saved locally)"
+              class="w-56 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 font-mono text-xs text-white"
+            />
+            <button
+              id="btn-ai-clear-key"
+              type="button"
+              class="rounded-lg border border-slate-700 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-800 cursor-pointer"
+            >
+              Clear Key
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button
+            id="btn-ai-preset-plan"
+            type="button"
+            class="rounded-lg border border-cyan-700/70 bg-cyan-950/40 px-3 py-1.5 text-xs font-semibold text-cyan-300 hover:bg-cyan-900/50 cursor-pointer"
+          >
+            Suggest Next Stage &amp; Token
+          </button>
+          <button
+            id="btn-ai-preset-logs"
+            type="button"
+            class="rounded-lg border border-amber-700/70 bg-amber-950/40 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-900/50 cursor-pointer"
+          >
+            Diagnose Console &amp; Errors
+          </button>
+          <button
+            id="btn-ai-preset-risk"
+            type="button"
+            class="rounded-lg border border-purple-700/70 bg-purple-950/40 px-3 py-1.5 text-xs font-semibold text-purple-300 hover:bg-purple-900/50 cursor-pointer"
+          >
+            Check Slippage &amp; Hold Timer
+          </button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input
+            id="ai-prompt-input"
+            type="text"
+            placeholder="Ask about stages 1A–2C, 24h trending pools, approvals, or console messages..."
+            class="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+          />
+          <button
+            id="btn-ai-ask"
+            type="button"
+            class="rounded-lg bg-cyan-400 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-cyan-300 cursor-pointer"
+          >
+            Ask AI Copilot
+          </button>
+        </div>
+
+        <div
+          id="ai-response-box"
+          class="rounded-lg border border-slate-800 bg-slate-950 p-4 text-xs text-slate-200 whitespace-pre-line min-h-[92px] max-h-64 overflow-y-auto"
+        >
+          Enter your Gemini API key above (saved only in browser localStorage) and click a quick prompt or ask a question about your live suite state.
+        </div>
+      </section>
+
+
       <!-- Balances Grid -->
       <section class="grid grid-cols-2 md:grid-cols-6 gap-4">
         <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
@@ -544,80 +619,6 @@
             </thead>
             <tbody id="token-table-body" class="divide-y divide-slate-800 bg-slate-950/60"></tbody>
           </table>
-        </div>
-      </section>
-
-      <!-- AI Trade Copilot -->
-      <section id="ai-copilot-section" class="bg-slate-900 border border-cyan-800/60 rounded-xl p-6 space-y-4">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-800 pb-3">
-          <div>
-            <h2 class="text-lg font-semibold text-cyan-300">AI Trade Copilot (Advisory &amp; Log Diagnostic)</h2>
-            <p class="text-xs text-slate-400">
-              Reads synced 24h tokens, wallet balances, P&amp;L, and console logs locally in your browser. Never signs transactions automatically.
-            </p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <input
-              id="ai-api-key-input"
-              type="password"
-              placeholder="Gemini API Key (saved locally)"
-              class="w-56 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 font-mono text-xs text-white"
-            />
-            <button
-              id="btn-ai-clear-key"
-              type="button"
-              class="rounded-lg border border-slate-700 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-800 cursor-pointer"
-            >
-              Clear Key
-            </button>
-          </div>
-        </div>
-
-        <div class="flex flex-wrap gap-2">
-          <button
-            id="btn-ai-preset-plan"
-            type="button"
-            class="rounded-lg border border-cyan-700/70 bg-cyan-950/40 px-3 py-1.5 text-xs font-semibold text-cyan-300 hover:bg-cyan-900/50 cursor-pointer"
-          >
-            Suggest Next Stage &amp; Token
-          </button>
-          <button
-            id="btn-ai-preset-logs"
-            type="button"
-            class="rounded-lg border border-amber-700/70 bg-amber-950/40 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-900/50 cursor-pointer"
-          >
-            Diagnose Console &amp; Errors
-          </button>
-          <button
-            id="btn-ai-preset-risk"
-            type="button"
-            class="rounded-lg border border-purple-700/70 bg-purple-950/40 px-3 py-1.5 text-xs font-semibold text-purple-300 hover:bg-purple-900/50 cursor-pointer"
-          >
-            Check Slippage &amp; Hold Timer
-          </button>
-        </div>
-
-        <div class="flex flex-col sm:flex-row gap-2">
-          <input
-            id="ai-prompt-input"
-            type="text"
-            placeholder="Ask about stages 1A–2C, 24h trending pools, approvals, or console messages..."
-            class="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
-          />
-          <button
-            id="btn-ai-ask"
-            type="button"
-            class="rounded-lg bg-cyan-400 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-cyan-300 cursor-pointer"
-          >
-            Ask AI Copilot
-          </button>
-        </div>
-
-        <div
-          id="ai-response-box"
-          class="rounded-lg border border-slate-800 bg-slate-950 p-4 text-xs text-slate-200 whitespace-pre-line min-h-[92px] max-h-64 overflow-y-auto"
-        >
-          Enter your Gemini API key above (saved only in browser localStorage) and click a quick prompt or ask a question about your live suite state.
         </div>
       </section>
 
@@ -1671,150 +1672,6 @@
         if (!isSellBack) pnlState.swaps += 1;
         else pnlState.sellBacks += 1;
   
-      const AI_KEY_STORAGE = 'roton_gemini_api_key_v1';
-      const aiKeyInput = document.getElementById('ai-api-key-input');
-      const aiPromptInput = document.getElementById('ai-prompt-input');
-      const aiResponseBox = document.getElementById('ai-response-box');
-      const btnAiAsk = document.getElementById('btn-ai-ask');
-
-      if (aiKeyInput) {
-        const savedKey = localStorage.getItem(AI_KEY_STORAGE) || '';
-        if (savedKey) aiKeyInput.value = savedKey;
-        aiKeyInput.addEventListener('change', () => {
-          const val = aiKeyInput.value.trim();
-          if (val) localStorage.setItem(AI_KEY_STORAGE, val);
-          else localStorage.removeItem(AI_KEY_STORAGE);
-        });
-      }
-
-      document.getElementById('btn-ai-clear-key').onclick = () => {
-        if (aiKeyInput) aiKeyInput.value = '';
-        localStorage.removeItem(AI_KEY_STORAGE);
-        aiResponseBox.textContent = 'Cleared saved API key from localStorage.';
-      };
-
-      document.getElementById('btn-ai-preset-plan').onclick = () => {
-        aiPromptInput.value = 'Based on my current mode, balances, and synced 24h tokens, which stage or token should I test next and with what hold timer?';
-        btnAiAsk.click();
-      };
-
-      document.getElementById('btn-ai-preset-logs').onclick = () => {
-        aiPromptInput.value = 'Review the latest console log lines and flag any warnings, pending approvals, balance shortfalls, or execution risks.';
-        btnAiAsk.click();
-      };
-
-      document.getElementById('btn-ai-preset-risk').onclick = () => {
-        aiPromptInput.value = 'Check my current hold seconds, target gain %, and chain routing (RotonRouter vs KyberSwap) for slippage or gas risks.';
-        btnAiAsk.click();
-      };
-
-      async function askAiTradeCopilot(promptText) {
-        const apiKey = (aiKeyInput?.value || '').trim() || (localStorage.getItem(AI_KEY_STORAGE) || '').trim();
-        if (!apiKey) {
-          throw new Error('Please enter a Gemini API key first.');
-        }
-        localStorage.setItem(AI_KEY_STORAGE, apiKey);
-
-        const logLines = Array.from(document.querySelectorAll('#console-log > div'))
-          .slice(-18)
-          .map((el) => el.textContent || '');
-
-        const snapshot = {
-          walletConnected: Boolean(walletAddress),
-          walletAddress: walletAddress ? `${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}` : null,
-          mode: execMode,
-          selectedFrom: selectedFromToken ? `${selectedFromToken.symbol} (${selectedFromToken.chainId})` : null,
-          selectedTo: selectedToToken ? `${selectedToToken.symbol} (${selectedToToken.chainId})` : null,
-          inputs: {
-            bscAmount: document.getElementById('trade-amount')?.value || '',
-            polyUsdcAmount: document.getElementById('poly-usdc-amount')?.value || '',
-            rhWethAmount: document.getElementById('rh-weth-amount')?.value || '',
-            ethWethAmount: document.getElementById('eth-weth-amount')?.value || '',
-            holdSeconds: document.getElementById('hold-seconds')?.value || '',
-            targetGainPct: document.getElementById('target-gain-pct')?.value || '',
-            autoSellBack: Boolean(document.getElementById('chk-auto-sellback')?.checked),
-          },
-          trending24hCount: dynamicTrendingTokens.length,
-          top24hTokens: dynamicTrendingTokens.slice(0, 12).map((t) => ({
-            symbol: t.symbol,
-            chainId: t.chainId,
-            isStock: Boolean(t.isStock),
-            liquidityUsd: Number(t.liquidityUsd || 0),
-          })),
-          pnl: { ...pnlState },
-          recentConsoleLogs: logLines,
-        };
-
-        const systemInstruction = [
-          'You are an advisory assistant inside ROTON Trading Suite.',
-          'Use only facts and tokens from the provided snapshot and recent logs.',
-          'Never invent contract addresses or promise profits. Highlight gas, approvals, slippage, and liquidity clearly.',
-          'Keep the response concise, structured, and actionable.',
-        ].join(' ');
-
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            system_instruction: { parts: [{ text: systemInstruction }] },
-            contents: [
-              {
-                role: 'user',
-                parts: [
-                  {
-                    text: `Live Suite Snapshot:
-${JSON.stringify(snapshot, null, 2)}
-
-Question:
-${promptText}`,
-                  },
-                ],
-              },
-            ],
-            generationConfig: {
-              temperature: 0.3,
-              maxOutputTokens: 450,
-            },
-          }),
-        });
-
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data?.error?.message || `Gemini API request failed (${res.status})`);
-        }
-
-        const text =
-          data?.candidates?.[0]?.content?.parts
-            ?.map((p) => p.text || '')
-            .join('')
-            .trim() || 'No response received.';
-        return text;
-      }
-
-      btnAiAsk.onclick = async () => {
-        const prompt = (aiPromptInput?.value || '').trim();
-        if (!prompt) {
-          aiResponseBox.textContent = 'Enter a question or click one of the preset buttons above.';
-          return;
-        }
-        btnAiAsk.disabled = true;
-        btnAiAsk.textContent = 'Thinking...';
-        aiResponseBox.textContent = 'Analyzing live suite state and recent logs...';
-        try {
-          const answer = await askAiTradeCopilot(prompt);
-          aiResponseBox.textContent = answer;
-          logMsg('[AI COPILOT] Advisory response generated.');
-        } catch (err) {
-          const errMsg = err?.message || String(err);
-          aiResponseBox.textContent = `Error: ${errMsg}`;
-          logMsg(`[AI COPILOT ERROR] ${errMsg}`, true);
-        } finally {
-          btnAiAsk.disabled = false;
-          btnAiAsk.textContent = 'Ask AI Copilot';
-        }
-      };
-
       renderPnl();
         logMsg(`[SWAP SENT] ${amountStr} ${srcTok.symbol} → ${dstTok.symbol} on ${CHAIN_META[chainId].name}: ${txHash}`);
 
@@ -2712,6 +2569,151 @@ ${promptText}`,
           renderTable();
         }
       });
+
+      const AI_KEY_STORAGE = 'roton_gemini_api_key_v1';
+      const aiKeyInput = document.getElementById('ai-api-key-input');
+      const aiPromptInput = document.getElementById('ai-prompt-input');
+      const aiResponseBox = document.getElementById('ai-response-box');
+      const btnAiAsk = document.getElementById('btn-ai-ask');
+
+      if (aiKeyInput) {
+        const savedKey = localStorage.getItem(AI_KEY_STORAGE) || '';
+        if (savedKey) aiKeyInput.value = savedKey;
+        aiKeyInput.addEventListener('change', () => {
+          const val = aiKeyInput.value.trim();
+          if (val) localStorage.setItem(AI_KEY_STORAGE, val);
+          else localStorage.removeItem(AI_KEY_STORAGE);
+        });
+      }
+
+      document.getElementById('btn-ai-clear-key').onclick = () => {
+        if (aiKeyInput) aiKeyInput.value = '';
+        localStorage.removeItem(AI_KEY_STORAGE);
+        aiResponseBox.textContent = 'Cleared saved API key from localStorage.';
+      };
+
+      document.getElementById('btn-ai-preset-plan').onclick = () => {
+        aiPromptInput.value = 'Based on my current mode, balances, and synced 24h tokens, which stage or token should I test next and with what hold timer?';
+        btnAiAsk.click();
+      };
+
+      document.getElementById('btn-ai-preset-logs').onclick = () => {
+        aiPromptInput.value = 'Review the latest console log lines and flag any warnings, pending approvals, balance shortfalls, or execution risks.';
+        btnAiAsk.click();
+      };
+
+      document.getElementById('btn-ai-preset-risk').onclick = () => {
+        aiPromptInput.value = 'Check my current hold seconds, target gain %, and chain routing (RotonRouter vs KyberSwap) for slippage or gas risks.';
+        btnAiAsk.click();
+      };
+
+      async function askAiTradeCopilot(promptText) {
+        const apiKey = (aiKeyInput?.value || '').trim() || (localStorage.getItem(AI_KEY_STORAGE) || '').trim();
+        if (!apiKey) {
+          throw new Error('Please enter a Gemini API key first.');
+        }
+        localStorage.setItem(AI_KEY_STORAGE, apiKey);
+
+        const logLines = Array.from(document.querySelectorAll('#console-log > div'))
+          .slice(-18)
+          .map((el) => el.textContent || '');
+
+        const snapshot = {
+          walletConnected: Boolean(walletAddress),
+          walletAddress: walletAddress ? `${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}` : null,
+          mode: execMode,
+          selectedFrom: selectedFromToken ? `${selectedFromToken.symbol} (${selectedFromToken.chainId})` : null,
+          selectedTo: selectedToToken ? `${selectedToToken.symbol} (${selectedToToken.chainId})` : null,
+          inputs: {
+            bscAmount: document.getElementById('trade-amount')?.value || '',
+            polyUsdcAmount: document.getElementById('poly-usdc-amount')?.value || '',
+            rhWethAmount: document.getElementById('rh-weth-amount')?.value || '',
+            ethWethAmount: document.getElementById('eth-weth-amount')?.value || '',
+            holdSeconds: document.getElementById('hold-seconds')?.value || '',
+            targetGainPct: document.getElementById('target-gain-pct')?.value || '',
+            autoSellBack: Boolean(document.getElementById('chk-auto-sellback')?.checked),
+          },
+          trending24hCount: dynamicTrendingTokens.length,
+          top24hTokens: dynamicTrendingTokens.slice(0, 12).map((t) => ({
+            symbol: t.symbol,
+            chainId: t.chainId,
+            isStock: Boolean(t.isStock),
+            liquidityUsd: Number(t.liquidityUsd || 0),
+          })),
+          pnl: { ...pnlState },
+          recentConsoleLogs: logLines,
+        };
+
+        const systemInstruction = [
+          'You are an advisory assistant inside ROTON Trading Suite.',
+          'Use only facts and tokens from the provided snapshot and recent logs.',
+          'Never invent contract addresses or promise profits. Highlight gas, approvals, slippage, and liquidity clearly.',
+          'Keep the response concise, structured, and actionable.',
+        ].join(' ');
+
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: systemInstruction }] },
+            contents: [
+              {
+                role: 'user',
+                parts: [
+                  {
+                    text: `Live Suite Snapshot:
+${JSON.stringify(snapshot, null, 2)}
+
+Question:
+${promptText}`,
+                  },
+                ],
+              },
+            ],
+            generationConfig: {
+              temperature: 0.3,
+              maxOutputTokens: 450,
+            },
+          }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data?.error?.message || `Gemini API request failed (${res.status})`);
+        }
+
+        const text =
+          data?.candidates?.[0]?.content?.parts
+            ?.map((p) => p.text || '')
+            .join('')
+            .trim() || 'No response received.';
+        return text;
+      }
+
+      btnAiAsk.onclick = async () => {
+        const prompt = (aiPromptInput?.value || '').trim();
+        if (!prompt) {
+          aiResponseBox.textContent = 'Enter a question or click one of the preset buttons above.';
+          return;
+        }
+        btnAiAsk.disabled = true;
+        btnAiAsk.textContent = 'Thinking...';
+        aiResponseBox.textContent = 'Analyzing live suite state and recent logs...';
+        try {
+          const answer = await askAiTradeCopilot(prompt);
+          aiResponseBox.textContent = answer;
+          logMsg('[AI COPILOT] Advisory response generated.');
+        } catch (err) {
+          const errMsg = err?.message || String(err);
+          aiResponseBox.textContent = `Error: ${errMsg}`;
+          logMsg(`[AI COPILOT ERROR] ${errMsg}`, true);
+        } finally {
+          btnAiAsk.disabled = false;
+          btnAiAsk.textContent = 'Ask AI Copilot';
+        }
+      };
+
 
       renderPnl();
       syncFromDropdownAndSummary();
