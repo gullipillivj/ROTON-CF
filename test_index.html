@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ROTON Trading Suite — Modular Stage Runner (1A, 1B, 2A, 2B, 2C)</title>
+    <title>ROTON Trading Suite — Modular Stage Runner (1A, 1B, 2A, 2B, 2C) + AI Copilot</title>
     <script src="https://cdn.tailwindcss.com"></script>
   </head>
   <body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
@@ -17,6 +17,20 @@
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-2.5 pr-1">
+            <!-- Discord -->
+            <a href="https://discord.gg/2yeZHSzt9e" target="_blank" rel="noopener noreferrer" aria-label="Join our Discord" class="inline-flex items-center justify-center rounded-lg border border-slate-800 bg-slate-900/90 p-1.5 hover:border-indigo-500/60 hover:bg-slate-800 transition">
+              <svg width="24" height="24" viewBox="0 0 127.14 96.36" fill="#5865F2" xmlns="http://www.w3.org/2000/svg">
+                <path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1A105.25,105.25,0,0,0,126.6,80.22h0C129.24,52.84,122.09,29.11,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74S54,46,53.89,53,48.84,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.25,60,73.25,53s5-12.74,11.44-12.74S96.23,46,96.12,53,91.08,65.69,84.69,65.69Z"/>
+              </svg>
+            </a>
+            <!-- Telegram -->
+            <a href="https://t.me/rotonserver" target="_blank" rel="noopener noreferrer" aria-label="Join our Telegram" style="display: inline-flex; align-items: center;" class="inline-flex items-center justify-center rounded-lg border border-slate-800 bg-slate-900/90 p-1.5 hover:border-sky-500/60 hover:bg-slate-800 transition">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="#24A1DE" xmlns="http://www.w3.org/2000/svg">
+                <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+              </svg>
+            </a>
+          </div>
           <button
             id="connect-wallet"
             type="button"
@@ -530,6 +544,80 @@
             </thead>
             <tbody id="token-table-body" class="divide-y divide-slate-800 bg-slate-950/60"></tbody>
           </table>
+        </div>
+      </section>
+
+      <!-- AI Trade Copilot -->
+      <section id="ai-copilot-section" class="bg-slate-900 border border-cyan-800/60 rounded-xl p-6 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+          <div>
+            <h2 class="text-lg font-semibold text-cyan-300">AI Trade Copilot (Advisory &amp; Log Diagnostic)</h2>
+            <p class="text-xs text-slate-400">
+              Reads synced 24h tokens, wallet balances, P&amp;L, and console logs locally in your browser. Never signs transactions automatically.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input
+              id="ai-api-key-input"
+              type="password"
+              placeholder="Gemini API Key (saved locally)"
+              class="w-56 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 font-mono text-xs text-white"
+            />
+            <button
+              id="btn-ai-clear-key"
+              type="button"
+              class="rounded-lg border border-slate-700 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-800 cursor-pointer"
+            >
+              Clear Key
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button
+            id="btn-ai-preset-plan"
+            type="button"
+            class="rounded-lg border border-cyan-700/70 bg-cyan-950/40 px-3 py-1.5 text-xs font-semibold text-cyan-300 hover:bg-cyan-900/50 cursor-pointer"
+          >
+            Suggest Next Stage &amp; Token
+          </button>
+          <button
+            id="btn-ai-preset-logs"
+            type="button"
+            class="rounded-lg border border-amber-700/70 bg-amber-950/40 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-900/50 cursor-pointer"
+          >
+            Diagnose Console &amp; Errors
+          </button>
+          <button
+            id="btn-ai-preset-risk"
+            type="button"
+            class="rounded-lg border border-purple-700/70 bg-purple-950/40 px-3 py-1.5 text-xs font-semibold text-purple-300 hover:bg-purple-900/50 cursor-pointer"
+          >
+            Check Slippage &amp; Hold Timer
+          </button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input
+            id="ai-prompt-input"
+            type="text"
+            placeholder="Ask about stages 1A–2C, 24h trending pools, approvals, or console messages..."
+            class="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+          />
+          <button
+            id="btn-ai-ask"
+            type="button"
+            class="rounded-lg bg-cyan-400 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-cyan-300 cursor-pointer"
+          >
+            Ask AI Copilot
+          </button>
+        </div>
+
+        <div
+          id="ai-response-box"
+          class="rounded-lg border border-slate-800 bg-slate-950 p-4 text-xs text-slate-200 whitespace-pre-line min-h-[92px] max-h-64 overflow-y-auto"
+        >
+          Enter your Gemini API key above (saved only in browser localStorage) and click a quick prompt or ask a question about your live suite state.
         </div>
       </section>
 
@@ -1582,7 +1670,152 @@
 
         if (!isSellBack) pnlState.swaps += 1;
         else pnlState.sellBacks += 1;
-        renderPnl();
+  
+      const AI_KEY_STORAGE = 'roton_gemini_api_key_v1';
+      const aiKeyInput = document.getElementById('ai-api-key-input');
+      const aiPromptInput = document.getElementById('ai-prompt-input');
+      const aiResponseBox = document.getElementById('ai-response-box');
+      const btnAiAsk = document.getElementById('btn-ai-ask');
+
+      if (aiKeyInput) {
+        const savedKey = localStorage.getItem(AI_KEY_STORAGE) || '';
+        if (savedKey) aiKeyInput.value = savedKey;
+        aiKeyInput.addEventListener('change', () => {
+          const val = aiKeyInput.value.trim();
+          if (val) localStorage.setItem(AI_KEY_STORAGE, val);
+          else localStorage.removeItem(AI_KEY_STORAGE);
+        });
+      }
+
+      document.getElementById('btn-ai-clear-key').onclick = () => {
+        if (aiKeyInput) aiKeyInput.value = '';
+        localStorage.removeItem(AI_KEY_STORAGE);
+        aiResponseBox.textContent = 'Cleared saved API key from localStorage.';
+      };
+
+      document.getElementById('btn-ai-preset-plan').onclick = () => {
+        aiPromptInput.value = 'Based on my current mode, balances, and synced 24h tokens, which stage or token should I test next and with what hold timer?';
+        btnAiAsk.click();
+      };
+
+      document.getElementById('btn-ai-preset-logs').onclick = () => {
+        aiPromptInput.value = 'Review the latest console log lines and flag any warnings, pending approvals, balance shortfalls, or execution risks.';
+        btnAiAsk.click();
+      };
+
+      document.getElementById('btn-ai-preset-risk').onclick = () => {
+        aiPromptInput.value = 'Check my current hold seconds, target gain %, and chain routing (RotonRouter vs KyberSwap) for slippage or gas risks.';
+        btnAiAsk.click();
+      };
+
+      async function askAiTradeCopilot(promptText) {
+        const apiKey = (aiKeyInput?.value || '').trim() || (localStorage.getItem(AI_KEY_STORAGE) || '').trim();
+        if (!apiKey) {
+          throw new Error('Please enter a Gemini API key first.');
+        }
+        localStorage.setItem(AI_KEY_STORAGE, apiKey);
+
+        const logLines = Array.from(document.querySelectorAll('#console-log > div'))
+          .slice(-18)
+          .map((el) => el.textContent || '');
+
+        const snapshot = {
+          walletConnected: Boolean(walletAddress),
+          walletAddress: walletAddress ? `${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}` : null,
+          mode: execMode,
+          selectedFrom: selectedFromToken ? `${selectedFromToken.symbol} (${selectedFromToken.chainId})` : null,
+          selectedTo: selectedToToken ? `${selectedToToken.symbol} (${selectedToToken.chainId})` : null,
+          inputs: {
+            bscAmount: document.getElementById('trade-amount')?.value || '',
+            polyUsdcAmount: document.getElementById('poly-usdc-amount')?.value || '',
+            rhWethAmount: document.getElementById('rh-weth-amount')?.value || '',
+            ethWethAmount: document.getElementById('eth-weth-amount')?.value || '',
+            holdSeconds: document.getElementById('hold-seconds')?.value || '',
+            targetGainPct: document.getElementById('target-gain-pct')?.value || '',
+            autoSellBack: Boolean(document.getElementById('chk-auto-sellback')?.checked),
+          },
+          trending24hCount: dynamicTrendingTokens.length,
+          top24hTokens: dynamicTrendingTokens.slice(0, 12).map((t) => ({
+            symbol: t.symbol,
+            chainId: t.chainId,
+            isStock: Boolean(t.isStock),
+            liquidityUsd: Number(t.liquidityUsd || 0),
+          })),
+          pnl: { ...pnlState },
+          recentConsoleLogs: logLines,
+        };
+
+        const systemInstruction = [
+          'You are an advisory assistant inside ROTON Trading Suite.',
+          'Use only facts and tokens from the provided snapshot and recent logs.',
+          'Never invent contract addresses or promise profits. Highlight gas, approvals, slippage, and liquidity clearly.',
+          'Keep the response concise, structured, and actionable.',
+        ].join(' ');
+
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: systemInstruction }] },
+            contents: [
+              {
+                role: 'user',
+                parts: [
+                  {
+                    text: `Live Suite Snapshot:
+${JSON.stringify(snapshot, null, 2)}
+
+Question:
+${promptText}`,
+                  },
+                ],
+              },
+            ],
+            generationConfig: {
+              temperature: 0.3,
+              maxOutputTokens: 450,
+            },
+          }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data?.error?.message || `Gemini API request failed (${res.status})`);
+        }
+
+        const text =
+          data?.candidates?.[0]?.content?.parts
+            ?.map((p) => p.text || '')
+            .join('')
+            .trim() || 'No response received.';
+        return text;
+      }
+
+      btnAiAsk.onclick = async () => {
+        const prompt = (aiPromptInput?.value || '').trim();
+        if (!prompt) {
+          aiResponseBox.textContent = 'Enter a question or click one of the preset buttons above.';
+          return;
+        }
+        btnAiAsk.disabled = true;
+        btnAiAsk.textContent = 'Thinking...';
+        aiResponseBox.textContent = 'Analyzing live suite state and recent logs...';
+        try {
+          const answer = await askAiTradeCopilot(prompt);
+          aiResponseBox.textContent = answer;
+          logMsg('[AI COPILOT] Advisory response generated.');
+        } catch (err) {
+          const errMsg = err?.message || String(err);
+          aiResponseBox.textContent = `Error: ${errMsg}`;
+          logMsg(`[AI COPILOT ERROR] ${errMsg}`, true);
+        } finally {
+          btnAiAsk.disabled = false;
+          btnAiAsk.textContent = 'Ask AI Copilot';
+        }
+      };
+
+      renderPnl();
         logMsg(`[SWAP SENT] ${amountStr} ${srcTok.symbol} → ${dstTok.symbol} on ${CHAIN_META[chainId].name}: ${txHash}`);
 
         if (waitReceipt) {
