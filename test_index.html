@@ -48,14 +48,14 @@
             • <b>24h Trending Auto-Sync:</b> Discovers live 24h trending tokens on BSC (56), Robinhood (4663), and Tokenised Stocks on Ethereum (1) without requiring pre-held balances.<br />
             • <b>Stage 1A / 1B (BSC Base &amp; 24h Non-Base):</b> Routes V2 swaps through <span class="font-mono text-amber-300">RotonRouter</span> using top 24h trending tokens.<br />
             • <b>Stage 2A (Polygon Forex Enroute):</b> Uses upgraded <span class="font-mono text-purple-300">RotonRouter</span> (<span class="font-mono">0xa036...26e</span>); runs <span class="font-mono">A-B-RRTR</span> when <span class="font-mono">B/RRTR</span> is paired, or falls back to <span class="font-mono">A-B-A</span> with a timer-increase notice.<br />
-            • <b>Stage 2B (Robinhood 4663) &amp; Stage 2C (ETH Stocks):</b> Bumps gas fees on chain 4663 sell-backs and targets 24h RH trending &amp; ETH tokenised stocks.
+            • <b>Stage 2B (Robinhood 4663) &amp; Stage 2C (BSC Stocks):</b> Bumps gas fees on chain 4663 sell-backs and targets 24h BSC tokenised stocks (~$0.01 gas).
           </div>
         </div>
         <div class="flex flex-wrap gap-2 font-mono text-[11px] shrink-0">
           <span id="pill-s1-ready" class="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-slate-300">BSC WBNB: —</span>
           <span id="pill-s2-ready" class="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-slate-300">Poly USDC: —</span>
           <span id="pill-s2b-rh" class="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-slate-300">RH ETH/WETH: —</span>
-          <span id="pill-s2c-eth" class="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-slate-300">ETH Mainnet: —</span>
+          <span id="pill-s2c-bsc-stocks" class="rounded-md border border-indigo-700 bg-indigo-950/50 px-2.5 py-1 text-indigo-300">BSC Stocks (56): Ready</span>
         </div>
       </div>
 
@@ -435,9 +435,9 @@
 
             <div class="rounded-lg border border-slate-800 bg-slate-900/70 p-3 flex flex-col justify-between gap-2">
               <div>
-                <div class="text-[11px] font-mono text-indigo-400">STAGE 2C · ETHEREUM (1)</div>
-                <div class="text-xs font-semibold text-white mt-0.5">24h Tokenised Stocks</div>
-                <div class="text-[11px] text-slate-400 mt-1">Auto-syncs 24h ETH tokenised stocks and swaps from ETH/WETH/USDC/USDT.</div>
+                <div class="text-[11px] font-mono text-indigo-400">STAGE 2C · BSC (56)</div>
+                <div class="text-xs font-semibold text-white mt-0.5">24h BSC Tokenised Stocks</div>
+                <div class="text-[11px] text-slate-400 mt-1">Auto-syncs 24h BSC tokenised stocks (Ondo/xStocks/bStocks) &amp; swaps via KyberSwap (~$0.01 gas).</div>
               </div>
               <button
                 id="btn-run-s2c"
@@ -445,7 +445,7 @@
                 disabled
                 class="stage-auto-btn w-full rounded-lg bg-indigo-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-indigo-300 disabled:opacity-40 cursor-pointer"
               >
-                Run Stage 2C (ETH Stocks)
+                Run Stage 2C (BSC Stocks)
               </button>
             </div>
           </div>
@@ -1632,40 +1632,40 @@
         const discovered = [];
         const seenAddrs = new Set(BASE_TO_TOKENS.map((t) => keyFor(t.chainId, t.address)));
 
-        const stockSearchTerms = ['xstock', 'ondo', 'tokenized stock', 'tokenised stock', 'nvdaon', 'tslaon', 'aaplon', 'mstron'];
+        const stockSearchTerms = ['xstock', 'ondo', 'nvdaon', 'tslaon', 'aaplon', 'googlon', 'tslax', 'nvdax', 'aaplx', 'mstron'];
         for (const q of stockSearchTerms) {
           try {
             const dsRes = await fetch(`${DEXSCREENER_SEARCH_BASE}?q=${encodeURIComponent(q)}`);
             if (!dsRes.ok) continue;
             const dsJson = await dsRes.json();
             for (const pair of dsJson?.pairs || []) {
-              if (String(pair?.chainId || '').toLowerCase() !== 'ethereum') continue;
+              if (String(pair?.chainId || '').toLowerCase() !== 'bsc') continue;
               const tokenAddr = pair?.baseToken?.address;
               const poolAddr = pair?.pairAddress;
               const symbol = String(pair?.baseToken?.symbol || '').trim();
               const name = String(pair?.baseToken?.name || '').trim();
               const liqUsd = Number(pair?.liquidity?.usd || 0);
-              if (!validAddr(tokenAddr) || !symbol || liqUsd < 10000) continue;
+              if (!validAddr(tokenAddr) || !symbol || liqUsd < 1000) continue;
               if (!isDynamicTokenizedStock(symbol, name)) continue;
-              const k = keyFor(1, tokenAddr);
+              const k = keyFor(56, tokenAddr);
               if (seenAddrs.has(k)) continue;
               seenAddrs.add(k);
               discovered.push({
-                id: `ds-eth-stock-${tokenAddr.slice(2, 10).toLowerCase()}`,
+                id: `ds-bsc-stock-${tokenAddr.slice(2, 10).toLowerCase()}`,
                 category: 'nonbase',
                 trending: true,
                 isStock: true,
-                useMetaMaskSwap: true,
+                useMetaMaskSwap: false,
                 symbol: symbol.toUpperCase(),
                 address: normAddr(tokenAddr),
                 decimals: 18,
-                chainId: 1,
+                chainId: 56,
                 liquidityUsd: liqUsd,
                 poolAddress: validAddr(poolAddr) ? normAddr(poolAddr) : '',
               });
             }
           } catch (_) {}
-          if (discovered.filter((d) => d.chainId === 1 && d.isStock).length >= 10) break;
+          if (discovered.filter((d) => d.chainId === 56 && d.isStock).length >= 10) break;
         }
 
         try {
@@ -1692,7 +1692,7 @@
                 id: `gt-bsc-${tokenAddr.slice(2, 10).toLowerCase()}`,
                 category: 'nonbase',
                 trending: true,
-                isStock: false,
+                isStock: isDynamicTokenizedStock(symbol, attr.name || ''),
                 useMetaMaskSwap: false,
                 symbol: symbol.toUpperCase(),
                 address: normAddr(tokenAddr),
@@ -1792,10 +1792,10 @@
 
         dynamicTrendingTokens = discovered;
         const bscTrendingCount = discovered.filter((d) => d.chainId === 56).length;
-        const ethStocksCount = discovered.filter((d) => d.chainId === 1 && d.isStock).length;
+        const bscStocksCount = discovered.filter((d) => d.chainId === 56 && d.isStock).length;
         const rhTrendingCount = discovered.filter((d) => d.chainId === 4663).length;
         logMsg(
-          `[DISCOVERY SYNC] Loaded ${discovered.length} 24h tokens (${bscTrendingCount} BSC Trending, ${rhTrendingCount} RH Trending, ${ethStocksCount} ETH Tokenised Stocks).`
+          `[DISCOVERY SYNC] Loaded ${discovered.length} 24h tokens (${bscTrendingCount} BSC Trending incl. ${bscStocksCount} BSC Stocks, ${rhTrendingCount} RH Trending).`
         );
         renderTable();
       }
@@ -2104,58 +2104,37 @@
         logMsg('=== [STAGE 2B COMPLETE] ===');
       }
 
-      async function runStage2CEthereumTokenisedStocks() {
+      async function runStage2CBscTokenisedStocks() {
         if (!walletAddress) throw new Error('Connect wallet first.');
         await ensure24hSyncedIfEmpty();
         const autoSellBack = Boolean(document.getElementById('chk-auto-sellback')?.checked);
-        const ethAmtStr = (document.getElementById('eth-weth-amount')?.value || '0.00004').trim() || '0.00004';
+        const bscStockAmtStr = (document.getElementById('eth-weth-amount')?.value || '0.00005').trim() || '0.00005';
         const owner = normAddr(walletAddress);
-        const { provider: ethPub } = await getWorkingProvider(1);
+        const { provider: bscPub } = await getWorkingProvider(56);
 
-        const ethFromCandidates = WALLET_FROM_TOKENS.filter((t) => t.chainId === 1);
-        let activeEthFrom = null;
-        let activeEthBalWei = 0n;
-        for (const cand of ethFromCandidates) {
-          const bal = cand.isNative
-            ? BigInt(await ethPub.getBalance(owner))
-            : BigInt(await new Contract(normAddr(cand.address), ERC20_ABI, ethPub).balanceOf(owner));
-          if (bal > 0n) {
-            activeEthFrom = cand;
-            activeEthBalWei = bal;
-            break;
-          }
-        }
+        const bscWbnb = WALLET_FROM_TOKENS.find((t) => t.id === 'from-bsc-wbnb');
+        const stockTargets = pick24hTrendingTargets(56, 1, (t) => Boolean(t.isStock) || isDynamicTokenizedStock(t.symbol, ''));
+        const stockTok = stockTargets[0] || pick24hTrendingTargets(56, 1, (t) => t.address.toLowerCase() !== bscWbnb.address.toLowerCase())[0];
 
-        const stockTargets = pick24hTrendingTargets(1, 1, (t) => Boolean(t.isStock) || isDynamicTokenizedStock(t.symbol, ''));
-        if (!activeEthFrom || activeEthBalWei <= 0n) {
-          throw new Error('No Ethereum (1) ETH, WETH, USDC, or USDT found in wallet for Stage 2C.');
-        }
-        if (stockTargets.length === 0) {
-          logMsg('[STAGE 2C] No Ethereum tokenised stock tokens found.', true);
+        if (!stockTok) {
+          logMsg('[STAGE 2C] No BSC tokenised stock or trending tokens found.', true);
           return;
         }
 
-        const stockTok = stockTargets[0];
-        const dec = activeEthFrom.decimals || 18;
-        const desiredEthWei = parseUnits(ethAmtStr, dec);
-        const usableBalWei = activeEthFrom.isNative && activeEthBalWei > parseUnits('0.00001', 18)
-          ? activeEthBalWei - parseUnits('0.00001', 18)
-          : activeEthBalWei;
-        const tradeWei = desiredEthWei <= usableBalWei ? desiredEthWei : usableBalWei;
-        if (tradeWei <= 0n) throw new Error('Ethereum base balance too small for Stage 2C swap.');
-        const tradeAmtStr = formatUnits(tradeWei, dec);
+        const desiredWei = parseUnits(bscStockAmtStr, 18);
+        await ensureBscWbnbBalance(bscPub, owner, desiredWei);
 
-        logMsg(`=== [STAGE 2C · ETHEREUM 1 · 24H STOCK] Buying ${stockTok.symbol} with ${tradeAmtStr} ${activeEthFrom.symbol} ===`);
-        const prevStockBal = BigInt(await new Contract(normAddr(stockTok.address), ERC20_ABI, ethPub).balanceOf(owner));
-        await runSwap({ fromTok: activeEthFrom, toTok: stockTok, amountStr: tradeAmtStr, isSellBack: false, waitReceipt: true, forceKyber: true });
+        logMsg(`=== [STAGE 2C · BSC 56 · TOKENISED STOCK] Buying ${stockTok.symbol} with ${bscStockAmtStr} WBNB (~$0.01 gas) ===`);
+        const prevStockBal = BigInt(await new Contract(normAddr(stockTok.address), ERC20_ABI, bscPub).balanceOf(owner));
+        await runSwap({ fromTok: bscWbnb, toTok: stockTok, amountStr: bscStockAmtStr, isSellBack: false, waitReceipt: true, forceKyber: true });
 
-        const holdRes = await holdWithPriceAndStopTimer(ethPub, stockTok);
-        const settledStock = await waitForSettledBalance(ethPub, stockTok.address, stockTok.decimals || 18, prevStockBal);
+        const holdRes = await holdWithPriceAndStopTimer(bscPub, stockTok);
+        const settledStock = await waitForSettledBalance(bscPub, stockTok.address, stockTok.decimals || 18, prevStockBal);
         const acquiredStockWei = settledStock.wei > prevStockBal ? settledStock.wei - prevStockBal : 0n;
 
         if (acquiredStockWei > 0n && (autoSellBack || holdRes.triggeredTarget || holdRes.stoppedEarly)) {
           await runSwap({
-            fromTok: activeEthFrom,
+            fromTok: bscWbnb,
             toTok: stockTok,
             amountStr: formatUnits(acquiredStockWei, stockTok.decimals || 18),
             isSellBack: true,
@@ -2171,7 +2150,7 @@
         await runStage1BBscNonBaseAndStocks();
         await runStage2APolygonForex();
         await runStage2BRobinhoodLoop();
-        await runStage2CEthereumTokenisedStocks();
+        await runStage2CBscTokenisedStocks();
         logMsg('=== [ALL STAGES COMPLETE] ===');
       }
 
@@ -2326,7 +2305,7 @@
       document.getElementById('btn-run-s1b').onclick = () => runGuardedStage(runStage1BBscNonBaseAndStocks);
       document.getElementById('btn-run-s2a').onclick = () => runGuardedStage(runStage2APolygonForex);
       document.getElementById('btn-run-s2b').onclick = () => runGuardedStage(runStage2BRobinhoodLoop);
-      document.getElementById('btn-run-s2c').onclick = () => runGuardedStage(runStage2CEthereumTokenisedStocks);
+      document.getElementById('btn-run-s2c').onclick = () => runGuardedStage(runStage2CBscTokenisedStocks);
       document.getElementById('btn-run-auto').onclick = () => runGuardedStage(runAllStagesSequentially);
 
       document.querySelectorAll('.wrap-chain-btn').forEach((btn) => {
