@@ -1991,18 +1991,35 @@
 
         const bscWbnb = WALLET_FROM_TOKENS.find((t) => t.id === 'from-bsc-wbnb');
         const bscRrtr = BASE_TO_TOKENS.find((t) => t.id === 'to-bsc-rrtr');
-        const top24hBsc = pick24hTrendingTargets(
-          56,
-          1,
-          (t) => validAddr(t.poolAddress) && t.address.toLowerCase() !== bscWbnb.address.toLowerCase() && t.address.toLowerCase() !== bscRrtr.address.toLowerCase()
-        )[0] || BASE_TO_TOKENS.find((t) => t.id === 'to-bsc-nonbase-fallback');
+        const bscBaseSymbols = new Set(['WBNB', 'BNB', 'USDT', 'USDC', 'BUSD', 'DAI', 'FDUSD', 'BTCB', 'ETH', 'WETH']);
+        const bscBaseCandidates = BASE_TO_TOKENS.filter(
+          (t) =>
+            t.chainId === 56 &&
+            t.category === 'base' &&
+            validAddr(t.poolAddress) &&
+            t.address.toLowerCase() !== bscWbnb.address.toLowerCase() &&
+            t.address.toLowerCase() !== bscRrtr.address.toLowerCase()
+        );
+        const top24hBsc =
+          dynamicTrendingTokens.find(
+            (t) =>
+              t.chainId === 56 &&
+              !t.isStock &&
+              !isDynamicTokenizedStock(t.symbol, '') &&
+              validAddr(t.poolAddress) &&
+              bscBaseSymbols.has(String(t.symbol || '').toUpperCase()) &&
+              t.address.toLowerCase() !== bscWbnb.address.toLowerCase() &&
+              t.address.toLowerCase() !== bscRrtr.address.toLowerCase()
+          ) ||
+          bscBaseCandidates[0] ||
+          BASE_TO_TOKENS.find((t) => t.id === 'to-bsc-usdt');
 
         const totalWei = parseUnits(bscAmountStr, 18);
         await ensureBscWbnbBalance(bscPub, owner, totalWei);
         const leg1WbnbWei = totalWei / 2n;
         const leg3WbnbWei = totalWei - leg1WbnbWei;
 
-        logMsg(`=== [STAGE 1A · BSC 56 · 24H TRENDING] ${bscAmountStr} WBNB → 24h ${top24hBsc.symbol} & RRTR via RotonRouter ===`);
+        logMsg(`=== [STAGE 1A · BSC 56 · BASE ONLY] ${bscAmountStr} WBNB → Base ${top24hBsc.symbol} & RRTR via RotonRouter ===`);
 
         const prevSecWei = BigInt(await new Contract(normAddr(top24hBsc.address), ERC20_ABI, bscPub).balanceOf(owner));
         await runSwap({ fromTok: bscWbnb, toTok: top24hBsc, amountStr: formatUnits(leg1WbnbWei, 18), isSellBack: false, waitReceipt: true });
