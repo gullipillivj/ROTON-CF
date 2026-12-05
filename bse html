@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseIndia Screener | BSE & NSE Trending Shares</title>
+  <script src="https://tailwindcss.com"></script>
+  <style>
+    body {
+      background-color: #060913;
+      color: #e2e8f0;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(51, 65, 85, 0.6);
+      backdrop-filter: blur(10px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+  <!-- Top Navigation -->
+  <header class="border-b border-slate-800 bg-slate-950/90 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="h-9 w-9 rounded-lg bg-emerald-500/10 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold">
+          IN
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight text-white">PulseIndia Screener</h1>
+          <p class="text-xs text-slate-400">BSE &amp; NSE Live Momentum &amp; Volume Scanner</p>
+        </div>
+      </div>
+
+      <!-- Subscription Key & Status -->
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="tier-badge" class="px-2.5 py-1 rounded text-xs font-mono font-semibold bg-slate-800 text-amber-300 border border-slate-700">
+          TIER: FREE
+        </span>
+        <input
+          id="sub-key-input"
+          type="password"
+          placeholder="Enter Pro Access Key..."
+          class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 w-44"
+        />
+        <button
+          id="save-key-btn"
+          class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition"
+        >
+          Activate
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
+
+    <!-- Top Summary Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="glass-card rounded-xl p-4">
+        <div class="text-xs text-slate-400 uppercase tracking-wider">Feed Status</div>
+        <div id="feed-status" class="mt-1 text-lg font-bold text-amber-400">Connecting...</div>
+        <div id="last-updated" class="mt-1 text-xs text-slate-500">Waiting for VPS response</div>
+      </div>
+
+      <div class="glass-card rounded-xl p-4">
+        <div class="text-xs text-slate-400 uppercase tracking-wider">Top Gainer</div>
+        <div id="top-gainer-symbol" class="mt-1 text-lg font-bold text-white">--</div>
+        <div id="top-gainer-pct" class="mt-1 text-xs font-mono text-emerald-400">--</div>
+      </div>
+
+      <div class="glass-card rounded-xl p-4">
+        <div class="text-xs text-slate-400 uppercase tracking-wider">Highest Volume</div>
+        <div id="top-vol-symbol" class="mt-1 text-lg font-bold text-white">--</div>
+        <div id="top-vol-qty" class="mt-1 text-xs font-mono text-sky-400">--</div>
+      </div>
+
+      <div class="glass-card rounded-xl p-4">
+        <div class="text-xs text-slate-400 uppercase tracking-wider">Market Hours (IST)</div>
+        <div id="market-session" class="mt-1 text-lg font-bold text-slate-200">09:15 – 15:30</div>
+        <div class="mt-1 text-xs text-slate-500">Objective Screener Data Only</div>
+      </div>
+    </section>
+
+    <!-- Controls & Search Bar -->
+    <section class="glass-card rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <button data-filter="ALL" class="filter-btn bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-xs font-semibold">
+          All Exchanges
+        </button>
+        <button data-filter="BSE" class="filter-btn bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg text-xs font-semibold">
+          BSE Only
+        </button>
+        <button data-filter="NSE" class="filter-btn bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg text-xs font-semibold">
+          NSE Only
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <input
+          id="search-input"
+          type="text"
+          placeholder="Filter symbol or company..."
+          class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 w-52"
+        />
+        <button
+          id="refresh-btn"
+          class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold px-3.5 py-1.5 rounded-lg transition"
+        >
+          Sync Now
+        </button>
+      </div>
+    </section>
+
+    <!-- Screener Data Table -->
+    <section class="glass-card rounded-xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-white">Trending Shares (Momentum &amp; Volume)</h2>
+        <span id="row-count" class="text-xs font-mono text-slate-400">0 stocks loaded</span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-800 bg-slate-900/60 text-[11px] uppercase tracking-wider text-slate-400">
+              <th class="px-4 py-3">Exchange</th>
+              <th class="px-4 py-3">Symbol / Company</th>
+              <th class="px-4 py-3 text-right">LTP (₹)</th>
+              <th class="px-4 py-3 text-right">Change %</th>
+              <th class="px-4 py-3 text-right">Traded Volume</th>
+              <th class="px-4 py-3 text-center">Chart</th>
+            </tr>
+          </thead>
+          <tbody id="screener-tbody" class="divide-y divide-slate-800/70 text-sm">
+            <tr>
+              <td colspan="6" class="px-4 py-8 text-center text-slate-500 text-xs">
+                Loading trending shares...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pro Upgrade Banner -->
+      <div id="pro-banner" class="hidden bg-gradient-to-r from-amber-500/10 via-emerald-500/10 to-slate-900 border-t border-amber-500/30 px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p class="text-sm font-semibold text-amber-300">Unlock Full Market Scanner (Pro Tier)</p>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Free tier displays top 3 movers. Activate a Pro Access Key to view all 15+ real-time BSE &amp; NSE breakouts.
+          </p>
+        </div>
+        <button
+          onclick="alert('Connect your Razorpay payment link here to issue Pro Access Keys.')"
+          class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-4 py-2 rounded-lg transition"
+        >
+          Get Pro Key (₹299/mo)
+        </button>
+      </div>
+    </section>
+
+    <!-- Diagnostic Console -->
+    <section class="glass-card rounded-xl p-4">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">System &amp; API Log</span>
+        <button id="clear-log-btn" class="text-xs text-slate-500 hover:text-slate-300">Clear</button>
+      </div>
+      <div id="console-log" class="bg-slate-950 border border-slate-800 rounded-lg p-3 font-mono text-xs text-slate-400 h-28 overflow-y-auto space-y-1">
+        <div>[Init] Screener UI ready.</div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Compliance Footer -->
+  <footer class="border-t border-slate-800/80 bg-slate-950 py-4 px-4 text-center text-xs text-slate-500">
+    <p>
+      Disclaimer: Objective market data screener for informational purposes only. Not SEBI-registered investment advice.
+    </p>
+  </footer>
+  <!-- Inline Application Script -->
+  <script type="module">
+    const VPS_API_URL = "https://your-vps-domain-or-ngrok.app";
+    const USE_MOCK_FALLBACK = true;
+
+    const MOCK_DATA = {
+      status: "ok",
+      tier: "FREE",
+      updatedAt: Math.floor(Date.now() / 1000),
+      stocks: [
+        { exchange: "BSE", symbol: "TATASTEEL", name: "Tata Steel Ltd.", ltp: 154.80, changePct: 4.65, volume: 18450210 },
+        { exchange: "NSE", symbol: "INFY", name: "Infosys Ltd.", ltp: 1892.40, changePct: 3.12, volume: 9420110 },
+        { exchange: "BSE", symbol: "ZOMATO", name: "Zomato Ltd.", ltp: 268.15, changePct: 5.80, volume: 32100450 }
+      ]
+    };
+
+    let allStocks = [];
+    let currentExchangeFilter = "ALL";
+    let searchQuery = "";
+
+    const tbody = document.getElementById("screener-tbody");
+    const feedStatus = document.getElementById("feed-status");
+    const lastUpdated = document.getElementById("last-updated");
+    const tierBadge = document.getElementById("tier-badge");
+    const proBanner = document.getElementById("pro-banner");
+    const rowCount = document.getElementById("row-count");
+    const consoleLog = document.getElementById("console-log");
+    const subKeyInput = document.getElementById("sub-key-input");
+
+    function logMsg(msg, isError = false) {
+      const line = document.createElement("div");
+      const time = new Date().toLocaleTimeString("en-IN", { hour12: false });
+      line.className = isError ? "text-rose-400" : "text-slate-400";
+      line.textContent = `[${time}] ${msg}`;
+      consoleLog.appendChild(line);
+      consoleLog.scrollTop = consoleLog.scrollHeight;
+    }
+
+    const savedKey = localStorage.getItem("pulse_india_sub_key") || "";
+    if (savedKey) subKeyInput.value = savedKey;
+
+    async function fetchTrendingStocks() {
+      const subKey = localStorage.getItem("pulse_india_sub_key") || "";
+      feedStatus.textContent = "Syncing...";
+      feedStatus.className = "mt-1 text-lg font-bold text-sky-400";
+      logMsg(`Requesting ${VPS_API_URL}...`);
+
+      try {
+        const response = await fetch(VPS_API_URL, {
+          method: "GET",
+          headers: {
+            "Accept": "application/json",
+            "X-Sub-Key": subKey
+          }
+        });
+
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+        if (data.status !== "ok") throw new Error(data.message || "Invalid payload");
+
+        applyPayload(data, false);
+        logMsg(`Synced ${data.stocks.length} stocks (${data.tier} tier).`);
+      } catch (err) {
+        logMsg(`VPS fetch error: ${err.message}`, true);
+        if (USE_MOCK_FALLBACK) {
+          logMsg("Loaded sample preview data.");
+          applyPayload(MOCK_DATA, true);
+        } else {
+          feedStatus.textContent = "Offline";
+          feedStatus.className = "mt-1 text-lg font-bold text-rose-400";
+        }
+      }
+    }
+
+    function applyPayload(data, isMock) {
+      allStocks = data.stocks || [];
+      const tier = (data.tier || "FREE").toUpperCase();
+
+      feedStatus.textContent = isMock ? "Preview Mode" : "Live Connected";
+      feedStatus.className = isMock
+        ? "mt-1 text-lg font-bold text-amber-400"
+        : "mt-1 text-lg font-bold text-emerald-400";
+
+      const dt = data.updatedAt ? new Date(data.updatedAt * 1000) : new Date();
+      lastUpdated.textContent = `Updated: ${dt.toLocaleTimeString("en-IN")}`;
+
+      tierBadge.textContent = `TIER: ${tier}`;
+      tierBadge.className = tier === "PRO"
+        ? "px-2.5 py-1 rounded text-xs font-mono font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
+        : "px-2.5 py-1 rounded text-xs font-mono font-semibold bg-slate-800 text-amber-300 border border-slate-700";
+
+      proBanner.classList.toggle("hidden", tier === "PRO");
+
+      updateSummaryCards(allStocks);
+      renderTable();
+    }
+
+    function updateSummaryCards(stocks) {
+      if (!stocks.length) return;
+
+      const topGainer = [...stocks].sort((a, b) => Number(b.changePct) - Number(a.changePct))[0];
+      document.getElementById("top-gainer-symbol").textContent = `${topGainer.symbol} (${topGainer.exchange})`;
+      document.getElementById("top-gainer-pct").textContent = `+${Number(topGainer.changePct).toFixed(2)}% @ ₹${Number(topGainer.ltp).toFixed(2)}`;
+
+      const topVol = [...stocks].sort((a, b) => Number(b.volume) - Number(a.volume))[0];
+      document.getElementById("top-vol-symbol").textContent = `${topVol.symbol} (${topVol.exchange})`;
+      document.getElementById("top-vol-qty").textContent = `${Number(topVol.volume).toLocaleString("en-IN")} shares`;
+    }
+
+    function renderTable() {
+      const filtered = allStocks.filter(item => {
+        const matchesEx = currentExchangeFilter === "ALL" || item.exchange === currentExchangeFilter;
+        const q = searchQuery.toLowerCase();
+        const matchesQuery =
+          !q ||
+          (item.symbol && item.symbol.toLowerCase().includes(q)) ||
+          (item.name && item.name.toLowerCase().includes(q));
+        return matchesEx && matchesQuery;
+      });
+
+      rowCount.textContent = `${filtered.length} stocks shown`;
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-500 text-xs">No matching stocks found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(stock => {
+        const pct = Number(stock.changePct || 0);
+        const isPos = pct >= 0;
+        const badgeColor = stock.exchange === "BSE"
+          ? "bg-amber-500/10 text-amber-300 border-amber-500/30"
+          : "bg-sky-500/10 text-sky-300 border-sky-500/30";
+        const chartUrl = `https://tradingview.com{encodeURIComponent(stock.exchange + ":" + stock.symbol)}`;
+
+        return `
+          <tr class="hover:bg-slate-900/70 transition">
+            <td class="px-4 py-3">
+              <span class="px-2 py-0.5 rounded text-[11px] font-mono font-semibold border ${badgeColor}">
+                ${stock.exchange}
+              </span>
+            </td>
+            <td class="px-4 py-3">
+              <div class="font-bold text-white">${stock.symbol}</div>
+              <div class="text-xs text-slate-400">${stock.name || ""}</div>
+            </td>
+            <td class="px-4 py-3 text-right font-mono text-slate-200">
+              ₹${Number(stock.ltp || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </td>
+            <td class="px-4 py-3 text-right font-mono font-semibold ${isPos ? "text-emerald-400" : "text-rose-400"}">
+              ${isPos ? "+" : ""}${pct.toFixed(2)}%
+            </td>
+            <td class="px-4 py-3 text-right font-mono text-slate-300">
+              ${Number(stock.volume || 0).toLocaleString("en-IN")}
+            </td>
+            <td class="px-4 py-3 text-center">
+              <a href="${chartUrl}" target="_blank" rel="noopener noreferrer" class="text-xs text-sky-400 hover:text-sky-300 underline">
+                View
+              </a>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("save-key-btn").addEventListener("click", () => {
+      const val = subKeyInput.value.trim();
+      localStorage.setItem("pulse_india_sub_key", val);
+      logMsg(val ? "Pro Access Key saved. Re-syncing..." : "Access Key cleared.");
+      fetchTrendingStocks();
+    });
+
+    document.getElementById("refresh-btn").addEventListener("click", fetchTrendingStocks);
+
+    document.getElementById("search-input").addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      renderTable();
+    });
+
+    document.getElementById("clear-log-btn").addEventListener("click", () => {
+      consoleLog.innerHTML = "";
+    });
+
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentExchangeFilter = btn.dataset.filter;
+        document.querySelectorAll(".filter-btn").forEach(b => {
+          b.className = "filter-btn bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg text-xs font-semibold";
+        });
+        btn.className = "filter-btn bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-xs font-semibold";
+        renderTable();
+      });
+    });
+
+    fetchTrendingStocks();
+    setInterval(fetchTrendingStocks, 60000);
+  </script>
+</body>
+</html>
