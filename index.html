@@ -1981,9 +1981,8 @@
         return wbnbWei;
       }
 
-      async function runStage1ABscBase() {
+            async function runStage1ABscBase() {
         if (!walletAddress) throw new Error('Connect wallet first.');
-        await ensure24hSyncedIfEmpty();
         const bscAmountStr = (document.getElementById('trade-amount')?.value || '0.0001').trim() || '0.0001';
         const autoSellBack = Boolean(document.getElementById('chk-auto-sellback')?.checked);
         const { provider: bscPub } = await getWorkingProvider(56);
@@ -1991,8 +1990,9 @@
 
         const bscWbnb = WALLET_FROM_TOKENS.find((t) => t.id === 'from-bsc-wbnb');
         const bscRrtr = BASE_TO_TOKENS.find((t) => t.id === 'to-bsc-rrtr');
-        const bscBaseSymbols = new Set(['WBNB', 'BNB', 'USDT', 'USDC', 'BUSD', 'DAI', 'FDUSD', 'BTCB', 'ETH', 'WETH']);
-        const bscBaseCandidates = BASE_TO_TOKENS.filter(
+
+        // Strictly BSC base tokens only — ignores dynamicTrendingTokens and non-base/stock tokens
+        const bscBaseOnly = BASE_TO_TOKENS.filter(
           (t) =>
             t.chainId === 56 &&
             t.category === 'base' &&
@@ -2000,18 +2000,10 @@
             t.address.toLowerCase() !== bscWbnb.address.toLowerCase() &&
             t.address.toLowerCase() !== bscRrtr.address.toLowerCase()
         );
+
         const top24hBsc =
-          dynamicTrendingTokens.find(
-            (t) =>
-              t.chainId === 56 &&
-              !t.isStock &&
-              !isDynamicTokenizedStock(t.symbol, '') &&
-              validAddr(t.poolAddress) &&
-              bscBaseSymbols.has(String(t.symbol || '').toUpperCase()) &&
-              t.address.toLowerCase() !== bscWbnb.address.toLowerCase() &&
-              t.address.toLowerCase() !== bscRrtr.address.toLowerCase()
-          ) ||
-          bscBaseCandidates[0] ||
+          bscBaseOnly.find((t) => t.symbol === 'USDT') ||
+          bscBaseOnly[0] ||
           BASE_TO_TOKENS.find((t) => t.id === 'to-bsc-usdt');
 
         const totalWei = parseUnits(bscAmountStr, 18);
@@ -2041,6 +2033,7 @@
         }
         logMsg('=== [STAGE 1A COMPLETE] ===');
       }
+
 
       async function runStage1BBscNonBaseAndStocks() {
         if (!walletAddress) throw new Error('Connect wallet first.');
